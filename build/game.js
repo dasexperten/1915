@@ -184,9 +184,10 @@ function shoot(){const g=GUN[S.w];if(cd>0||rel>0||mode!=='play')return;if(!S.am[
   const o=cam.position.clone().addScaledVector(d,camD*.95);let L=cast(o,d,160),hit=null,hd=0;
   for(const f of foes)if(!f.dead){const c=f.p,H=f.r.b.Head.getWorldPosition(new V()).add(new V(0,.1,0)),q=(H.y-c.y)/1.63,h=sphere(o,d,H,.17);for(const y of[.4*q,.8*q,1.2*q]){const t=sphere(o,d,new V(c.x,c.y+y,c.z),.31);if(t<L){L=t;hit=f;hd=0}}if(h<L+.25&&h<Infinity){L=h;hit=f;hd=1}}
   const end=o.clone().addScaledVector(d,L),m=muz(hero.gun?hero:hero);muzzle(m);tracer(m,end);snd.shot(0,S.w==='rifle');kick(hero,S.w==='rifle'?1.5:1);recoil+=g.kick;shake=.5;
-  for(const f of foes)f.see=Math.max(f.see,.5);
+  for(const f of foes){f.see=Math.max(f.see,.5);if(f.dead||f===hit)continue;   // those the bullet passes close to get down for a moment
+    const ax=f.p.x-o.x,ay=f.p.y+1.35-o.y,az=f.p.z-o.z,t=ax*d.x+ay*d.y+az*d.z;if(t<1||t>L+1.5)continue;const mx=ax-d.x*t,my=ay-d.y*t,mz=az-d.z*t,m=Math.hypot(mx,my,mz);if(m<1.25&&f.kind!=='sabre'){f.sup=.55+Math.random()*.45;f.pt=0;f.cd=Math.max(f.cd,.35);flinch(f.r,mx,mz,.45)}}
   if(hit){puff(end,0x6a1512,.1,.45,.35,.7,-.3);hurtFoe(hit,g.dmg*(hd?3:1),d,hd);$('x').classList.add('hit');setTimeout(()=>$('x').classList.remove('hit'),110)}else if(L<159){scar(d,L,end);hitFx(end)}}
-function hurtFoe(f,d,v,hd){f.hp-=d;f.cd=Math.max(f.cd,.5);f.fl=.28;f.duck=0;if(v)flinch(f.r,v.x,v.z,hd?1.5:d>80?1.6:1);if(f.hp>0)return;f.dead=.001;S.kills++;const w=f.k.w;after(.7,()=>{if(w==='rifle'){if(!S.has){S.has=1;S.am.rifle=5;S.res.rifle=10;say(touch?'You took a Mauser rifle. Tap Gun to change weapon.':'You took a Mauser rifle. Press 2 to use it.')}else S.res.rifle=Math.min(30,S.res.rifle+5)}S.res.revolver=Math.min(56,S.res.revolver+(w==='rifle'?3:6))})}
+function hurtFoe(f,d,v,hd){f.hp-=d;f.cd=Math.max(f.cd,.5);f.fl=.28;f.duck=0;if(v)flinch(f.r,v.x,v.z,hd?1.5:d>80?1.6:1);if(f.hp>0)return;f.dead=.001;S.kills++;for(const o of foes)if(!o.dead&&o!==f&&Math.hypot(o.p.x-f.p.x,o.p.z-f.p.z)<6){o.sup=Math.max(o.sup||0,.35+Math.random()*.3);o.mourn=.7;o.at=f.p}const w=f.k.w;after(.7,()=>{if(w==='rifle'){if(!S.has){S.has=1;S.am.rifle=5;S.res.rifle=10;say(touch?'You took a Mauser rifle. Tap Gun to change weapon.':'You took a Mauser rifle. Press 2 to use it.')}else S.res.rifle=Math.min(30,S.res.rifle+5)}S.res.revolver=Math.min(56,S.res.revolver+(w==='rifle'?3:6))})}
 function hurt(d,from){if(mode!=='play')return;S.hp-=d;lastHit=0;shake=1;snd.hurt();flinch(hero,P.x-from.x,P.z-from.z,.8);$('hurt').style.opacity=.9;const a=Math.atan2(from.x-P.x,from.z-P.z)-yaw-Math.PI;$('dir').style.transform=`rotate(${-a}rad)`;$('dir').style.opacity=1;if(S.hp<=0){S.hp=0;show('dead')}}
 
 // ---------- enemies
@@ -194,18 +195,19 @@ function foe(f,dt){const{p,r,k}=f;
   if(f.dead){if(!r.dead){r.dead=1;r.rl=null;r.once(Math.random()<.5?'dead':'fall',.1);r.gun&&(r.gun.userData.v=0)}f.dead+=dt;pose(r,dt,0,0);if(r.gun){r.gun.position.y=Math.max(p.y+.03,r.gun.position.y-(r.gun.userData.v+=dt*9.8)*dt);if(r.gun.position.y<=p.y+.04&&!r.gun.userData.f){r.gun.userData.f=1;r.gun.rotation.set(-Math.atan(slope(p.x,p.z))*Math.cos(r.root.rotation.y),r.root.rotation.y+rand(-.9,.9),1.5);snd.clink?.(P.distanceTo(p))}}if(f.dead>16)r.root.position.y-=dt*.25;return f.dead<19}
   const dx=P.x-p.x,dz=P.z-p.z,D=Math.hypot(dx,dz);f.lt-=dt;f.cd-=dt;f.gt-=dt;f.fl=Math.max(0,(f.fl||0)-dt);
   if(f.lt<0){f.lt=.22;f.vis=D<75&&los(new V(p.x,p.y+1.6,p.z),new V(P.x,P.y+(keys.KeyC?.95:1.4),P.z))}
-  if(f.vis&&D<48||D<9)f.see+=dt;
+  if(f.vis&&D<48||D<9){const was=f.see;f.see+=dt;if(was<=.2&&f.see>.2&&!f.told&&k.w==='revolver'&&D>7&&!foes.some(o=>o.pt>0)){f.pt=1.25;f.cd=Math.max(f.cd,1.1)}if(f.see>.2)f.told=1}
+  f.sup=Math.max(0,(f.sup||0)-dt);f.pt=Math.max(0,(f.pt||0)-dt);f.mourn=Math.max(0,(f.mourn||0)-dt);r.sup=lerp(r.sup||0,f.sup>0?1:0,Math.min(1,dt*(f.sup>0?14:5)));r.pt=lerp(r.pt||0,f.pt>.15?1:0,Math.min(1,dt*9));r.ptAt=P;
   let tx=f.goal.x,tz=f.goal.z;
   if(f.kind==='sabre'&&f.see>.2){tx=P.x;tz=P.z}else if(f.gt<0){f.gt=rand(2.4,4.6);if(f.see>.2){const s=Math.sign(p.z-P.z)||-1;let z=cl(P.z+s*(f.vis?k.range+rand(-4,5):6),QUAY+4,8);if(Math.abs(z-p.z)>16)z=p.z+Math.sign(z-p.z)*16;const a=cx(z)-wid(z,-1)+.9,b=cx(z)+wid(z,1)-.9;f.goal.set(cl(P.x+rand(-8,8),a,b),0,z)}else f.goal.set(cx(p.z)+rand(-2.5,2.5),0,cl(p.z+rand(-3,4),QUAY+4,8));tx=f.goal.x;tz=f.goal.z}
-  const gx=tx-p.x,gz=tz-p.z,gd=Math.hypot(gx,gz),stop=f.kind==='sabre'?1.25:.4,sp=gd>stop&&!(f.fl>0)&&!(f.aim>0)?k.sp*(f.see>.2?1:.4):0;f.sp=lerp(f.sp,sp,Math.min(1,dt*8));
+  const gx=tx-p.x,gz=tz-p.z,gd=Math.hypot(gx,gz),stop=f.kind==='sabre'?1.25:.4,sp=gd>stop&&!(f.fl>0)&&!(f.aim>0)&&!(f.pt>.2)?k.sp*(f.see>.2?1:.4)*(f.sup>0?.45:1):0;f.sp=lerp(f.sp,sp,Math.min(1,dt*8));
   if(f.sp>.1&&gd>.1){const ox=p.x,oz=p.z;walk(p,gx/gd*f.sp,gz/gd*f.sp,dt);if(Math.hypot(p.x-ox,p.z-oz)<f.sp*dt*.3)f.gt=Math.min(f.gt,.15)}
   for(const o of foes)if(o!==f&&!o.dead){const ax=p.x-o.p.x,az=p.z-o.p.z,q=Math.hypot(ax,az);if(q<.8&&q>0){p.x+=ax/q*dt*1.4;p.z+=az/q*dt*1.4}}
-  const alert=f.see>.2,aimP=Math.atan2(P.y+1.2-p.y-1.4,D);const mv=f.sp>.12&&gd>.1,way=Math.atan2(gx,gz),rv=f.kind==='sabre'?(face(r,mv?way:Math.atan2(dx,dz),dt,8),1):steer(r,alert?Math.atan2(dx,dz):mv?way:r.root.rotation.y+(r.tw||0),way,mv,dt,8);r.look=alert?P:null;
+  const alert=f.see>.2,aimP=Math.atan2(P.y+1.2-p.y-1.4,D);const mv=f.sp>.12&&gd>.1,way=Math.atan2(gx,gz),rv=f.kind==='sabre'?(face(r,mv?way:Math.atan2(dx,dz),dt,8),1):steer(r,alert?Math.atan2(dx,dz):mv?way:r.root.rotation.y+(r.tw||0),way,mv,dt,8);r.look=f.mourn>0&&f.at?f.at:alert?P:null;
   // between shots they get down behind whatever stands between them and Levon
   if(f.lt>.2){let cov=0;if(alert&&f.sp<.3&&D>5)for(const o of obst){const h=o.y1-p.y;if(h<.6||h>1.7||o.r)continue;const ox=o.x-p.x,oz=o.z-p.z,q=Math.hypot(ox,oz);if(q<2.1&&(ox*dx+oz*dz)/(q*D)>.55){cov=1;break}}f.cov=cov}
-  f.dk=lerp(f.dk||0,f.sp<.6&&!(f.aim>0)&&((f.cov&&f.cd>.45)||(k.w==='rifle'&&f.kneel&&alert))?1:0,Math.min(1,dt*7));if(k.w==='rifle'&&f.aim>0&&f.kneel)f.dk=1;
+  f.dk=lerp(f.dk||0,f.sup>0&&f.kind!=='sabre'?.8:f.sp<.6&&!(f.aim>0)&&((f.cov&&f.cd>.45)||(k.w==='rifle'&&f.kneel&&alert))?1:0,Math.min(1,dt*7));if(k.w==='rifle'&&f.aim>0&&f.kneel)f.dk=1;
   if(f.kind==='sabre'){pose(r,dt,f.sp,f.aim>0?1:.25,.4,0,1);if(D<1.9&&f.cd<0&&!(f.aim>0)){f.aim=.55;const a=r.once('slash',.08,0);a.timeScale=1.9;setTimeout(()=>{r.busy=null;a.fadeOut(.2);for(const k in r.act)r.act[k].reset().play()},900)}if(f.aim>0){f.aim-=dt;if(f.aim<=0){f.cd=rand(...k.rate);if(D<2.1)hurt(k.dmg,p)}}return true}
-  r.bolt=k.w==='rifle'&&f.since<1?1-f.since:0;f.since=(f.since??9)+dt;pose(r,dt,f.sp,alert&&(f.vis||f.aim>0)&&!(f.cov&&f.dk>.5&&!(f.aim>0))?1:0,aimP,f.dk,rv);
+  r.bolt=k.w==='rifle'&&f.since<1?1-f.since:0;f.since=(f.since??9)+dt;pose(r,dt,f.sp,alert&&(f.vis||f.aim>0)&&!(f.pt>0)&&!(f.sup>.15&&!(f.aim>0))&&!(f.cov&&f.dk>.5&&!(f.aim>0))?1:0,aimP,f.dk,rv);
   if(alert&&f.vis&&f.see>.9&&f.cd<0&&!(f.aim>0)&&foes.filter(q=>q.aim>0).length<2)f.aim=.45;
   if(f.aim>0){f.aim-=dt;if(f.aim<=0){f.cd=rand(...k.rate);r.root.updateMatrixWorld(true);const m=muz(r),tg=new V(P.x,P.y+(keys.KeyC?.8:1.25),P.z),c=cl(.72-D*.013-(hero.sp||0)*.055-(keys.KeyC?.15:0)-(dashT>-.1||hop?.4:0),.04,.7)*(S.hold>0?.75:1),hit=Math.random()<c&&f.vis;if(!hit){tg.x+=rand(-1,1);tg.y+=rand(-.3,1);tg.z+=rand(-1,1)}kick(r,1);f.since=0;f.kneel=Math.random()<.5;muzzle(m);tracer(m,tg);snd.shot(D,k.w==='rifle');if(hit)hurt(k.dmg,p);else snd.burst(5200,1500,.12,.16,'bandpass')}}
   return true}

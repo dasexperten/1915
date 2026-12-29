@@ -104,7 +104,7 @@ export function pose(r,dt,sp,aim,pitch=0,crouch=0,rel=1){
   if(near)glance(r,dt,yw);face01(r,dt);if(!b.RightHand)return;
 
   // ---------- arms
-  const a=r.a,k=r.hk,hip=wp(H,hw),say=r.say?r.say():0;r.gs=lerp(r.gs||0,r.say||r.chat?1:0,Math.min(1,dt*4));
+  const S0=r.weapon==='rifle',a=r.a,k=r.hk,hip=wp(H,hw),say=r.say?r.say():0;r.gs=lerp(r.gs||0,r.say||r.chat?1:0,Math.min(1,dt*4));
   const at=(o,x,y,z)=>o.copy(hip).addScaledVector(R,x*k).addScaledVector(UP,y*k).addScaledVector(fh,z*k); // body space: right, up, forward, from the pelvis
   const arm=(s,p,px2,py2,pz2,w)=>{pol.set(0,py2,0).addScaledVector(R,px2).addScaledVector(fh,pz2);reach(b[s+'Arm'],b[s+'ForeArm'],b[s+'Hand'],p,pol,w)};
   if(r.hold&&near){const L=r.lean||0;turn(b.Spine02,R,-L*.55);turn(b.Spine01,R,-L*.45);turn(b.neck,R,L*.7);const w=r.hw??1;if(w>.01){arm('Left',g1.copy(r.hold[0]),-.7,-1,-.2,w);arm('Right',g2.copy(r.hold[1]),.7,-1,-.2,w)}}
@@ -121,11 +121,13 @@ export function pose(r,dt,sp,aim,pitch=0,crouch=0,rel=1){
     if(g>.02){const c=r.cl,e=.35+say*.8,on=.5+.5*Math.sin(c*.9+r.bl0);r.g2=lerp(r.g2||0,Math.sin(c*.37+r.bl0)>.35?1:0,Math.min(1,dt*3));arm('Right',at(g2,.2+Math.sin(c*1.9)*.05,lerp(.04,.2,on)+Math.sin(c*3.1+1)*.04*e+say*.05,.2+on*.08+Math.sin(c*2.3)*.03),.5,-1,-.6,g*gunR);arm('Left',at(g1,-.22-Math.sin(c*1.7+2)*.04,lerp(-.08,.16+Math.sin(c*2.7)*.04*e+say*.04,r.g2),lerp(.05,.25,r.g2)),-.5,-1,-.6,g*.9)}
     const cy=r.carry;if(cy==='tray')arm('Right',at(g2,.21,.86,.05),1,-.2,.1,1);else if(cy==='load'){for(const[s,q,sg]of[['Left',g1,-1],['Right',g2,1]]){wp(b[s+'Arm'],q).addScaledVector(R,-sg*.035).addScaledVector(fh,.17).addScaledVector(UP,-.2);arm(s,q,sg*.4,-1,-.25,.97);if(r.rope){const h=r.rope[sg<0?0:1];wp(b[s+'Hand'],A).addScaledVector(UP,-.05);wp(b[s+'Arm'],B).addScaledVector(R,-sg*.05).addScaledVector(UP,.075).addScaledVector(fh,-.05);C.copy(B).sub(A);h.position.copy(A).addScaledVector(C,.5);h.position.x-=px;h.position.y-=py;h.position.z-=pz;h.position.applyAxisAngle(UP,-ry);C.applyAxisAngle(UP,-ry);h.scale.y=C.length();h.quaternion.setFromUnitVectors(UP,C.normalize())}}}else if(cy==='basket')arm('Left',at(g1,-.15,.13,.24),-1,-.5,-.3,.95);else if(cy==='rod'){const j=Math.max(0,Math.sin(r.cl*.55+r.bl0)-.93)*7*Math.sin(r.cl*9);r.jig=j;arm('Right',at(g2,.13,.12+j*.05,.3),1,-.7,-.2,.97);arm('Left',at(g1,-.02,.02+j*.04,.36),-1,-.6,-.1,.97)}else if(cy==='pole')arm('Right',at(g2,.19,.36,.17),1,-.8,0,.95)
     if(r.cw>.01){arm('Left',wp(b.Head,g1).addScaledVector(R,-.10).addScaledVector(UP,.07).addScaledVector(fh,-.03),-1,-.5,.7,r.cw);arm('Right',wp(b.Head,g2).addScaledVector(R,.10).addScaledVector(UP,.07).addScaledVector(fh,-.03),1,-.5,.7,r.cw*gunR)}}
+  if(near&&r.sup>.01){const q=r.sup;turn(b.Spine02,R,q*.2);turn(b.Spine01,R,q*.26);turn(b.neck,R,q*.2);if(!S0)arm('Left',wp(b.Head,g1).addScaledVector(R,-.07).addScaledVector(UP,.03).addScaledVector(fh,.25),-.9,-.7,.35,q*(1-a*.7))}   // a bullet went by: shoulders up, one arm before the face
+  if(near&&r.pt>.01&&r.ptAt){const q=r.pt;wp(b.LeftArm,B);C.set(r.ptAt.x,r.ptAt.y+1.3,r.ptAt.z).sub(B).normalize();g1.copy(B).addScaledVector(C,.54+Math.sin(r.cl*13)*.018).addScaledVector(UP,.03);arm('Left',g1,-.6,-1,-.1,q)}   // pointing somebody out
   if(near&&r.vault&&r.vault.h){const p=r.vault.p,w=ss(.02,.18,p)*(1-ss(.58,.75,p));g1.copy(r.vault.h).addScaledVector(R,-.18);reach(b.LeftArm,b.LeftForeArm,b.LeftHand,g1,pol.set(0,.2,0).addScaledVector(R,-1),w)}
   if(near&&r.take>.01){arm('Left',g1.copy(r.takeAt).addScaledVector(R,-.18),-1,-.3,-.2,r.take);if(!r.gun)arm('Right',g2.copy(r.takeAt).addScaledVector(R,.18),1,-.3,-.2,r.take)}
   if(near&&r.knock>.01){const t=Math.max(0,Math.sin(r.cl*19)*Math.sin(r.cl*4.4));g1.copy(root.position).addScaledVector(UP,1.42*k).addScaledVector(R,-.13).addScaledVector(fh,.46+t*.075);reach(b.LeftArm,b.LeftForeArm,b.LeftHand,g1,pol.set(0,-1,0).addScaledVector(R,-.8),r.knock)}
   if(near&&!r.busy&&a<.9)for(let i=0;i<2;i++){if(i&&r.gun)break;const s=SIDES[i],sg=i?1:-1,k3=(1-a)*(1-(r.cw||0))*(1-(r.knock||0));wp(b[s+'ForeArm'],A);wp(b[s+'Hand'],B);C.copy(B).sub(A).normalize();turn(b[s+'ForeArm'],C,sg*(r.palm??-.6)*k3);turn(b[s+'Hand'],C,sg*(r.palm??-.6)*k3)}   // palms turn towards the thigh
-  const S=r.weapon==='rifle',kk=r.kk||0;let rw=0,hand=null;
+  const S=S0,kk=r.kk||0;let rw=0,hand=null;
   if(r.rl!=null&&r.rl<1&&r.weapon!=='sabre'){rw=ss(0,.1,r.rl)*(1-ss(.9,1,r.rl))}r.rw=rw;
   if((a>.02||rw>.01)&&r.weapon!=='sabre'&&near){const sh=wp(b.RightArm,g2),w=Math.max(a,rw);
     hand=S?tp.copy(sh).addScaledVector(f,.27).addScaledVector(R,-.055).addScaledVector(UP,-.015):tp.copy(sh).addScaledVector(f,.52).addScaledVector(R,-.15).addScaledVector(UP,.02);hand=t3.copy(hand);
