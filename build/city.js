@@ -181,6 +181,7 @@ export function buildCity(scene,kit,props){
   for(const[x,z,a]of[[6,-20,-1.57],[-6,-50,1.57],[13.5,-186,2.6],[19.6,-205,-1.57]]){prop('painted_wooden_bench',x,gh(z)+.12,z,a,1.15)}
   for(const[x,z,a]of bench0){prop('painted_wooden_bench',x,gh(z)+.0,z,a,1.1);solid(x,z,1.6,.6,.9)}
   for(const[x,z]of[[3.6,-250],[-3.4,-266],[3.6,-280],[-4,-296],[2,-222.6],[9,-350]])prop('wooden_bucket_01',cx(z)+x*(z<-228&&z>-328?1:1),gh(z),z,rnd()*6);
+  const tram=new THREE.Group(),tramWheels=[],moor={};scene.add(tram);
   {const x=0,z=0,y=0;into='~tram';                                                                     // electric tram, running since 1914
    const red=0x8e1f1a,cream=0xcfcabd,gold=0xd2a24a,wd=0x6b3f22,Q=(m,w,h,d,a,b,c,k)=>box(m,w,h,d,x+a,y+b,z+c,k);
    Q('iron',1.9,.22,7.6,0,.42,0,0x24252a);for(const e of[-1,1]){Q('iron',2.1,.1,.5,0,.3,e*4.75,0x24252a);Q('iron',1.5,.35,.06,0,.12,e*4.6,0x24252a)}
@@ -199,7 +200,19 @@ export function buildCity(scene,kit,props){
    for(const s2 of[-1,1]){for(let k=-3;k<=3;k++)Q('iron',.02,.17,.02,s2*.55,2.34,k*.85,0x2a221c),Q('plain',.03,.1,.09,s2*.55,2.24,k*.85,0xd8c49a);Q('iron',.025,.025,6.2,s2*.55,2.5,0,0xb89048);Q('plank',.34,.05,.8,s2*1.18,.46,4.15,0x5a4028);Q('plank',.34,.05,.8,s2*1.18,.46,-4.15,0x5a4028)}   // hand straps, running boards
    for(const e of[-1,1]){Q('iron',.3,.95,.26,.42,.96,e*4.22,0x2c3a34);const g=new THREE.TorusGeometry(.13,.015,6,18);g.rotateX(Math.PI/2);add('iron',g,T(.42,1.98,e*4.22),0xd8b060);Q('iron',.17,.02,.02,.42,1.97,e*4.22,0xd8b060);ball('iron',.1,-.62,2.62,e*4.3,0xd8b060,.7);Q('iron',1.5,.03,.5,0,.2,e*4.95,0x4a4c52)}   // controllers, bells, lifeguards
    add('iron',new THREE.CylinderGeometry(.025,.035,3.6,8),T(x,y+4.75,z+1.2,0,.62),0x2a2a2a);{const g=new THREE.TorusGeometry(.09,.02,6,12);g.rotateY(Math.PI/2);add('iron',g,T(x,y+6.22,z+2.25),0x8a6a3a)}
-   into=''}
+   // boarded ceiling with ribs, coach panels with gilt beads, rivets, brake handles, ventilators
+   for(let k=0;k<11;k++)Q('plank',.17,.03,9.0,-.9+k*.18,2.765,0,k%2?0x6f665a:0x635a4f);for(let k=-4;k<=4;k++)Q('plain',2.0,.05,.06,0,2.72,k*1.05,0x4a3626);
+   for(const s2 of[-1,1]){for(let k=-3;k<=3;k++){for(const v of[1.075,1.51])Q('plain',.02,.014,.72,s2*1.14,v,k*.9,gold);for(const u of[-.36,.36])Q('plain',.02,.44,.014,s2*1.14,1.08,k*.9+u,gold)}
+     for(let k=0;k<32;k++)ball('iron',.014,s2*1.115,.93,-3.1+k*.2,0x5a1512);Q('iron',.05,.05,8.6,s2*1.2,2.86,0,0x4a4c50);Q('iron',.03,.03,6.2,s2*1.11,2.12,0,0xb89048)}
+   for(let k=-2;k<=2;k++){cyl('iron',.12,.14,.09,0,3.47,k*1.45,0x8d8878,null,14);cyl('iron',.18,.05,.05,0,3.56,k*1.45,0x8d8878,null,14)}
+   for(const e of[-1,1]){cyl('iron',.022,.022,1.05,.78,.8,e*4.35,0x3a3a3a,null,8);const g=new THREE.TorusGeometry(.15,.016,6,20);g.rotateX(Math.PI/2);add('iron',g,T(.78,1.86,e*4.35),0xb89048);for(let i=0;i<3;i++)Q('iron',.3,.018,.018,.78,1.85,e*4.35,0xb89048);for(const a of[-.75,.75]){cyl('iron',.1,.1,.12,a,.38,e*5.02,0x33353a,null,14)}Q('iron',.12,.12,.34,0,.42,e*4.98,0x2a2c30)}
+   into='';
+   const plate=(w,h,f,W2,H2)=>{const[c,g]=cv(w,h);g.textAlign='center';g.textBaseline='middle';f(g);const m=new THREE.Mesh(new THREE.PlaneGeometry(W2,H2),patch(new THREE.MeshStandardMaterial({map:tex(c,1,0),transparent:true,roughness:.45,polygonOffset:true,polygonOffsetFactor:-2}),.25));return m},put2=(m,x,y,z,ry)=>{m.position.set(x,y,z);m.rotation.y=ry;tram.add(m)};
+   const gilt=(g,t,x,y,w)=>{g.fillStyle='#2a0c08';g.fillText(t,x+3,y+3,w);g.fillStyle='#e2b559';g.fillText(t,x,y,w)};
+   for(const s2 of[-1,1]){put2(plate(1536,96,g=>{g.fillStyle='#d8d0ba';g.fillRect(0,0,1536,96);g.strokeStyle='#8e1f1a';g.lineWidth=4;g.strokeRect(6,6,1524,84);g.fillStyle='#6d1713';g.font='50px Federo,serif';g.fillText('TRAMWAYS DE CONSTANTINOPLE',560,50,1000);g.font="700 52px Amiri,serif";g.fillText('تراموای',1330,44,300)},6.3,.27),s2*1.125,2.665,0,s2*1.5708);
+     put2(plate(256,256,g=>{g.strokeStyle='#e2b559';g.lineWidth=6;g.beginPath();g.arc(128,128,112,0,7);g.stroke();g.lineWidth=2;g.beginPath();g.arc(128,128,100,0,7);g.stroke();g.font='120px Federo,serif';gilt(g,'47',128,132,170)},.4,.4),s2*1.128,1.3,0,s2*1.5708)}
+   for(const e of[-1,1]){put2(plate(768,140,g=>{g.fillStyle='#14161c';g.fillRect(0,0,768,140);g.strokeStyle='#c79a4e';g.lineWidth=5;g.strokeRect(6,6,756,128);g.fillStyle='#f0e2bd';g.font='58px Federo,serif';g.fillText('CHICHLI — TUNNEL',384,48,700);g.font='700 48px Amiri,serif';g.fillText('شیشلی — تونل',384,98,600)},1.28,.235),0,3.11,e*4.756,e>0?0:Math.PI);
+     put2(plate(256,160,g=>{g.font='140px Federo,serif';gilt(g,'47',128,84,240)},.34,.21),-.42,1.45,e*4.64,(e>0?0:Math.PI)-e*.27)}}
   for(let z=0;z>-176;z-=30)box('iron',14,.03,.03,cx(z),gh(z)+6.4,z,0x111111);
   ribbon('iron',18,-176,z=>cx(z)-.02,z=>cx(z)+.02,6.35,0x111111);
   const crate=(x,z,s=1.1,n=1)=>{const y=gh(z),k=s/.82,q=rnd()<.5?0:Math.PI/2;for(let i=0;i<n*2;i++)for(const j of[-1,1]){const o=j*s*.27,f=(i%2)?Math.PI/2:0,a=q+f;prop('wooden_crate_01',x+Math.sin(a)*o,y+i*s*.5,z+Math.cos(a)*o,a+R(-.04,.04)+(rnd()<.5?Math.PI:0),[k,s*.5/.35,s*.53/.41])}solid(x,z,s,s,s*n)};
@@ -301,7 +314,7 @@ export function buildCity(scene,kit,props){
   const leafD=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map:leafM.map,alphaTest:.35});
   for(const k in put){const n=k.split('|')[0],root=kit.getObjectByName(n),L=put[k];root.traverse(q=>{if(!q.isMesh)return;const mn=q.material.name,im=new THREE.InstancedMesh(q.geometry,mn==='wall'&&n==='tower'?KM.tower:mn==='wall'&&n==='church'?KM.block:KM[mn],L.length);
     L.forEach(([m,c],i)=>{im.setMatrixAt(i,m);mn==='shop'?col.setRGB(L[i][2]/10,0,0):col.set(mn==='wall'||mn==='boards'?c:mn==='shutter'?SHUT[(i*7+k.length)%6]:0xffffff);im.setColorAt(i,col)});im.castShadow=!/lit|shop|dark|iron/.test(mn);if(mn==='leaf')im.customDepthMaterial=leafD;im.receiveShadow=true;im.computeBoundingSphere();scene.add(im)})}
-  const tram=new THREE.Group(),tramWheels=[],moor={};scene.add(tram);
+
   for(const k in bat){const[m,grp]=k.split('|'),me=new THREE.Mesh(mergeGeometries(bat[k]),M[m]);me.castShadow=m!=='glow'&&m!=='cob';if(m==='leafc')me.customDepthMaterial=leafD;if(m==='bloom')me.customDepthMaterial=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map:M.bloom.map,alphaTest:.45});me.receiveShadow=true;if(grp[0]==='!'){const[,i,x,z]=grp.split('!').map(Number);let q=moor[i];if(!q){q=moor[i]=new THREE.Group();q.position.set(x,0,z);scene.add(q)}me.position.set(-x,0,-z);q.add(me)}else if(grp[0]==='~'){if(grp==='~tram')tram.add(me);else{let w=tramWheels.find(w=>w.name===grp);if(!w){w=new THREE.Group();w.name=grp;w.position.set(0,.4,+grp.slice(6));tram.add(w);tramWheels.push(w)}w.add(me)}}else scene.add(me);bat[k]=0}
   signs.forEach(s=>scene.add(s));
   // the five blue doors: panelled leaves on real hinges, a lit hallway behind

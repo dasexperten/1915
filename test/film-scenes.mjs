@@ -32,4 +32,6 @@ export default{
  cafe:{init:at(-15.6,-196),cam:"r=>[[-15.4,28.4,-191.4],[-18.8,27.4,-196],46]",n:2,k:40},
  bench:{init:at(2,-22),cam:"r=>[[3.2,31.4,-18.2],[6,30.9,-20],46]",n:2,k:40},
  hall:{init:"r=>{r.P.set(-5.2,0,-28.6);r.view(1.4,0)}",each:"(r,i)=>{r.S.warned=[];r.keys().KeyE=i<1?1:0}",cam:"r=>[[-3.2,31.5,-30],[-6.4,31.2,-30],50]",n:4,k:110},
+ lineup:{init:"r=>{r.P.set(2,0,-30);r.view(0,0);r.line=['m_fisher','m_hamal','m_simit','m_grocer','w_flowers'].map((n,i)=>{const q=r.rig(n,null);q.root.position.set(-1.6+i*1.15,30.13,-22);q.root.rotation.y=-.35;q.root.position.y=r.base(-1.6+i*1.15,-22);r.dress(q);return q})}",each:"(r,i,j)=>r.line.forEach(q=>r.pose(q,1/60,0,0))",cam:"r=>{const y=r.base(0,-22);return[[.4,y+1.5,-17.6],[.7,y+1,-22],46]}",n:4,k:40},
+ tramside:{init:"r=>{r.P.set(4.6,0,-52);r.view(.4,0)}",cam:"(r,i)=>{const t=r.W.tram.position;return i%2?[[t.x+1.5,t.y+2,t.z-8.4],[t.x,t.y+1.9,t.z-4],48]:[[t.x+6.2,t.y+1.6,t.z-1],[t.x,t.y+1.9,t.z-.4],52]}",n:4,k:6},
 };
