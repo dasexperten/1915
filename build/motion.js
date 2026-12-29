@@ -66,7 +66,7 @@ export function pose(r,dt,sp,aim,pitch=0,crouch=0,rel=1){
     const c0=Math.cos(ry),s0=Math.sin(ry),cf=Math.cos(ry+r.fa),sf=Math.sin(ry+r.fa),V0=r.vault;let drop=0;
     const am=Math.hypot(r.ax||0,r.az||0),lean=Math.min(.16,am*.011);
     const swayT=r.cl*.42+r.bl0,sw=idle*(Math.tanh(Math.sin(swayT)*2.4)*.042+Math.sin(r.cl*1.1)*.003);           // weight goes from one leg to the other
-    for(let i=0;i<2;i++){const p=an[i],dx=p.x-px,dz=p.z-pz,fw=dx*s0+dz*c0,sd=dx*c0-dz*s0,up0=idle*(r.gun&&!r.calm?.45:.8),w=lerp(fw*warp,(i?-1:1)*(r.gun&&!r.calm?.07:.035)+.01,up0),sd2=lerp(sd,(i?-1:1)*.115*r.hk,up0);p.x=px+sf*w+c0*sd2;p.z=pz+cf*w-s0*sd2;p.lk=0;
+    for(let i=0;i<2;i++){const p=an[i],dx=p.x-px,dz=p.z-pz,fw=dx*s0+dz*c0,sd=dx*c0-dz*s0,up0=idle*(r.gun&&!r.calm?.45:.8),w=lerp(fw*warp*(r.gait?.step||1),(i?-1:1)*(r.gun&&!r.calm?.07:.035)+.01,up0),sd2=lerp(sd+(i?-1:1)*(r.gait?.wide||0)*(1-(r.fear?1:0)),(i?-1:1)*.115*r.hk,up0);p.x=px+sf*w+c0*sd2;p.z=pz+cf*w-s0*sd2;p.lk=0;
       {const K=r.lk||=[{s:0},{s:0}],q=K[i],lw=V0||r.deck?0:ss(.6,.96,idle);let h=0;       // standing: each foot stays where it was put, and steps over only when the body has turned far enough
        if(lw<.02)q.on=q.s=0;else{const ex=Math.hypot(p.x-(q.x??p.x),p.z-(q.z??p.z));if(!q.on||ex>.7){q.on=1;q.s=0;q.x=p.x;q.z=p.z;q.y=ry}
         const dy=wrap(ry-q.y);if(q.s>0){q.s=Math.min(1,q.s+dt/.25);const e=q.s*q.s*(3-2*q.s);q.x=lerp(q.x0,p.x,e);q.z=lerp(q.z0,p.z,e);q.y=q.y0+wrap(ry-q.y0)*e;h=Math.sin(Math.PI*q.s)*.075;if(q.s>=1){q.s=0;r.onStep?.(i,p,0)}}
@@ -101,6 +101,13 @@ export function pose(r,dt,sp,aim,pitch=0,crouch=0,rel=1){
     const fx=r.fx||0,fz=r.fz||0,fm=Math.hypot(fx,fz);if(fm>.004){t3.set(fz/fm,0,-fx/fm);const a=cl(fm,0,.7);turn(b.Spine02,t3,a*.45);turn(b.Spine01,t3,a*.5);turn(b.neck,t3,-a*.35)}
     if((r.kk||0)>.01)turn(b.Spine,R,r.kk*.06)}
   else if(b.Spine01){const br=Math.sin(r.cl*1.7)*.012;turn(b.Spine01,R,br)}
+  // everybody walks in a way of their own: how far they bend, how the shoulders roll, what the arms do
+  const G=r.gait,wk=G&&near&&!sit&&!r.busy&&r.act.walk?(1-idle)*(1-ss(1.9,2.9,sp))*(1-(r.cw||0))*(r.fear?0:1):0;r.wk=lerp(r.wk||0,wk,Math.min(1,dt*5));
+  if(r.wk>.02&&G){const c=r.act.walk,ph=c.time/c.getClip().duration*Math.PI*2,q=r.wk,s=Math.sin(ph+(G.ph||0));
+    if(G.fwd){turn(b.Spine02,R,-G.fwd*.5*q);turn(b.Spine01,R,-G.fwd*.5*q);turn(b.neck,R,G.fwd*(G.eyes??.75)*q)}
+    if(G.roll){turn(b.Spine02,fh,s*G.roll*q);turn(b.neck,fh,-s*G.roll*.7*q)}
+    if(G.twist){turn(b.Spine01,UP,s*G.twist*q);turn(b.neck,UP,-s*G.twist*.8*q)}
+    if(G.nod)turn(b.neck,R,Math.sin(ph*2)*G.nod*q)}
   if(near)glance(r,dt,yw);face01(r,dt);if(!b.RightHand)return;
 
   // ---------- arms
@@ -119,6 +126,13 @@ export function pose(r,dt,sp,aim,pitch=0,crouch=0,rel=1){
       else if(st===5){L(.29,-.1,.05,.5,-.6,-.6);R2(.10,.24,.24,.6,-1,-.3)}                 // holding a lapel
       else{L(.27,-.115,.045,.6,-.4,-.7);R2(.27,-.115,.05,.6,-.4,-.7)}}                   // arms simply hanging
     if(g>.02){const c=r.cl,e=.35+say*.8,on=.5+.5*Math.sin(c*.9+r.bl0);r.g2=lerp(r.g2||0,Math.sin(c*.37+r.bl0)>.35?1:0,Math.min(1,dt*3));arm('Right',at(g2,.2+Math.sin(c*1.9)*.05,lerp(.04,.2,on)+Math.sin(c*3.1+1)*.04*e+say*.05,.2+on*.08+Math.sin(c*2.3)*.03),.5,-1,-.6,g*gunR);arm('Left',at(g1,-.22-Math.sin(c*1.7+2)*.04,lerp(-.08,.16+Math.sin(c*2.7)*.04*e+say*.04,r.g2),lerp(.05,.25,r.g2)),-.5,-1,-.6,g*.9)}
+    if(r.wk>.02&&G&&!r.carry&&!r.gun){const q=r.wk*(1-g),c=r.act.walk,s=Math.sin(c.time/c.getClip().duration*Math.PI*2)*.012,hold=G.arms;
+      if(hold==='back'){arm('Left',at(g1,.05,.05+s,-.19),-1,-.1,-.7,q);arm('Right',at(g2,.04,.02+s,-.21),1,-.1,-.7,q)}
+      else if(hold==='front'){arm('Left',at(g1,.035,.09+s,.235),-1,-.5,-.2,q);arm('Right',at(g2,.045,.075+s,.25),1,-.5,-.2,q)}
+      else if(hold==='shawl'){arm('Left',at(g1,-.02,.25+s,.165),-1,-.9,-.1,q);arm('Right',at(g2,.05,.21+s,.185),1,-.9,-.1,q)}
+      else if(hold==='lapel')arm('Right',at(g2,.095,.25+s,.165),.7,-1,-.3,q);
+      else if(hold==='skirt')arm('Right',at(g2,.27,-.13+s*2,.13),.7,-.4,-.7,q);
+      else if(hold==='hip')arm('Left',at(g1,-.215,.09+s,.03),-1,.1,-.45,q)}
     const cy=r.carry;if(cy==='tray')arm('Right',at(g2,.21,.86,.05),1,-.2,.1,1);else if(cy==='load'){for(const[s,q,sg]of[['Left',g1,-1],['Right',g2,1]]){wp(b[s+'Arm'],q).addScaledVector(R,-sg*.035).addScaledVector(fh,.17).addScaledVector(UP,-.2);arm(s,q,sg*.4,-1,-.25,.97);if(r.rope){const h=r.rope[sg<0?0:1];wp(b[s+'Hand'],A).addScaledVector(UP,-.05);wp(b[s+'Arm'],B).addScaledVector(R,-sg*.05).addScaledVector(UP,.075).addScaledVector(fh,-.05);C.copy(B).sub(A);h.position.copy(A).addScaledVector(C,.5);h.position.x-=px;h.position.y-=py;h.position.z-=pz;h.position.applyAxisAngle(UP,-ry);C.applyAxisAngle(UP,-ry);h.scale.y=C.length();h.quaternion.setFromUnitVectors(UP,C.normalize())}}}else if(cy==='basket')arm('Left',at(g1,-.15,.13,.24),-1,-.5,-.3,.95);else if(cy==='rod'){const j=Math.max(0,Math.sin(r.cl*.55+r.bl0)-.93)*7*Math.sin(r.cl*9);r.jig=j;arm('Right',at(g2,.13,.12+j*.05,.3),1,-.7,-.2,.97);arm('Left',at(g1,-.02,.02+j*.04,.36),-1,-.6,-.1,.97)}else if(cy==='pole')arm('Right',at(g2,.19,.36,.17),1,-.8,0,.95)
     if(r.cw>.01){arm('Left',wp(b.Head,g1).addScaledVector(R,-.10).addScaledVector(UP,.07).addScaledVector(fh,-.03),-1,-.5,.7,r.cw);arm('Right',wp(b.Head,g2).addScaledVector(R,.10).addScaledVector(UP,.07).addScaledVector(fh,-.03),1,-.5,.7,r.cw*gunR)}}
   if(near&&r.sup>.01){const q=r.sup;turn(b.Spine02,R,-q*.2);turn(b.Spine01,R,-q*.24);turn(b.neck,R,-q*.1);if(!S0)arm('Left',wp(b.Head,g1).addScaledVector(R,-.07).addScaledVector(UP,.03).addScaledVector(fh,.25),-.9,-.7,.35,q*(1-a*.7))}   // a bullet went by: shoulders up, one arm before the face
