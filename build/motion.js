@@ -12,6 +12,8 @@ export function turn(b,axis,ang){if(!b||Math.abs(ang)<5e-4)return;q1.setFromAxis
 function swing(b,from,to){q1.setFromUnitVectors(from,to);wq(b,q2);wq(b.parent,q3).invert();b.quaternion.copy(q3.multiply(q1).multiply(q2));b.updateMatrixWorld(true)}
 const k0=new Q,k1=new Q;
 // two bone solve: u and f are turned until h stands at t, bending toward pole
+/* right hand out, up, forward, how open the palm is; then the left hand the same */
+const GES=[[.17,.12,.30,1,.235,-.135,.07,0],[.25,.06,.27,1,.25,.05,.27,1],[-.03,.37,.165,0,.235,-.135,.07,0],[.36,.17,.24,.7,.05,.06,.23,0],[.03,.07,.26,0,.035,.06,.25,0],[.05,.05,.25,0,.20,.13,.29,1],[.15,.33,.27,.35,.235,-.135,.07,0]];
 export function reach(u,f,h,t,pole,w=1){if(w<=.01||!h)return;k0.copy(u.quaternion);k1.copy(f.quaternion);wp(u,A);wp(f,B);wp(h,C);const a=A.distanceTo(B),b=B.distanceTo(C);D.copy(t).sub(A);const d=cl(D.length(),Math.abs(a-b)*1.02+.01,(a+b)*.998);D.normalize();
   const x=(a*a-b*b+d*d)/(2*d),y=Math.sqrt(Math.max(0,a*a-x*x));E.copy(pole).addScaledVector(D,-pole.dot(D)).normalize();E.multiplyScalar(y).addScaledVector(D,x).add(A);
   F.copy(D).multiplyScalar(d).add(A);swing(u,t1.copy(B).sub(A).normalize(),t2.copy(E).sub(A).normalize());wp(f,B);wp(h,C);swing(f,t1.copy(C).sub(B).normalize(),t2.copy(F).sub(B).normalize());
@@ -126,7 +128,9 @@ export function pose(r,dt,sp,aim,pitch=0,crouch=0,rel=1){
       else if(st===6){const c=r.cl*.5+r.bl0,k=Math.min(1,Math.max(0,Math.sin(c)*3-1.6)),s=Math.sin(r.cl*13)*.028*k,q=lerp(.12,.022,k),u=Math.sin(r.cl*1.1)*.012;L(q,.10+u,.37-k*.07+s,.9,-.8,-.2);R2(q,.10-u,.37-k*.07-s,.9,-.8,-.2)}   /* palms to the fire, rubbed together now and then */
       else if(st===5){L(.29,-.1,.05,.5,-.6,-.6);R2(.10,.24,.24,.6,-1,-.3)}                 // holding a lapel
       else{L(.27,-.115,.045,.6,-.4,-.7);R2(.27,-.115,.05,.6,-.4,-.7)}}                   // arms simply hanging
-    if(g>.02){const c=r.cl,e=.35+say*.8,on=.5+.5*Math.sin(c*.9+r.bl0);r.g2=lerp(r.g2||0,Math.sin(c*.37+r.bl0)>.35?1:0,Math.min(1,dt*3));arm('Right',at(g2,.2+Math.sin(c*1.9)*.05,lerp(.04,.2,on)+Math.sin(c*3.1+1)*.04*e+say*.05,.2+on*.08+Math.sin(c*2.3)*.03),.5,-1,-.6,g*gunR);arm('Left',at(g1,-.22-Math.sin(c*1.7+2)*.04,lerp(-.08,.16+Math.sin(c*2.7)*.04*e+say*.04,r.g2),lerp(.05,.25,r.g2)),-.5,-1,-.6,g*.9)}
+    if(g>.02){const c=r.cl,n=Math.floor(c*.46+r.bl0*3),k=GES[(n*3+(n>>2)+Math.floor(r.bl0*11))%GES.length],v=r.gv||=[...GES[0]],q=Math.min(1,dt*4.2),bt=Math.sin(c*6.1+r.bl0)*.022*say,dr=Math.sin(c*1.3+r.bl0)*.012;for(let m=0;m<8;m++)v[m]+=(k[m]-v[m])*q;   /* speech: a small set of gestures, in each person's own order; the voice beats time */
+      const pr=v[3],pl=v[7];arm('Right',at(g2,v[0]+dr,v[1]+bt*pr+say*.03*pr,v[2]+say*.02*pr),.75,-1,-.75,g*gunR);arm('Left',at(g1,-v[4]+dr,v[5]+bt*pl+say*.03*pl,v[6]+say*.02*pl),-.75,-1,-.75,g*.95);
+      if(gunR&&pr>.05){wp(b.RightForeArm,A);wp(b.RightHand,B).sub(A).normalize();C.copy(B);turn(b.RightForeArm,C,pr*g*.55);turn(b.RightHand,C,pr*g*.75)}if(pl>.05&&!r.carry){wp(b.LeftForeArm,A);wp(b.LeftHand,B).sub(A).normalize();C.copy(B);turn(b.LeftForeArm,C,-pl*g*.55);turn(b.LeftHand,C,-pl*g*.75)}}
     if(r.wk>.02&&G&&!r.carry&&!r.gun){const q=r.wk*(1-g),c=r.act.walk,s=Math.sin(c.time/c.getClip().duration*Math.PI*2)*.012,hold=G.arms;
       if(hold==='back'){arm('Left',at(g1,.05,.05+s,-.19),-1,-.1,-.7,q);arm('Right',at(g2,.04,.02+s,-.21),1,-.1,-.7,q)}
       else if(hold==='front'){arm('Left',at(g1,.035,.09+s,.235),-1,-.5,-.2,q);arm('Right',at(g2,.045,.075+s,.25),1,-.5,-.2,q)}
