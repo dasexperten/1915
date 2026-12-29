@@ -1,0 +1,10 @@
+// What one frame spends its time on: node cost.mjs. Each line leaves one thing out; the order is shuffled over several rounds.
+import{g,b,w}from'./lib.mjs';await g.waitForFunction('window.__rs.town',{timeout:60000});await w(500);
+console.log(await g.evaluate(async()=>{const r=__rs,R=r.R,sc=r.scene,gl=R.getContext(),px=new Uint8Array(4),fin=()=>gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px),out=[];r.start();r.show('play');
+ for(const[n,x,z]of[['pera',0,2],['square',9,-184]]){const s=r.S;for(let i=0;i<9;i++)s.done[i]=1;s.hold=-1;s.got=1;s.hp=100;r.hold=1;r.P.set(x,0,z);r.view(0,0);for(let i=0;i<50;i++)r.step(1/30);
+  const c=r.cam.clone(),comp=r.comp(),hide=f=>{const L=[];sc.traverse(o=>{if(o.isMesh&&o.visible&&f(o)){o.visible=false;L.push(o)}});return()=>L.forEach(o=>o.visible=true)},noCast=f=>{const L=[];sc.traverse(o=>{if(o.isMesh&&o.castShadow&&f(o)){o.castShadow=false;L.push(o)}});return()=>L.forEach(o=>o.castShadow=true)};
+  const nm=o=>o.name||o.material?.name||'';
+  const V={all:()=>()=>{},'no shadow pass':()=>{R.shadowMap.autoUpdate=false;return()=>{R.shadowMap.autoUpdate=true}},'no people shadows':()=>noCast(o=>o.isSkinnedMesh),'no small prop shadows':()=>noCast(o=>/crate|basket|lamp|barrel|pot|bucket/.test(nm(o))),'no props':()=>hide(o=>/crate|basket|barrel|pot|bucket/.test(nm(o))),'no people':()=>hide(o=>o.isSkinnedMesh),'half pixels':()=>{const p=R.getPixelRatio();R.setPixelRatio(p*.707);comp.setPixelRatio(p*.707);return()=>{R.setPixelRatio(p);comp.setPixelRatio(p)}}};
+  comp.passes.slice(1,-1).forEach((p,i)=>V['no pass '+(i+1)+' '+p.constructor.name]=()=>{const e=p.enabled;p.enabled=false;return()=>{p.enabled=e}});
+  const T={};for(let k=0;k<5;k++)for(const v of Object.keys(V).sort(()=>Math.random()-.5)){const u=V[v]();comp.render();fin();const a=performance.now();for(let i=0;i<8;i++){comp.render();fin()}(T[v]||=[]).push((performance.now()-a)/8);u();comp.render();fin()}
+  const med=a=>a.sort((x,y)=>x-y)[a.length>>1];out.push(n+'\n'+Object.keys(V).map(v=>'  '+med(T[v]).toFixed(1).padStart(5)+' ms  '+v).join('\n'))}return out.join('\n')}));await b.close();process.exit(0);
