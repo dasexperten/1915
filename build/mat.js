@@ -1,0 +1,44 @@
+// Photographic surfaces, one shared haze, and the evening sky.
+import * as THREE from 'three';
+const LOW=new THREE.Vector3(.5,.13,-.86).normalize();
+export const G={uK:{value:0},uSun:{value:LOW},uCool:{value:new THREE.Color()},uWarm:{value:new THREE.Color()},uDen:{value:.004}};
+export const HAZE=`uniform vec3 uSun,uCool,uWarm;uniform float uK,uDen;
+vec3 haze(vec3 c,vec3 w,vec3 eye){vec3 d=w-eye;float L=length(d);d/=L;float s=pow(max(dot(d,uSun),0.),5.);float h=exp(-max(min(w.y,eye.y)-4.,0.)*.012);
+ float f=1.-exp(-pow(L*uDen,1.15)*(.7+.9*s*(1.-uK*.6))*h);return mix(c,mix(uCool,uWarm,s),clamp(f,0.,.94));}`;
+const NOISE=`float h2(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5);}float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}`;
+// every solid material gets world space weathering and the haze
+export function patch(m,grime=0){m.onBeforeCompile=s=>{Object.assign(s.uniforms,G);
+  s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWP;').replace('#include <project_vertex>','#include <project_vertex>\nvec4 wpp=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nwpp=instanceMatrix*wpp;\n#endif\nvWP=(modelMatrix*wpp).xyz;');
+  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWP;\n'+HAZE+NOISE).replace('#include <map_fragment>',`#include <map_fragment>
+  ${grime?`{vec2 q=vec2(vWP.x+vWP.z,vWP.y);float a=n2(q*.31)*.6+n2(q*1.3)*.4,b=n2(vec2(q.x*2.2,q.y*.16));diffuseColor.rgb*=mix(1.,.62+.62*a,${grime.toFixed(2)});diffuseColor.rgb*=1.-${(grime*.42).toFixed(2)}*smoothstep(.52,.9,b);}`:''}`)
+  .replace('#include <fog_fragment>','gl_FragColor.rgb=haze(gl_FragColor.rgb,vWP,cameraPosition);')};m.customProgramCacheKey=()=>'h'+grime;m.fog=false;return m}
+// glass with a photographed room or shop display behind it; the picture shifts with the eye, so it reads as depth
+export function room(map,cols,rows,{shop=0,power=1}={}){const m=new THREE.MeshStandardMaterial({color:0x0c0a09,roughness:.12,envMapIntensity:1.1,emissive:0xffffff,emissiveIntensity:power,vertexColors:true});patch(m);m.defines={STANDARD:'',USE_UV:''};const o=m.onBeforeCompile;
+  m.onBeforeCompile=s=>{o(s);s.uniforms.uRoom={value:map};s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D uRoom;').replace('#include <color_fragment>','').replace('#include <emissivemap_fragment>',`
+   {vec3 gn=normalize(cross(dFdx(vWP),dFdy(vWP)));vec3 e=normalize(vWP-cameraPosition);if(dot(gn,e)>0.)gn=-gn;vec3 rt=normalize(cross(vec3(0.,1.,0.),gn));vec3 q=e/max(-dot(e,gn),.3);
+    float id=floor(vUv.x/2.);vec2 f=clamp(vec2(vUv.x-id*2.,1.-vUv.y),0.,1.);${shop?'id=floor(vColor.r*10.+.5);':'id=mod(id+floor(h2(floor(vWP.xz*.21))*4.),4.);'}
+    vec2 p=.5+(f-.5)*${shop?'.84':'.62'}+vec2(dot(q,rt),q.y)*${shop?'.05':'.12'};p=clamp(p,.01,.99);vec2 c=vec2(mod(id,${cols}.),${rows-1}.-floor(id/${cols}.));
+    vec3 r=textureGrad(uRoom,(c+p)/vec2(${cols}.,${rows}.),dFdx(f)/${cols}.,dFdy(f)/${rows}.).rgb;float d=min(min(f.x,1.-f.x),min(f.y,1.-f.y));totalEmissiveRadiance*=r*mix(.45,1.,smoothstep(0.,.12,d))${shop?'':'*(.7+.6*h2(floor(vWP.xz*.33+vWP.y*.29)))*vec3(1.15,.95,.72)'};}`)};
+  m.customProgramCacheKey=()=>'room'+shop;return m}
+// dressed stone blocks: joints, and every block a little different
+export function ashlar(m,H=.46,L=.92){const o=m.onBeforeCompile;m.onBeforeCompile=s=>{o(s);s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+   vec3 aN=abs(normalize(cross(dFdx(vWP),dFdy(vWP))));float aJ=0.;if(aN.y<.4){vec2 q=vec2(aN.x>aN.z?vWP.z:vWP.x,vWP.y);float rw=floor(q.y/${H});vec2 c=vec2(q.x/${L}+mod(rw,2.)*.5,q.y/${H}),b=floor(c),f=fract(c);float px=length(fwidth(q));
+    float e=min(min(f.x,1.-f.x)*${L},min(f.y,1.-f.y)*${H});aJ=(1.-smoothstep(.006,.016+px,e))*(1.-smoothstep(.02,.09,px));diffuseColor.rgb*=(.84+.3*h2(b))*mix(vec3(1.),vec3(1.04,1.,.93),h2(b+7.))*(1.-.6*aJ);}`)
+   .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nnormal=normalize(normal+vec3(0.,.35,0.)*aJ);')};m.customProgramCacheKey=()=>'ash'+H;return m}
+// rain water left between the stones, mirroring the sky
+export function wet(m){const o=m.onBeforeCompile;m.onBeforeCompile=s=>{o(s);s.fragmentShader=s.fragmentShader.replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+   float pud=smoothstep(.60,.74,n2(vWP.xz*.27+3.)*.72+n2(vWP.xz*1.1)*.28);float damp=smoothstep(.38,.7,n2(vWP.xz*.27+3.)*.72+n2(vWP.xz*1.1)*.28);
+   diffuseColor.rgb*=1.-.38*damp;roughnessFactor=mix(mix(roughnessFactor,.5,damp*.7),.085,pud);`).replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+   normal=normalize(mix(normal,normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz),pud*.93));`)};m.customProgramCacheKey=()=>'wet';return m}
+const TL=new THREE.TextureLoader();let left=0,total=0,ping=()=>0;export const onTex=f=>ping=f;const wait=[];export const texReady=()=>Promise.all(wait);
+export function tex(u,srgb,rep=1){total++;const t=new THREE.Texture();t.colorSpace=srgb?THREE.SRGBColorSpace:THREE.NoColorSpace;if(rep)t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;
+  wait.push(new Promise(r=>TL.load(u,q=>{t.image=q.image;t.needsUpdate=true;left++;ping(left/total);r()},undefined,()=>{left++;r()})));return t}
+const set={};
+export function pbr(n,{s=1,c=0xffffff,b=1,grime=.8,rough=1,nrm=1,...o}={}){const T=set[n]||={d:tex(`tex/${n}_d.jpg`,1),n:tex(`tex/${n}_n.jpg`),a:tex(`tex/${n}_a.jpg`)};const r=x=>{if(s===1)return x;const y=x.clone();y.repeat.set(s,s);wait.push(texReady().then(()=>{y.image=x.image;y.needsUpdate=true}));return y};
+  const a=r(T.a),m=new THREE.MeshStandardMaterial({map:r(T.d),normalMap:r(T.n),roughnessMap:a,vertexColors:true,roughness:rough,metalness:0,...o});m.normalScale.set(nrm,nrm);m.color.set(c).multiplyScalar(b);return patch(m,grime)}
+export const SKYGL=`uniform sampler2D s0,s1;uniform float t,k;uniform vec3 moon;
+vec3 eq(sampler2D s,vec3 d,float o){float a=atan(d.z,d.x)+o;vec2 u=vec2(a/6.2831853+.5,asin(clamp(d.y,-1.,1.))/3.14159265+.5);return textureLod(s,u,0.).rgb;}
+vec3 sky(vec3 d){d.y=max(d.y,.004);vec3 a=eq(s0,d,1.882)*vec3(1.34,1.03,.72);a*=a*.35+.85;vec3 b=eq(s1,d,1.568)*vec3(.34,.40,.68);
+ vec3 c=mix(a*1.25,b*.62,k);float m=max(dot(d,moon),0.);c+=vec3(.5,.55,.7)*(pow(m,900.)*.5+pow(m,30.)*.06)*k;
+ float s=max(dot(d,uSun),0.);c+=vec3(1.,.55,.22)*(pow(s,7.)*.35+pow(s,60.)*1.2+pow(s,900.)*7.)*(1.-k)*(1.-k);
+ return mix(c,mix(uCool,uWarm,pow(s,5.)),.85*exp(-d.y*15.));}`;

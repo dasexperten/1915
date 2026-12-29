@@ -1,0 +1,5 @@
+import{g,b,sv}from'./lib.mjs';
+const c=await g.createCDPSession();
+console.log(await g.evaluate(()=>performance.getEntriesByType('resource').map(r=>[r.name.split('/').slice(-1)[0],Math.round(r.startTime),Math.round(r.responseEnd)]).filter(x=>x[2]-x[1]>300||/game|city|quarter|levon|anahit|sky/.test(x[0])).map(x=>x.join(' ')).join('\n')));
+const p=await b.newPage();await p.setRequestInterception(false);const d=await p.createCDPSession();await d.send('Profiler.enable');await d.send('Profiler.setSamplingInterval',{interval:2000});await d.send('Profiler.start');await p.goto(g.url());await p.waitForFunction('window.__rs',{timeout:40000});const{profile}=await d.send('Profiler.stop');
+const self={},dt=profile.timeDeltas,id={};profile.nodes.forEach(n=>id[n.id]=n);profile.samples.forEach((s,i)=>{const f=id[s].callFrame,k=f.functionName+' '+f.url.split('/').pop()+':'+f.lineNumber;self[k]=(self[k]||0)+dt[i]/1e6});console.log(Object.entries(self).sort((a,b)=>b[1]-a[1]).slice(0,14).map(x=>x[1].toFixed(2)+' '+x[0]).join('\n'));await b.close();sv.close();

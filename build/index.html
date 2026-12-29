@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<link rel="icon" href="data:,"><title>1915</title>
+<meta name="claude:search" content="A first person 3D shooter set in Constantinople on the evening of 24 April 1915. You play an Armenian typesetter hunted by the police, warning families and fighting from Pera past the Galata Tower to a boat on the Golden Horn. Blue dusk, gas lamps, wooden houses and mosque skyline. FPS, historical action game.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Federo&family=Alegreya+Sans:wght@400;500;700&family=Noto+Serif+Armenian:wght@600&family=Amiri:wght@700&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#f6e7cc;--red:#d8412f;--night:#0d1430}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--night);color:var(--ink);font:17px/1.5 'Alegreya Sans',Candara,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.lay{position:fixed;inset:0;pointer-events:none}
+#vig{background:radial-gradient(ellipse at center,transparent 60%,rgba(20,8,14,.42))}
+#hurt{opacity:0;background:radial-gradient(ellipse at center,transparent 35%,rgba(150,12,8,.8))}
+h1{font:400 clamp(46px,9vw,104px)/.95 Federo,'Alegreya Sans',serif;margin:0}
+.arm{font:600 clamp(18px,2.4vw,27px)/1.3 'Noto Serif Armenian',Sylfaen,serif;margin:0 0 6px}
+.scr{position:fixed;inset:0;display:none;overflow:auto;padding:clamp(20px,5vw,64px);background:linear-gradient(90deg,rgba(8,12,34,.86),rgba(8,12,34,.5) 55%,transparent)}
+.scr.on{display:flex;flex-direction:column}
+.scr>div{margin:auto 0;max-width:560px}
+.scr p{margin:14px 0;text-shadow:0 1px 6px #060a1c}
+#end{background:rgba(8,12,34,.84)}
+button{font:700 19px 'Alegreya Sans',Candara,sans-serif;min-height:50px;padding:0 28px;border:0;border-radius:3px;background:var(--red);color:#fff;cursor:pointer}
+button:hover{background:#ee5643}button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+dl{display:grid;grid-template-columns:auto auto auto auto;justify-content:start;gap:3px 14px;margin:20px 0 0;font-size:16px}
+dt{font-weight:700}dd{margin:0 14px 0 0;opacity:.85}
+small{font-size:14px;opacity:.8;display:block;margin-top:16px}
+#hud{display:none}#hud.on{display:block}
+#obj{position:absolute;left:24px;top:20px;max-width:min(400px,60vw);text-shadow:0 1px 5px #000}
+#obj b{display:block;font:400 25px/1.15 Federo,serif}
+#ammo{position:absolute;right:26px;bottom:20px;text-align:right;text-shadow:0 1px 5px #000}
+#ammo b{font:700 46px/1 'Alegreya Sans',sans-serif}
+#hp{position:absolute;left:24px;bottom:30px;width:min(230px,36vw)}
+#hp i{display:block;height:8px;background:var(--ink);margin-top:5px;transform-origin:left}
+#hp u{display:block;text-decoration:none;text-shadow:0 1px 5px #000}
+#x{position:absolute;left:50%;top:50%;--s:9px}
+#x i{position:absolute;background:var(--ink);box-shadow:0 0 3px #000}
+#x i:nth-child(1){width:2px;height:9px;left:-1px;top:calc(-9px - var(--s))}#x i:nth-child(2){width:2px;height:9px;left:-1px;top:var(--s)}
+#x i:nth-child(3){height:2px;width:9px;top:-1px;left:calc(-9px - var(--s))}#x i:nth-child(4){height:2px;width:9px;top:-1px;left:var(--s)}
+#x.hit i{background:var(--red)}
+#say{position:absolute;left:50%;bottom:17%;transform:translateX(-50%);width:min(660px,88vw);text-align:center;font-size:21px;font-weight:500;text-shadow:0 1px 5px #000,0 0 12px #000;opacity:0;transition:opacity .35s}
+#use{position:absolute;left:50%;top:59%;transform:translateX(-50%);display:none;text-align:center;text-shadow:0 1px 5px #000;font-weight:700}
+#use i{display:block;height:4px;background:var(--red);width:0;margin-top:5px}
+.mk{position:absolute;left:0;top:0;text-align:center;font-size:15px;font-weight:700;text-shadow:0 1px 4px #000;white-space:nowrap;display:none}
+.mk::before{content:"";display:block;width:12px;height:12px;margin:0 auto 4px;transform:rotate(45deg);background:var(--red);box-shadow:0 0 0 2px var(--ink)}
+.mk.d::before{background:#3f82c9}
+#dir{position:absolute;left:50%;top:50%;width:0;height:0;opacity:0}
+#dir::before{content:"";position:absolute;left:-34px;top:-130px;width:68px;height:12px;background:var(--red);clip-path:polygon(50% 0,100% 100%,0 100%)}
+#touch{display:none}.tch #touch{display:block}
+#touch button{position:absolute;pointer-events:auto;width:66px;height:66px;min-height:0;padding:0;border-radius:50%;font-size:15px;background:rgba(13,20,48,.65);box-shadow:inset 0 0 0 2px var(--ink)}
+#touch #tf{right:22px;bottom:96px;width:86px;height:86px;background:rgba(216,65,47,.85)}#touch #tr{right:122px;bottom:92px}#touch #te{right:32px;bottom:196px}#touch #tw{right:118px;bottom:172px}
+.tch #hp{bottom:auto;top:128px}.tch #ammo{bottom:12px}.tch #say{width:50vw;font-size:17px}.tch #ammo b{font-size:32px}
+#load{position:fixed;inset:0;display:grid;place-content:center;background:var(--night);font-size:20px;text-align:center}
+@media(max-width:560px){dl{grid-template-columns:auto auto}#say{font-size:18px}#obj b{font-size:20px}}
+#card{position:fixed;inset:0;display:none;background:#05070f;cursor:pointer}#card.on{display:block}
+#card img,.pic{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#card.on img{animation:slow 14s ease-out both}@keyframes slow{from{transform:scale(1.07)}to{transform:none}}
+#card div{position:absolute;left:0;right:0;bottom:0;padding:90px clamp(20px,5vw,64px) clamp(20px,4vw,44px);background:linear-gradient(transparent,rgba(4,6,16,.9))}
+#card h2,#ppl h2{font:400 clamp(30px,4.4vw,52px)/1.05 Federo,serif;margin:0 0 8px}#card p{margin:0 0 10px;max-width:620px;font-size:20px;text-shadow:0 1px 5px #000}#card small{margin:0}
+.scr .pic{z-index:-1}#menu,#end{background:none;isolation:isolate}#menu .pic,#end .pic{position:fixed}
+#menu::after,#end::after{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(6,9,24,.88),rgba(6,9,24,.55) 48%,rgba(6,9,24,.05) 80%)}
+.two{background:rgba(246,231,204,.16);margin-left:10px}.two:hover{background:rgba(246,231,204,.28)}
+#ppl>div{width:100%;max-width:1100px;margin:0 auto}#ppl{background:rgba(6,9,24,.96);z-index:3}
+#ppl ul{list-style:none;margin:20px 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:16px 12px}
+#ppl img{width:100%;aspect-ratio:4/5;object-fit:cover;display:block;border-radius:3px;background:#1a2038}#ppl li{font-size:15px;line-height:1.25}#ppl span{display:block;margin-top:6px}
+@media(max-width:700px){#menu::after,#end::after{background:rgba(6,9,24,.66)}.two{margin-left:0;margin-top:10px}#ppl ul{grid-template-columns:repeat(3,1fr)}}
+.tch dl{display:none}
+@media(prefers-reduced-motion:reduce){#card.on img{animation:none}}
+</style></head><body>
+<canvas id="c"></canvas>
+<div class="lay" id="vig"></div><div class="lay" id="hurt"></div>
+<div class="lay" id="hud">
+ <div id="obj"><b id="ot"></b><span id="os"></span></div>
+ <div id="hp"><u id="wt"></u><i id="hb"></i></div>
+ <div id="ammo"><b id="am"></b><br><span id="wn"></span></div>
+ <div id="x"><i></i><i></i><i></i><i></i></div><div id="dir"></div>
+ <div id="use"><span id="ut"></span><i id="ub"></i></div>
+ <div id="mks"></div><div id="say" aria-live="polite"></div>
+ <div id="touch"><button id="tf">Fire</button><button id="tr">Reload</button><button id="te">Use</button><button id="tw">Gun</button></div>
+</div>
+<div id="card"><img id="ci" alt=""><div><h2 id="ct"></h2><p id="cp"></p><small>Click, tap or press any key</small></div></div>
+<section class="scr" id="menu"><img class="pic" src="tex/s_menu.jpg" alt=""><div>
+ <p class="arm" lang="hy">Կոստանդնուպոլիս</p><h1>1915</h1>
+ <p>Constantinople, the evening of 24 April 1915. The police are going from door to door with a list of Armenian names. Yours is on it.</p>
+ <p>You are Levon, a typesetter from Pera. Save the parish registers, warn the families you can, and reach the boat on the Golden Horn.</p>
+ <button id="go">Go out into the street</button><button id="pp" class="two">People of the city</button>
+ <dl><dt>W A S D</dt><dd>Move</dd><dt>Mouse</dt><dd>Look, fire</dd><dt>Right button</dt><dd>Aim</dd><dt>Shift</dt><dd>Run</dd><dt>C</dt><dd>Crouch</dd><dt>R</dt><dd>Reload</dd><dt>E, hold</dt><dd>Knock, take</dd><dt>1, 2</dt><dd>Weapons</dd></dl>
+ <small>Levon and the people he meets are fictional. The arrests and the landmarks are real; the street plan is condensed. Contains gun violence. Best with sound.</small>
+</div></section>
+<section class="scr" id="pause"><div><h1>Paused</h1><p>The whistles are getting closer.</p><button id="re">Continue</button></div></section>
+<section class="scr" id="dead"><div><h1>They took you</h1><p>Another name crossed off the list. Go back to the last corner you held.</p><button id="ag">Try again</button></div></section>
+<section class="scr" id="end"><img class="pic" src="tex/s_end.jpg" alt="" loading="lazy"><div><p class="arm" lang="hy">Կոստանդնուպոլիս</p><h1>You got out</h1>
+ <p id="score"></p>
+ <p>Most did not. On the night of 24 April 1915 the Ottoman authorities arrested about 235 to 270 Armenian writers, clergy, doctors, teachers and deputies in Constantinople, and more in the days after. Most were deported inland and killed.</p>
+ <p>It marked the beginning of the Armenian Genocide. Estimates of the dead commonly range from 600,000 to 1.5 million. Armenians remember them every year on 24 April.</p>
+ <button id="rs">Play again</button></div></section>
+<section class="scr" id="ppl"><div><h2>People of the city</h2><button id="pb">Back</button><ul><li><img src="tex/p/levon.jpg" alt="" loading="lazy"><span>Levon, typesetter</span></li><li><img src="tex/p/w_matron.jpg" alt="" loading="lazy"><span>Mrs. Garabedian</span></li><li><img src="tex/p/c_julian.jpg" alt="" loading="lazy"><span>Dr. Nersesian</span></li><li><img src="tex/p/anahit.jpg" alt="" loading="lazy"><span>Miss Arshaluys</span></li><li><img src="tex/p/w_seamstress.jpg" alt="" loading="lazy"><span>Mrs. Manukian</span></li><li><img src="tex/p/m_poet.jpg" alt="" loading="lazy"><span>Old Mihran, poet</span></li><li><img src="tex/p/m_priest.jpg" alt="" loading="lazy"><span>Father Ghevont</span></li><li><img src="tex/p/yusuf.jpg" alt="" loading="lazy"><span>Yusuf, boatman</span></li><li><img src="tex/p/w_student.jpg" alt="" loading="lazy"><span>College graduate</span></li><li><img src="tex/p/m_printer.jpg" alt="" loading="lazy"><span>Master printer</span></li><li><img src="tex/p/w_grandmother.jpg" alt="" loading="lazy"><span>Grandmother</span></li><li><img src="tex/p/m_dervish.jpg" alt="" loading="lazy"><span>Dervish of the Galata lodge</span></li><li><img src="tex/p/m_coffee.jpg" alt="" loading="lazy"><span>Coffee seller</span></li><li><img src="tex/p/w_flowers.jpg" alt="" loading="lazy"><span>Flower seller</span></li><li><img src="tex/p/m_simit.jpg" alt="" loading="lazy"><span>Bread seller</span></li><li><img src="tex/p/m_fisher.jpg" alt="" loading="lazy"><span>Fisherman</span></li><li><img src="tex/p/w_nurse.jpg" alt="" loading="lazy"><span>Nurse</span></li><li><img src="tex/p/w_lady.jpg" alt="" loading="lazy"><span>Lady of Pera</span></li><li><img src="tex/p/w_widow.jpg" alt="" loading="lazy"><span>Widow of Galata</span></li><li><img src="tex/p/w_greek.jpg" alt="" loading="lazy"><span>Greek lady</span></li><li><img src="tex/p/w_carsaf.jpg" alt="" loading="lazy"><span>Turkish lady</span></li><li><img src="tex/p/w_sephardic.jpg" alt="" loading="lazy"><span>Woman of Galata</span></li><li><img src="tex/p/m_waiter.jpg" alt="" loading="lazy"><span>Waiter</span></li><li><img src="tex/p/m_grocer.jpg" alt="" loading="lazy"><span>Grocer</span></li><li><img src="tex/p/m_hamal.jpg" alt="" loading="lazy"><span>Porter</span></li><li><img src="tex/p/m_tram.jpg" alt="" loading="lazy"><span>Tram conductor</span></li><li><img src="tex/p/m_clerk.jpg" alt="" loading="lazy"><span>Civil servant</span></li><li><img src="tex/p/m_levantine.jpg" alt="" loading="lazy"><span>Merchant</span></li><li><img src="tex/p/m_sailor.jpg" alt="" loading="lazy"><span>Ferry sailor</span></li><li><img src="tex/p/c_jurgen.jpg" alt="" loading="lazy"><span>Railway engineer</span></li><li><img src="tex/p/c_alfred.jpg" alt="" loading="lazy"><span>Embassy lawyer</span></li><li><img src="tex/p/polis.jpg" alt="" loading="lazy"><span>Policeman</span></li><li><img src="tex/p/polis2.jpg" alt="" loading="lazy"><span>Policeman</span></li><li><img src="tex/p/polis3.jpg" alt="" loading="lazy"><span>Policeman</span></li><li><img src="tex/p/polis4.jpg" alt="" loading="lazy"><span>Policeman</span></li><li><img src="tex/p/jandarma.jpg" alt="" loading="lazy"><span>Gendarme</span></li><li><img src="tex/p/jandarma2.jpg" alt="" loading="lazy"><span>Gendarme</span></li><li><img src="tex/p/jandarma3.jpg" alt="" loading="lazy"><span>Gendarme sergeant</span></li><li><img src="tex/p/komiser.jpg" alt="" loading="lazy"><span>Commissioner</span></li><li><img src="tex/p/hafiye.jpg" alt="" loading="lazy"><span>Secret police</span></li></ul></div></section>
+<div id="load">Lighting the lamps of Pera</div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module" src="city.js"></script>
+<script type="module" src="game.js"></script>
+</body></html>

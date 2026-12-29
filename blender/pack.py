@@ -21,9 +21,10 @@ if args[0]=='clips':
         out[n]=dict(d=round((f1-f0)/fps,3),n=N,q=tr,h=hp);print('CLIP',n,out[n]['d'],'s',N)
     json.dump(out,open(O+'clips_raw.json','w'));sys.exit()
 for n in args:
-    load(n);m=next(o for o in bpy.data.objects if o.type=='MESH');T=24000 if n=='levon' else 13000;k=len(m.data.polygons);bpy.context.view_layer.objects.active=m
+    load(n);m=next(o for o in bpy.data.objects if o.type=='MESH');LEAD=n in('levon','polis','polis2','polis3','polis4','jandarma','jandarma2','jandarma3','komiser','hafiye');T=34000 if n=='levon' else 21000 if LEAD else 18000;k=len(m.data.polygons);bpy.context.view_layer.objects.active=m
     d=m.modifiers.new('d','DECIMATE');d.ratio=T/k;bpy.ops.object.modifier_move_to_index(modifier='d',index=0);bpy.ops.object.modifier_apply(modifier='d')
-    R=1024 if n in('levon','polis','polis2','jandarma','komiser') else 768
+    R=2048 if n=='levon' else 1024
     for i in bpy.data.images:
-        if i.size[0]>R:i.scale(R if 'normal' not in i.name else R//2 if n!='levon' else R,R if 'normal' not in i.name else R//2 if n!='levon' else R)
-    m.name=n;bpy.ops.export_scene.gltf(filepath=O+'c_'+n+'.glb',export_format='GLB',export_image_format='WEBP',export_image_quality=80,export_animations=False,export_yup=True);print('PACK',n,k,'->',len(m.data.polygons),os.path.getsize(O+'c_'+n+'.glb')//1024,'KB')
+        q=R if 'normal' not in i.name else R//2
+        if i.size[0]>q:i.scale(q,q)
+    m.name=n;bpy.ops.export_scene.gltf(filepath=O+'c_'+n+'.glb',export_format='GLB',export_image_format='WEBP',export_image_quality=96,export_animations=False,export_yup=True);print('PACK',n,k,'->',len(m.data.polygons),os.path.getsize(O+'c_'+n+'.glb')//1024,'KB')

@@ -7,7 +7,7 @@ random.seed(1915)
 OUT=sys.argv[sys.argv.index('--')+1]
 bpy.ops.wm.read_factory_settings(use_empty=True)
 MATS={}
-for n,c in dict(wall=(.8,.74,.64),boards=(.6,.45,.32),trim=(.85,.79,.68),roof=(.5,.22,.14),timber=(.25,.15,.09),lit=(1,.6,.25),dark=(.05,.07,.11),iron=(.04,.04,.05),leaf=(.13,.25,.08),cloth=(.6,.15,.1),door=(.22,.16,.1)).items():
+for n,c in dict(wall=(.8,.74,.64),boards=(.6,.45,.32),trim=(.85,.79,.68),roof=(.5,.22,.14),timber=(.25,.15,.09),lit=(1,.6,.25),dark=(.05,.07,.11),iron=(.04,.04,.05),leaf=(.13,.25,.08),cloth=(.6,.15,.1),door=(.22,.16,.1),shop=(1,.7,.4),shutter=(.3,.4,.35)).items():
     m=bpy.data.materials.new(n);m.use_nodes=True;m.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value=(*c,1);MATS[n]=m
 class K:
     def __init__(s):s.p=[];s.f=lambda v:v
@@ -63,6 +63,18 @@ def hip(k,x0,x1,y0,y1,z,h,over=.6):
 def chimney(k,x,y,z,h=1.6):k.box('wall',x-.32,x+.32,y-.32,y+.32,z,z+h,(.75,.5,.42));k.box('trim',x-.4,x+.4,y-.4,y+.4,z+h,z+h+.14);k.cyl('roof',x,y,z+h+.14,z+h+.5,.13)
 def carpet(k,x,y,z):
     c=random.choice([(1,.35,.3),(.35,.5,.8),(1,.8,.5)]);k.box('cloth',x-.5,x+.5,y-.05,y,z-1.3,z,c);k.box('cloth',x-.36,x+.36,y-.056,y-.05,z-1.14,z-.16,(1.3,1.1,.8));k.box('cloth',x-.24,x+.24,y-.062,y-.056,z-1,z-.3,c)
+def shutters(k,a,b,bz,t,y):
+    w=(b-a)/2;c=(1,1,1);shut=random.random()<.18
+    for s in(-1,1):
+        u=(a if s<0 else b-w) if shut else (a-.05-w if s<0 else b+.05);yy=y+.06 if shut else y-.02
+        for q in((u,u+.06,bz,t),(u+w-.06,u+w,bz,t),(u,u+w,bz,bz+.07),(u,u+w,t-.07,t),(u,u+w,(bz+t)/2-.03,(bz+t)/2+.03)):k.box('shutter',q[0],q[1],yy-.055,yy,q[2],q[3],c)
+        n=int((t-bz)/.1)
+        for i in range(1,n):
+            z=bz+i*(t-bz)/n;k.poly('shutter',[(u+.05,yy-.045,z-.045),(u+w-.05,yy-.045,z-.045),(u+w-.05,yy-.012,z+.045),(u+.05,yy-.012,z+.045)],(.85,.85,.85))
+def pipe(k,x,z0,z1,y=-.12):
+    k.cyl('iron',x,y,z0,z1,.055,n=8,c=(3.2,3,2.7))
+    for q in range(int((z1-z0)/2.2)):k.cyl('iron',x,y,z0+1+q*2.2,z0+1.08+q*2.2,.08,n=8,c=(2.6,2.4,2.2))
+    k.box('iron',x-.13,x+.13,y-.1,y+.1,z1-.25,z1,(3,2.8,2.6))
 def back(k,m,w,d,z0,z1):
     k.poly(m,[(w/2,0,z0),(w/2,d,z0),(w/2,d,z1),(w/2,0,z1)]);k.poly(m,[(-w/2,d,z0),(-w/2,0,z0),(-w/2,0,z1),(-w/2,d,z1)]);k.poly(m,[(w/2,d,z0),(-w/2,d,z0),(-w/2,d,z1),(w/2,d,z1)])
 
@@ -71,7 +83,7 @@ def stone(w,bays,fl,arch,bow,mansard):
     k.box('trim',-w/2-.06,w/2+.06,-.08,d,-5,.35,(.75,.73,.7))
     for i in range(bays):
         x0=-w/2+i*bw;door=i==(bays-1 if bow else 0)
-        a,b,bz,t,cx=k.bay('trim',x0,x0+bw,.35,g,0,bw*.7,3.05 if door else 2.6,0 if door else .45,.55 if arch else 0,None if not door else 'dark',deep=.42)
+        a,b,bz,t,cx=k.bay('trim',x0,x0+bw,.35,g,0,bw*.7,3.05 if door else 2.6,0 if door else .45,.55 if arch else 0,'shop' if not door else 'dark',deep=.42)
         if door:
             k.box('door',a,b,.3,.4,.35,2.75)
             for u in(a+.1,cx+.06):
@@ -106,12 +118,16 @@ def stone(w,bays,fl,arch,bow,mansard):
                 k.box('trim',a-.4,b+.4,-1,0,bz-.3,bz-.14);rail(k,a-.4,b+.4,-.97,bz-.14)
                 for u in(a-.2,b-.02):k.box('trim',u,u+.2,-.7,0,bz-.55,bz-.3)
                 plants(k,a-.3,b+.3,-.86,bz-.05)
+            if not isb and r>=.34 and not(arch and f%2==0) and random.random()<.7:shutters(k,a,b,bz,t,y)
+            if isb or r<.34:pass
             elif r<.46:carpet(k,cx,y-.2,bz)
             elif r<.62:plants(k,a,b,y-.14,bz+.02,.4)
         if f:k.box('trim',-w/2-.03,w/2+.03,-.08,0,z-.1,z+.08)
         for u in(-w/2,w/2-.4):
             for q in range(5):k.box('trim',u-.03,u+.43,-.06,0,z+.12+q*.7,z+.6+q*.7)
-    back(k,'wall',w,d,g,H)
+    back(k,'wall',w,d,g,H);pipe(k,-w/2+.52,.2,H-.1)
+    for i in range(bays):  # shop lamps on brackets
+        if i%2:x=-w/2+i*bw;k.box('iron',x-.02,x+.02,-.7,-.1,3.32,3.36);k.cyl('iron',x,-.68,3.02,3.3,.13,.05,8);k.cyl('lit',x,-.68,2.86,3.02,.07,.1,8)
     k.box('trim',-w/2-.5,w/2+.5,-.6,d+.2,H+.28,H+.5);k.box('trim',-w/2-.2,w/2+.2,-.25,d,H,H+.28)
     n=int(w/.45)
     for i in range(n):u=-w/2+(i+.25)*w/n;k.box('trim',u,u+.2,-.5,0,H+.06,H+.28)
@@ -278,7 +294,10 @@ def commit(name,k,rays=20,dist=3.2):
         rot=n.to_track_quat('Z','Y')
         for li,v,uo in zip(f.loop_indices,p,uu[0] if uu else p):
             u=(v.x if abs(n.y)>=abs(n.x) else v.y,v.z) if abs(n.z)<.75 else(v.x,v.y);uv.data[li].uv=uo if uu else (u[0]/2,u[1]/2)
-            if m in('lit','dark','iron'):ao=1
+            if m in('lit','shop'):
+                xs=[q.x*(1 if abs(n.y)>=abs(n.x) else 0)+q.y*(0 if abs(n.y)>=abs(n.x) else 1) for q in p];zs=[q.z for q in p];rid=f.index*7919%97%4
+                uv.data[li].uv=(rid*2+(u[0]-min(xs))/max(.01,max(xs)-min(xs)),(v.z-min(zs))/max(.01,max(zs)-min(zs)))
+            if m in('lit','dark','iron','shop'):ao=1
             elif m=='leaf':ao=.8+.2*random.random()
             else:
                 o=v+(cen-v).normalized()*min(.3,(cen-v).length*.35)+n*.02;key=(round(o.x,2),round(o.y,2),round(o.z,2),round(n.x,1),round(n.y,1),round(n.z,1))
