@@ -123,6 +123,7 @@ export function pose(r,dt,sp,aim,pitch=0,crouch=0,rel=1){
       else if(st===2){L(.035,.09,.235,1,-.5,-.2);R2(.045,.075,.25,1,-.5,-.2)}          // hands folded in front
       else if(st===3){L(.215,.09,.03,1,.1,-.45);R2(.3,-.1,.06,.5,-.6,-.6)}              // one hand on the hip
       else if(st===4){L(.015,.25,.17,1,-.8,.1);R2(-.0,.205,.215,1,-.8,.1)}               // arms crossed
+      else if(st===6){const c=r.cl*.5+r.bl0,k=Math.min(1,Math.max(0,Math.sin(c)*3-1.6)),s=Math.sin(r.cl*13)*.028*k,q=lerp(.12,.022,k),u=Math.sin(r.cl*1.1)*.012;L(q,.10+u,.37-k*.07+s,.9,-.8,-.2);R2(q,.10-u,.37-k*.07-s,.9,-.8,-.2)}   /* palms to the fire, rubbed together now and then */
       else if(st===5){L(.29,-.1,.05,.5,-.6,-.6);R2(.10,.24,.24,.6,-1,-.3)}                 // holding a lapel
       else{L(.27,-.115,.045,.6,-.4,-.7);R2(.27,-.115,.05,.6,-.4,-.7)}}                   // arms simply hanging
     if(g>.02){const c=r.cl,e=.35+say*.8,on=.5+.5*Math.sin(c*.9+r.bl0);r.g2=lerp(r.g2||0,Math.sin(c*.37+r.bl0)>.35?1:0,Math.min(1,dt*3));arm('Right',at(g2,.2+Math.sin(c*1.9)*.05,lerp(.04,.2,on)+Math.sin(c*3.1+1)*.04*e+say*.05,.2+on*.08+Math.sin(c*2.3)*.03),.5,-1,-.6,g*gunR);arm('Left',at(g1,-.22-Math.sin(c*1.7+2)*.04,lerp(-.08,.16+Math.sin(c*2.7)*.04*e+say*.04,r.g2),lerp(.05,.25,r.g2)),-.5,-1,-.6,g*.9)}
