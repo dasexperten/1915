@@ -1,7 +1,7 @@
 // Photographic surfaces, one shared haze, and the evening sky.
 import * as THREE from 'three';
 const LOW=new THREE.Vector3(.5,.13,-.86).normalize();
-export const G={uK:{value:0},uSun:{value:LOW},uCool:{value:new THREE.Color()},uWarm:{value:new THREE.Color()},uDen:{value:.004}};
+export const G={uT:{value:0},uK:{value:0},uSun:{value:LOW},uCool:{value:new THREE.Color()},uWarm:{value:new THREE.Color()},uDen:{value:.004}};
 export const HAZE=`uniform vec3 uSun,uCool,uWarm;uniform float uK,uDen;
 vec3 haze(vec3 c,vec3 w,vec3 eye){vec3 d=w-eye;float L=length(d);d/=L;float s=pow(max(dot(d,uSun),0.),5.);float h=exp(-max(min(w.y,eye.y)-4.,0.)*.012);
  float f=1.-exp(-pow(L*uDen,1.15)*(.7+.9*s*(1.-uK*.6))*h);return mix(c,mix(uCool,uWarm,s),clamp(f,0.,.94));}`;
@@ -20,6 +20,9 @@ export function room(map,cols,rows,{shop=0,power=1}={}){const m=new THREE.MeshSt
     vec2 p=.5+(f-.5)*${shop?'.84':'.62'}+vec2(dot(q,rt),q.y)*${shop?'.05':'.12'};p=clamp(p,.01,.99);vec2 c=vec2(mod(id,${cols}.),${rows-1}.-floor(id/${cols}.));
     vec3 r=textureGrad(uRoom,(c+p)/vec2(${cols}.,${rows}.),dFdx(f)/${cols}.,dFdy(f)/${rows}.).rgb;float d=min(min(f.x,1.-f.x),min(f.y,1.-f.y));totalEmissiveRadiance*=r*mix(.45,1.,smoothstep(0.,.12,d))${shop?'':'*(.7+.6*h2(floor(vWP.xz*.33+vWP.y*.29)))*vec3(1.15,.95,.72)'};}`)};
   m.customProgramCacheKey=()=>'room'+shop;return m}
+// a light sea wind: leaves tremble, washing swings from the line
+export function wind(m,kind){const o=m.onBeforeCompile;m.onBeforeCompile=s=>{o(s);s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nuniform float uT;').replace('#include <begin_vertex>',`#include <begin_vertex>
+   {vec3 q=position;float g=.6+.4*sin(uT*.43+q.z*.06);${kind==='leaf'?'transformed+=vec3(sin(uT*2.7+q.x*3.+q.y*2.),sin(uT*3.1+q.z*2.7)*.5,cos(uT*2.3+q.y*3.3+q.z*2.))*.028*g;':'float a=max(0.,-uv.y);a*=a*.5+.5;transformed.z+=(sin(uT*1.9+q.x*.9)*.26+sin(uT*4.3+q.x*4.+uv.y*3.)*.05)*a*g;transformed.y+=abs(sin(uT*1.9+q.x*.9))*.05*a*g;'}}`)};const k=m.customProgramCacheKey();m.customProgramCacheKey=()=>k+kind;return m}
 // dressed stone blocks: joints, and every block a little different
 export function ashlar(m,H=.46,L=.92){const o=m.onBeforeCompile;m.onBeforeCompile=s=>{o(s);s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
    vec3 aN=abs(normalize(cross(dFdx(vWP),dFdy(vWP))));float aJ=0.;if(aN.y<.4){vec2 q=vec2(aN.x>aN.z?vWP.z:vWP.x,vWP.y);float rw=floor(q.y/${H});vec2 c=vec2(q.x/${L}+mod(rw,2.)*.5,q.y/${H}),b=floor(c),f=fract(c);float px=length(fwidth(q));

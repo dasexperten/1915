@@ -193,13 +193,16 @@ function foe(f,dt){const{p,r,k}=f;
 
 // ---------- people of the city: they stroll, and run from gunfire. Bullets never hit them.
 const free0=()=>CIV.some(n=>CAST[n]);
-function crowdStep(dt){fear=Math.max(0,fear-dt);civT-=dt;if(mode==='play'&&free0())crowdT+=dt;const free=CIV.filter(n=>CAST[n]),max=mode==='menu'?7:P.z<-335?4:15;
+const BARK={w_grandmother:'"Stay out of the light, my child."',m_simit:'"Simit! Hot simit! They are on every corner, brother."',m_coffee:'"Coffee, my son? No? Then walk fast. Do not run."',m_dervish:'"Come, whoever you are. Our door has no lock tonight."',w_flowers:'"Flowers, handsome? Two of them, behind the cart."',m_fisher:'"The boats still go out, boy. If you ask the right man."',m_tram:'"The last tram is stopped at the square. Soldiers got on."',m_waiter:'"We are closing early, sir. Everyone is closing early."',c_jurgen:'"I work on the railway, my friend. Do not let them put you on a train."',c_alfred:'"I will write to the ambassador tonight. God knows if it will help."',w_student:'"Levon? They took my teacher. They took him in his slippers."',w_nurse:'"If you are hurt, come to the hospital by the back gate."'};let barkT=6;
+function crowdStep(dt){barkT-=dt;fear=Math.max(0,fear-dt);civT-=dt;if(mode==='play'&&free0())crowdT+=dt;const free=CIV.filter(n=>CAST[n]),max=mode==='menu'?7:P.z<-335?4:15;
   if(civT<0&&crowd.length<max&&free.length){civT=crowdT<3?.02:.7;const n=free[nextC++%free.length];if(crowd.filter(c=>c.r.name===n).length<1){const c0=mode==='menu'?{x:8,z:-222}:P,z=cl(c0.z+(mode==='menu'?rand(-3,34):Math.random()<.8?-rand(crowdT<3?7:32,60):rand(14,30)),-326,8),r=rig(n,null),s=Math.random()<.5?-1:1;const o=wid(z,s)-rand(1,Math.min(3.4,wid(z,s)*.7));r.root.position.set(cx(z)+s*o,gh(z),z);push(r.root.position);crowd.push({r,p:r.root.position,s,o,d:Math.random()<.5?-1:1,v:/grand|poet/.test(n)?.75:rand(1,1.45),stop:Math.random()<.3?rand(3,14):0,sp:0})}}
   crowd=crowd.filter(c=>{const D=Math.hypot(c.p.x-P.x,c.p.z-P.z);if((mode==='play'&&(D>72||fear>0&&D>46))||c.p.z<-330||c.p.z>10){c.r.root.removeFromParent();return 0}
     const run=fear>0&&D<44;if(run){c.stop=0;c.d=c.p.z<P.z?-1:1;if(Math.abs(c.p.z-P.z)<3)c.d=c.p.z>-20?-1:1}c.stop-=dt;const v=c.stop>0?0:run?(/grand/.test(c.r.name)?2.4:4.6):c.v;c.sp=lerp(c.sp,v,Math.min(1,dt*5));
     if(c.sp>.05){const tz=c.p.z+c.d*4,tx=cx(tz)+c.s*Math.min(c.o,wid(tz,c.s)-.8),a=Math.atan2(tx-c.p.x,tz-c.p.z),ox=c.p.x,oz=c.p.z;walk(c.p,Math.sin(a)*c.sp,Math.cos(a)*c.sp,dt);if(Math.hypot(c.p.x-ox,c.p.z-oz)<c.sp*dt*.25){c.o=rand(.6,2);if(Math.random()<.02)c.d*=-1}face(c.r,a,dt,6)}
     const ax=c.p.x-P.x,az=c.p.z-P.z,q=Math.hypot(ax,az);if(mode==='play'&&q<.75&&q>0){c.p.x+=ax/q*dt*3;c.p.z+=az/q*dt*3}
-    if(!run&&c.stop<-14&&Math.random()<dt*.12)c.stop=rand(3,8);c.r.look=!run&&q<9?P:null;c.r.fear=run;pose(c.r,dt,c.sp,0);return 1})}
+    if(!run&&c.stop<-14&&Math.random()<dt*.12)c.stop=rand(3,8);c.r.look=!run&&q<9?P:null;c.r.fear=run;
+    const n=c.r.name;if(mode==='play'&&!run&&q<4.6&&barkT<0&&sayT<=0&&BARK[n]&&!(S.bk||=[]).includes(n)){S.bk.push(n);const v=snd.voice('v_'+n,cl(1.15-q*.09,.5,1),BARK[n]);say(BARK[n],v.d+.8);c.r.say=v.env;c.bark=v;c.bt=v.d;c.stop=v.d+1.2;barkT=v.d+5}
+    if(c.bark){c.bt-=dt;if(!run)face(c.r,Math.atan2(P.x-c.p.x,P.z-c.p.z),dt,3);if(c.bt<=0||run){if(run)c.bark.stop();c.bark=c.r.say=null}}pose(c.r,dt,c.sp,0);return 1})}
 
 // ---------- story
 const LINES=['Mrs. Garabedian: "The children are dressed already. God keep you, Levon."','Dr. Nersesian: "Then I leave by the roof. Go, boy. Go!"','Miss Arshaluys: "I will take the pupils to the consulate. Tonight."','Mrs. Manukian: "My husband is still at the press. I will find him."','Old Mihran: "I have written worse endings. Thank you, my son."'],WHO=['w_matron','c_julian','anahit','w_seamstress','m_poet'];
@@ -247,7 +250,7 @@ let last=performance.now(),slow=0,frames=0;
 function frame(now){requestAnimationFrame(frame);const raw=(now-last)/1000;last=now;step(Math.min(.05,raw));
   if(mode==='play'&&self.__rs?.town&&frames++>150){slow=lerp(slow,raw,.03);if(slow>.03&&pr>.7){pr=Math.max(.7,pr-.2);size();slow=.018;frames=0}}}
 function step(dt){
-  time+=dt;W.U.t.value=time;
+  time+=dt;W.U.t.value=HU.uT.value=time;
   if(mode==='play'){for(let i=timers.length;i--;)if((timers[i][0]-=dt)<=0)timers.splice(i,1)[0][1]();player(dt);story(dt);if(mode==='play'){foes=foes.filter(f=>foe(f,dt)||(f.r.root.removeFromParent(),0));chase(dt);setTime(cl((-P.z-70)/270,0,1));hud()}
     npcs=npcs.filter(n=>{n.t-=dt;n.r.look=P;pose(n.r,dt,0,0);if(n.t<0){n.r.root.removeFromParent();return 0}return 1})}
   else if(mode==='menu'){const a=calm?0:time*.05;cam.position.set(3+Math.sin(a)*2.2,gh(-222)+5.6+Math.sin(a*1.4)*.5,-216);look2.set(6+Math.sin(a)*8,22,-420);cam.lookAt(look2);setTime(.12);P.set(9,gh(-225.6),-225.6);hero.root.rotation.y=Math.PI;pose(hero,dt,0,0)}
@@ -271,5 +274,5 @@ setTime(0);bar('Lighting the lamps of Pera  100%');if(comp)R.setRenderTarget(com
 $('load').remove();S=fresh();save=JSON.stringify(S);show('menu');
 const hot=self.claude?.hot;hot?.snapshot?.(()=>({save:mode==='menu'||mode==='end'?null:save}));$('pp').onclick=()=>{$('ppl').classList.add('on')};$('pb').onclick=()=>{$('ppl').classList.remove('on')};
 const boot=d=>{if(d?.save){reset(JSON.parse(d.save));show('pause')}};hot?.ready?hot.ready(boot):boot(hot?.data);
-self.__rs={rig,pose,talk,THREE,kit,W,scene,get cast(){return CAST},sexton:()=>sexton,yusuf,step,reset,start,show,spawn,get S(){return S},P,get foes(){return foes},keys:()=>keys,view:(y,p)=>{yaw=y;pit=p},shoot,get mode(){return mode},R,kill:()=>foes.forEach(f=>f.dead||hurtFoe(f,999)),crowd:()=>crowd.length};
+self.__rs={rig,pose,talk,THREE,kit,W,scene,get cast(){return CAST},sexton:()=>sexton,yusuf,step,reset,start,show,spawn,get S(){return S},P,get foes(){return foes},keys:()=>keys,view:(y,p)=>{yaw=y;pit=p},shoot,get mode(){return mode},R,kill:()=>foes.forEach(f=>f.dead||hurtFoe(f,999)),crowd:()=>crowd.length,people:()=>crowd,barks:BARK};
 requestAnimationFrame(frame);

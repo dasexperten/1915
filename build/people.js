@@ -7,12 +7,12 @@ const Q=THREE.Quaternion,V=THREE.Vector3,gl=new GLTFLoader();
 export const b64=async u=>gl.parseAsync(Uint8Array.from(atob((await import(u)).default),c=>c.charCodeAt(0)).buffer,'');
 let RAW,SRC,FACE;
 // A living face: large portrait on the front of the head, jaw and lips that open, eyelids that close. Works in the rest pose, so it follows any skeleton.
-function living(src,n){const f=FACE[n],m=src.clone();m.onBeforeCompile=src.onBeforeCompile;patch(m);const o=m.onBeforeCompile,u={uTalk:{value:0},uWide:{value:0},uBlink:{value:0},uBrow:{value:0}};m.face=u;
-  const U={...u,uFace:{value:src.userData.face||null},uC:{value:new V(...f.c)},uE0:{value:new THREE.Vector4(...f.e[0])},uE1:{value:new THREE.Vector4(...f.e[1])},uM:{value:new THREE.Vector4(...f.m)},uJ:{value:new THREE.Vector4(f.j[0],f.j[1],f.z,f.b)}};
+function living(src,n){const f=FACE[n],m=src.clone();m.onBeforeCompile=src.onBeforeCompile;patch(m);const o=m.onBeforeCompile,u={uTalk:{value:0},uWide:{value:0},uBlink:{value:0},uBrow:{value:0}};m.face=u;const ph={value:Math.random()*9},skirt=/^w_|anahit|m_priest|m_dervish|m_coffee/.test(n)?1:0;
+  const U={...u,uPh:ph,uFace:{value:src.userData.face||null},uC:{value:new V(...f.c)},uE0:{value:new THREE.Vector4(...f.e[0])},uE1:{value:new THREE.Vector4(...f.e[1])},uM:{value:new THREE.Vector4(...f.m)},uJ:{value:new THREE.Vector4(f.j[0],f.j[1],f.z,f.b)}};
   m.onBeforeCompile=s=>{o(s);Object.assign(s.uniforms,U);
     s.vertexShader=s.vertexShader.replace('#include <common>',`#include <common>
-     uniform vec3 uC;uniform vec4 uM,uJ;uniform float uTalk,uWide,uBrow;varying vec3 vB;varying float vFr;`).replace('#include <begin_vertex>',`#include <begin_vertex>
-     vB=position;vFr=normal.z;{float k=uC.z/.36,z=smoothstep(uJ.z,uJ.z+.03*k,position.z);vec2 p=position.xy;float dx=(p.x-uM.x)/uM.z,ly=uM.y+uM.w*min(dx*dx,1.4);
+     uniform vec3 uC;uniform vec4 uM,uJ;uniform float uTalk,uWide,uBrow,uT,uPh;varying vec3 vB;varying float vFr;`).replace('#include <begin_vertex>',`#include <begin_vertex>
+     vB=position;vFr=normal.z;${/^w_|anahit|m_priest|m_dervish|m_coffee/.test(n)?`{float H=uC.z/.21,w=smoothstep(.46*H,.1*H,position.y)*smoothstep(.03*H,.09*H,position.y)*smoothstep(.0,.05*H,length(position.xz)),t=uT*2.1+uPh;transformed.xz+=vec2(sin(t+position.y*6./H+position.z*9./H),cos(t*.83+position.y*5./H+position.x*9./H))*w*.0135*H;}`:''}{float k=uC.z/.36,z=smoothstep(uJ.z,uJ.z+.03*k,position.z);vec2 p=position.xy;float dx=(p.x-uM.x)/uM.z,ly=uM.y+uM.w*min(dx*dx,1.4);
       float side=1.-smoothstep(.75,1.25,abs(p.x-uM.x)/uJ.y),low=smoothstep(ly+.002*k,ly-.004*k,p.y)*smoothstep(uJ.x-.055*k,uJ.x-.006*k,p.y),mid=max(0.,1.-dx*dx*.55);
       transformed.y-=uTalk*k*z*side*low*(.011+.007*mid);transformed.z-=uTalk*k*z*side*low*.004;
       float up=smoothstep(ly-.001*k,ly+.004*k,p.y)*(1.-smoothstep(ly+.006*k,ly+.022*k,p.y))*mid*step(abs(dx),1.3);transformed.y+=uTalk*k*z*up*.0028;
@@ -31,7 +31,7 @@ function living(src,n){const f=FACE[n],m=src.clone();m.onBeforeCompile=src.onBef
     .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.52,vSkin);')
     .replace('#include <normal_fragment_maps>','vec3 geoN=normal;\n#include <normal_fragment_maps>\nnormal=normalize(mix(normal,geoN,vSkin*.75));')
     .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*vec3(.10,.035,.02)*vSkin;')};
-  m.customProgramCacheKey=()=>'face'+(src.userData.face?1:0);return m}
+  m.customProgramCacheKey=()=>'face'+(src.userData.face?1:0)+skirt;return m}
 export const cast={};
 const bones=o=>{let s;o.traverse(q=>{if(q.isSkinnedMesh)s=q});return s};
 function rest(sk){const R={},m=new THREE.Matrix4(),p=new V,s=new V;sk.bones.forEach((b,i)=>{const q=new Q;m.copy(sk.boneInverses[i]).invert().decompose(p,q,s);R[b.name]={q,p:p.clone(),par:b.parent?.isBone?b.parent.name:null}});return R}

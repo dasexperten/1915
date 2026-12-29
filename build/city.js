@@ -2,7 +2,7 @@
 // Facing -z is south, +x is west. Everything playable is described by cx (street centre), wid (half widths) and gh (ground height).
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {patch,pbr,room,wet,ashlar,tex as ptex,SKYGL,HAZE,G as HU} from './mat.js';
+import {patch,pbr,room,wet,ashlar,wind,tex as ptex,SKYGL,HAZE,G as HU} from './mat.js';
 let seed=1915;export const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
 const R=(a,b)=>a+rnd()*(b-a),pick=a=>a[Math.floor(rnd()*a.length)];
 const curve=(keys,smooth)=>z=>{if(z>=keys[0][0])return keys[0][1];for(let i=1;i<keys.length;i++)if(z>=keys[i][0]){let[a,p]=keys[i-1],[b,q]=keys[i],t=(z-a)/(b-a);if(smooth)t=t*t*(3-2*t);return p+(q-p)*t}return keys.at(-1)[1]};
@@ -54,7 +54,7 @@ export function buildCity(scene,kit,props){
     dash:patch(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.45,side:2})),gate:ashlar(pbr('trim',{b:1.3,grime:.9}),.45,1.15),far:patch(new THREE.MeshStandardMaterial({map:ptex('tex/far_d.jpg',1,0),emissiveMap:ptex('tex/far_e.jpg',1,0),emissive:new THREE.Color(2.3,1.8,1.25),emissiveIntensity:1.4,vertexColors:true,roughness:.9})),rail:patch(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.28,metalness:.85})),leafc:0,hull:pbr('boards',{s:.9,b:2.2,side:2,grime:.7}),net:0,
   };
   for(const k of['stone','wood','brick'])patch(M[k],.6);
-  const leafM=new THREE.MeshStandardMaterial({map:ptex('tex/leaf.png',1,0),alphaTest:.35,side:2,vertexColors:true,roughness:.8});leafM.color.setRGB(2.1,2.15,1.35);M.leafc=patch(leafM);
+  const leafM=new THREE.MeshStandardMaterial({map:ptex('tex/leaf.png',1,0),alphaTest:.35,side:2,vertexColors:true,roughness:.8});leafM.color.setRGB(2.1,2.15,1.35);M.leafc=wind(patch(leafM),'leaf');
   {const[c,g]=cv(256);g.strokeStyle='#cfc3a0';g.lineWidth=3;for(let i=-256;i<512;i+=16){g.beginPath();g.moveTo(i,0);g.lineTo(i+256,256);g.moveTo(i+256,0);g.lineTo(i,256);g.stroke()}M.net=patch(new THREE.MeshStandardMaterial({map:tex(c),alphaTest:.4,side:2,vertexColors:true,roughness:1}))}
   const bat={};
   const col=new THREE.Color();
@@ -196,7 +196,7 @@ export function buildCity(scene,kit,props){
   const garment=(x,y,z,c)=>{const k=Math.floor(rnd()*4),s=new THREE.Shape(),L=(...p)=>p.forEach(([a,b],i)=>i?s.lineTo(a,b):s.moveTo(a,b));   // shirts, trousers, a skirt, a sheet
     if(k===0)L([-.2,0],[-.62,-.34],[-.5,-.5],[-.27,-.32],[-.29,-.95],[.29,-.95],[.27,-.32],[.5,-.5],[.62,-.34],[.2,0],[.09,-.07],[-.09,-.07]);else if(k===1)L([-.24,0],[-.3,-1.05],[-.06,-1.05],[0,-.4],[.06,-1.05],[.3,-1.05],[.24,0]);else if(k===2)L([-.2,0],[-.45,-.95],[-.15,-1],[.15,-.95],[.45,-1],[.2,0]);else L([-.5,0],[-.5,-1.1],[-.1,-1.06],[.5,-1.12],[.5,0]);
     const g=new THREE.ShapeGeometry(s).toNonIndexed(),fine=[],q=g.attributes.position;for(let i=0;i<q.count;i+=3){const T3=[0,1,2].map(j=>[q.getX(i+j),q.getY(i+j)]);const sp=(t,n)=>{if(!n)return fine.push(...t.flat());const m=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2],[a,b,d]=t,e=m(a,b),f=m(b,d),h=m(d,a);sp([a,e,h],n-1);sp([e,b,f],n-1);sp([h,f,d],n-1);sp([e,f,h],n-1)};sp(T3,2)}
-    const p=[],u=[],ph=rnd()*6;for(let i=0;i<fine.length;i+=2){const a=fine[i],b=fine[i+1];p.push(a,b,Math.sin(a*9+ph)*.05*(-b)+Math.sin(b*3+ph)*.09*b);u.push(a,b)}const o=new THREE.BufferGeometry();o.setAttribute('position',new THREE.Float32BufferAttribute(p,3));o.setAttribute('uv',new THREE.Float32BufferAttribute(u,2));const w=o;w.computeVertexNormals();add('cloth',w,T(x,y,z,R(-.1,.1)),c)};
+    const p=[],u=[],ph=rnd()*6;for(let i=0;i<fine.length;i+=2){const a=fine[i],b=fine[i+1];p.push(a,b,Math.sin(a*9+ph)*.05*(-b)+Math.sin(b*3+ph)*.09*b);u.push(a,b)}const o=new THREE.BufferGeometry();o.setAttribute('position',new THREE.Float32BufferAttribute(p,3));o.setAttribute('uv',new THREE.Float32BufferAttribute(u,2));const w=o;w.computeVertexNormals();add('laund',w,T(x,y,z,R(-.1,.1)),c)};
   for(let z=-256;z>-318;z-=13){const y=gh(z)+5.2;box('iron',9.4,.02,.02,cx(z),y+.7,z,0xcccccc);for(let i=0;i<6;i++)garment(cx(z)-3.3+i*1.28,y+.69,z,pick([0xe9e2d2,0xd8dde0,0xb0574a,0xcdb37c,0x6f8794,0xe4d9c4]))}
   flags.push([-12,gh(-170)+13,-171,2.2]);
   // the working quay: bollards, coiled rope, sacks, nets on poles and moored rowing boats
@@ -249,7 +249,7 @@ export function buildCity(scene,kit,props){
 
   for(const[z,c,h]of[[-128,0xb5482e,5.4],[-131.5,0xd9b26a,5.1],[-138,0x2f7f7a,5.6],[-147,0xd8c9a8,5.2],[-161,0xb5482e,5.5],[-169,0xc98f3a,5.2],[-262,0xd9b26a,4.7],[-277,0xa8402c,4.9],[-291,0x2f7f7a,4.6],[-307,0xd8c9a8,4.8]]){ // cloth hung over the lane
     const w=(z<-228?4.6:6)*2,g=new THREE.PlaneGeometry(w,2.8,14,5);g.rotateX(-Math.PI/2);const p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i)/w*2,q=p.getZ(i);p.setY(i,-(1-x*x)*1.05+Math.sin(q*3+x*4)*.07)}g.computeVertexNormals();add('cloth',g,T(cx(z),gh(z)+h,z),c)}
-  M.sackc=pbr('cloth',{b:.95,grime:.95,nrm:2.4});M.cloth=pbr('cloth',{b:1.35,side:2,grime:.5,emissive:0x3a1c0a,emissiveIntensity:.35});
+  M.laund=wind(pbr('cloth',{b:1.35,side:2,grime:.4,emissive:0x3a1c0a,emissiveIntensity:.25}),'laund');M.sackc=pbr('cloth',{b:.95,grime:.95,nrm:2.4});M.cloth=pbr('cloth',{b:1.35,side:2,grime:.5,emissive:0x3a1c0a,emissiveIntensity:.35});
   const KM={wall:pbr('wall',{s:.6,b:1.5,grime:.9}),tower:pbr('stone',{s:.7,c:0xe8e0d2,b:1.45,grime:.9}),boards:pbr('boards',{s:.9,c:0xd6e0e6,b:3.1,grime:.8,nrm:1.4}),trim:ashlar(pbr('trim',{b:1.4,grime:.85})),block:ashlar(pbr('stone',{s:.5,c:0xe9e0d0,b:1.5,grime:.9}),.52,1.1),roof:pbr('roof',{s:.8,b:1.1,grime:.7}),timber:pbr('timber',{c:0xc6c2ba,b:1.35,grime:.5}),door:pbr('timber',{s:1.3,c:0xb08a68,b:1,grime:.6}),
     lit:room(ptex('tex/rooms.jpg',1,0),2,2),shop:room(ptex('tex/shops.jpg',1,0),3,2,{shop:1}),shutter:pbr('timber',{s:1.6,b:2.2,grime:.8}),dark:patch(new THREE.MeshStandardMaterial({color:0x141a22,roughness:.08,metalness:.0,envMapIntensity:1.7})),iron:patch(new THREE.MeshStandardMaterial({color:0x25272e,vertexColors:true,roughness:.5,metalness:.4})),
     leaf:M.leafc,cloth:pbr('cloth',{c:0xc4563c,b:1.25,side:2,grime:.5})};
