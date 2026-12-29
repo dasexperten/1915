@@ -118,7 +118,7 @@ export function pose(r,dt,sp,aim,pitch=0,crouch=0,rel=1){
       else if(st===5){L(.29,-.1,.05,.5,-.6,-.6);R2(.10,.24,.24,.6,-1,-.3)}                 // holding a lapel
       else{L(.27,-.115,.045,.6,-.4,-.7);R2(.27,-.115,.05,.6,-.4,-.7)}}                   // arms simply hanging
     if(g>.02){const c=r.cl,e=.35+say*.8,on=.5+.5*Math.sin(c*.9+r.bl0);r.g2=lerp(r.g2||0,Math.sin(c*.37+r.bl0)>.35?1:0,Math.min(1,dt*3));arm('Right',at(g2,.2+Math.sin(c*1.9)*.05,lerp(.04,.2,on)+Math.sin(c*3.1+1)*.04*e+say*.05,.2+on*.08+Math.sin(c*2.3)*.03),.5,-1,-.6,g*gunR);arm('Left',at(g1,-.22-Math.sin(c*1.7+2)*.04,lerp(-.08,.16+Math.sin(c*2.7)*.04*e+say*.04,r.g2),lerp(.05,.25,r.g2)),-.5,-1,-.6,g*.9)}
-    const cy=r.carry;if(cy==='tray')arm('Right',at(g2,.21,.86,.05),1,-.2,.1,1);else if(cy==='load'){for(const[s,q,sg]of[['Left',g1,-1],['Right',g2,1]]){wp(b[s+'Arm'],q).addScaledVector(R,sg*.035).addScaledVector(fh,.15).addScaledVector(UP,-.06);arm(s,q,sg*.45,-1,-.1,.95)}}else if(cy==='basket')arm('Left',at(g1,-.15,.13,.24),-1,-.5,-.3,.95);else if(cy==='pole')arm('Right',at(g2,.19,.36,.17),1,-.8,0,.95)
+    const cy=r.carry;if(cy==='tray')arm('Right',at(g2,.21,.86,.05),1,-.2,.1,1);else if(cy==='load'){for(const[s,q,sg]of[['Left',g1,-1],['Right',g2,1]]){wp(b[s+'Arm'],q).addScaledVector(R,-sg*.035).addScaledVector(fh,.17).addScaledVector(UP,-.2);arm(s,q,sg*.4,-1,-.25,.97);if(r.rope){const h=r.rope[sg<0?0:1];wp(b[s+'Hand'],A).addScaledVector(UP,-.05);wp(b[s+'Arm'],B).addScaledVector(R,-sg*.05).addScaledVector(UP,.075).addScaledVector(fh,-.05);C.copy(B).sub(A);h.position.copy(A).addScaledVector(C,.5);h.position.x-=px;h.position.y-=py;h.position.z-=pz;h.position.applyAxisAngle(UP,-ry);C.applyAxisAngle(UP,-ry);h.scale.y=C.length();h.quaternion.setFromUnitVectors(UP,C.normalize())}}}else if(cy==='basket')arm('Left',at(g1,-.15,.13,.24),-1,-.5,-.3,.95);else if(cy==='pole')arm('Right',at(g2,.19,.36,.17),1,-.8,0,.95)
     if(r.cw>.01){arm('Left',wp(b.Head,g1).addScaledVector(R,-.10).addScaledVector(UP,.07).addScaledVector(fh,-.03),-1,-.5,.7,r.cw);arm('Right',wp(b.Head,g2).addScaledVector(R,.10).addScaledVector(UP,.07).addScaledVector(fh,-.03),1,-.5,.7,r.cw*gunR)}}
   if(near&&r.vault&&r.vault.h){const p=r.vault.p,w=ss(.02,.18,p)*(1-ss(.58,.75,p));g1.copy(r.vault.h).addScaledVector(R,-.18);reach(b.LeftArm,b.LeftForeArm,b.LeftHand,g1,pol.set(0,.2,0).addScaledVector(R,-1),w)}
   if(near&&r.take>.01){arm('Left',g1.copy(r.takeAt).addScaledVector(R,-.18),-1,-.3,-.2,r.take);if(!r.gun)arm('Right',g2.copy(r.takeAt).addScaledVector(R,.18),1,-.3,-.2,r.take)}
@@ -127,12 +127,12 @@ export function pose(r,dt,sp,aim,pitch=0,crouch=0,rel=1){
   const S=r.weapon==='rifle',kk=r.kk||0;let rw=0,hand=null;
   if(r.rl!=null&&r.rl<1&&r.weapon!=='sabre'){rw=ss(0,.1,r.rl)*(1-ss(.9,1,r.rl))}r.rw=rw;
   if((a>.02||rw>.01)&&r.weapon!=='sabre'&&near){const sh=wp(b.RightArm,g2),w=Math.max(a,rw);
-    hand=S?tp.copy(sh).addScaledVector(f,.34).addScaledVector(R,-.10).addScaledVector(UP,-.05):tp.copy(sh).addScaledVector(f,.52).addScaledVector(R,-.15).addScaledVector(UP,.02);hand=t3.copy(hand);
+    hand=S?tp.copy(sh).addScaledVector(f,.27).addScaledVector(R,-.055).addScaledVector(UP,-.015):tp.copy(sh).addScaledVector(f,.52).addScaledVector(R,-.15).addScaledVector(UP,.02);hand=t3.copy(hand);
     hand.addScaledVector(f,-kk*(S?.07:.10)).addScaledVector(UP,kk*(S?.02:.055));
     if(r.bolt>0){const q=Math.sin(Math.PI*cl((1-r.bolt)*1.1,0,1));hand.addScaledVector(f,-.05*q).addScaledVector(UP,-.05*q)}
     if(rw)hand.lerp(at(E,.12,.23,S?.22:.33),rw);const hx=hand.x,hy=hand.y,hz=hand.z;
     pol.set(0,-1,0).addScaledVector(R,.7);reach(b.RightArm,b.RightForeArm,b.RightHand,hand,pol,w);
-    if(S)g1.copy(wp(b.RightArm,g2)).addScaledVector(f,.66-kk*.07).addScaledVector(R,-.10).addScaledVector(UP,-.05);else g1.set(hx,hy,hz).addScaledVector(R,-.05).addScaledVector(UP,-.045).addScaledVector(f,-.03);
+    if(S)g1.copy(wp(b.RightArm,g2)).addScaledVector(f,.6-kk*.07).addScaledVector(R,-.075).addScaledVector(UP,.022);else g1.set(hx,hy,hz).addScaledVector(R,-.05).addScaledVector(UP,-.045).addScaledVector(f,-.03);
     if(rw){const n=S?2:3,c=(r.rl*n)%1,u=ss(.12,.45,c)*(1-ss(.72,.98,c));at(E,-.2,.02,.12);C.set(hx,hy,hz).addScaledVector(R,-.07).addScaledVector(UP,.055).addScaledVector(fh,S?.12:.05);E.lerp(C,u);g1.lerp(E,rw)}
     F.copy(g1);pol.set(0,-1,0).addScaledVector(R,-.7);reach(b.LeftArm,b.LeftForeArm,b.LeftHand,g2.copy(F),pol,w)}
 
