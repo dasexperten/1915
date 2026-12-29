@@ -274,5 +274,5 @@ setTime(0);bar('Lighting the lamps of Pera  100%');if(comp)R.setRenderTarget(com
 $('load').remove();S=fresh();save=JSON.stringify(S);show('menu');
 const hot=self.claude?.hot;hot?.snapshot?.(()=>({save:mode==='menu'||mode==='end'?null:save}));$('pp').onclick=()=>{$('ppl').classList.add('on')};$('pb').onclick=()=>{$('ppl').classList.remove('on')};
 const boot=d=>{if(d?.save){reset(JSON.parse(d.save));show('pause')}};hot?.ready?hot.ready(boot):boot(hot?.data);
-self.__rs={rig,pose,talk,THREE,kit,W,scene,get cast(){return CAST},sexton:()=>sexton,yusuf,step,reset,start,show,spawn,get S(){return S},P,get foes(){return foes},keys:()=>keys,view:(y,p)=>{yaw=y;pit=p},shoot,get mode(){return mode},R,kill:()=>foes.forEach(f=>f.dead||hurtFoe(f,999)),crowd:()=>crowd.length,people:()=>crowd,barks:BARK};
+self.__rs={rig,pose,talk,THREE,kit,W,scene,get cast(){return CAST},sexton:()=>sexton,yusuf,step,reset,start,show,spawn,get S(){return S},P,get foes(){return foes},keys:()=>keys,view:(y,p)=>{yaw=y;pit=p},shoot,get mode(){return mode},R,kill:()=>foes.forEach(f=>f.dead||hurtFoe(f,999)),crowd:()=>crowd.length,people:()=>crowd,barks:BARK,snd,hushSay:()=>{sayT=0;barkT=-1}};
 requestAnimationFrame(frame);
