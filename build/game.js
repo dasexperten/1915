@@ -247,7 +247,7 @@ function chase(dt){pit=cl(pit+(recoil>.001&&cd>0?recoil*dt*1.2:0),-.75,.75);cons
 const sv=new V,sd=new V;
 // ---------- loop
 let last=performance.now(),slow=0,frames=0;
-function frame(now){requestAnimationFrame(frame);const raw=(now-last)/1000;last=now;step(Math.min(.05,raw));
+function frame(now){requestAnimationFrame(frame);if(self.__rs?.hold){last=now;return}const raw=(now-last)/1000;last=now;step(Math.min(.05,raw));
   if(mode==='play'&&self.__rs?.town&&frames++>150){slow=lerp(slow,raw,.03);if(slow>.03&&pr>.7){pr=Math.max(.7,pr-.2);size();slow=.018;frames=0}}}
 function step(dt){
   time+=dt;W.U.t.value=HU.uT.value=time;
@@ -274,5 +274,5 @@ setTime(0);bar('Lighting the lamps of Pera  100%');if(comp)R.setRenderTarget(com
 $('load').remove();S=fresh();save=JSON.stringify(S);show('menu');
 const hot=self.claude?.hot;hot?.snapshot?.(()=>({save:mode==='menu'||mode==='end'?null:save}));$('pp').onclick=()=>{$('ppl').classList.add('on')};$('pb').onclick=()=>{$('ppl').classList.remove('on')};
 const boot=d=>{if(d?.save){reset(JSON.parse(d.save));show('pause')}};hot?.ready?hot.ready(boot):boot(hot?.data);
-self.__rs={rig,pose,talk,THREE,kit,W,scene,get cast(){return CAST},sexton:()=>sexton,yusuf,step,reset,start,show,spawn,get S(){return S},P,get foes(){return foes},keys:()=>keys,view:(y,p)=>{yaw=y;pit=p},shoot,get mode(){return mode},R,kill:()=>foes.forEach(f=>f.dead||hurtFoe(f,999)),crowd:()=>crowd.length,people:()=>crowd,barks:BARK,snd,hushSay:()=>{sayT=0;barkT=-1}};
+self.__rs={cam,hero:()=>hero,comp:()=>comp,draw:(p,t,f=40)=>{cam.position.set(...p);cam.lookAt(...t);cam.fov=f;cam.updateProjectionMatrix();hero.root.visible=true;if(hero.gun)hero.gun.visible=true;comp?comp.render():R.render(scene,cam)},rig,pose,talk,THREE,kit,W,scene,get cast(){return CAST},sexton:()=>sexton,yusuf,step,reset,start,show,spawn,get S(){return S},P,get foes(){return foes},keys:()=>keys,view:(y,p)=>{yaw=y;pit=p},shoot,get mode(){return mode},R,kill:()=>foes.forEach(f=>f.dead||hurtFoe(f,999)),crowd:()=>crowd.length,people:()=>crowd,barks:BARK,snd,hushSay:()=>{sayT=0;barkT=-1}};
 requestAnimationFrame(frame);
