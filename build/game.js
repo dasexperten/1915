@@ -213,7 +213,7 @@ function foe(f,dt){const{p,r,k}=f;
   const dx=P.x-p.x,dz=P.z-p.z,D=Math.hypot(dx,dz);f.lt-=dt;f.cd-=dt;f.gt-=dt;f.fl=Math.max(0,(f.fl||0)-dt);
   if(f.lt<0){f.lt=.22;f.vis=D<75&&los(new V(p.x,p.y+1.6,p.z),new V(P.x,P.y+(keys.KeyC?.95:1.4),P.z))}
   if(f.vis&&D<48||D<9){const was=f.see;f.see+=dt;if(was<=.2&&f.see>.2&&!f.told&&k.w==='revolver'&&D>7&&!foes.some(o=>o.pt>0)){f.pt=1.25;f.cd=Math.max(f.cd,1.1)}if(f.see>.2)f.told=1}
-  f.sup=Math.max(0,(f.sup||0)-dt);f.pt=Math.max(0,(f.pt||0)-dt);f.mourn=Math.max(0,(f.mourn||0)-dt);if(f.rl>0){f.rl+=dt/(k.w==='rifle'?2.6:2.1);f.cd=Math.max(f.cd,.25);r.rl=Math.min(1,f.rl);if(f.rl>=1){f.rl=0;r.rl=null;f.mag=k.w==='rifle'?5:6}}   /* they reload like anybody else, down behind whatever is there */
+  f.sup=Math.max(0,(f.sup||0)-dt);f.pt=Math.max(0,(f.pt||0)-dt);f.mourn=Math.max(0,(f.mourn||0)-dt);if(f.rl>0){f.rl+=dt/(k.w==='rifle'?2.6:2.1);f.cd=Math.max(f.cd,.7);r.rl=Math.min(1,f.rl);if(f.rl>=1){f.rl=0;r.rl=null;f.mag=k.w==='rifle'?5:6}}   /* they reload like anybody else, down behind whatever is there */
   r.sup=lerp(r.sup||0,f.sup>0?1:0,Math.min(1,dt*(f.sup>0?14:5)));r.pt=lerp(r.pt||0,f.pt>.15?1:0,Math.min(1,dt*9));r.ptAt=P;
   let tx=f.goal.x,tz=f.goal.z;
   if(f.kind==='sabre'&&f.see>.2){tx=P.x;tz=P.z}else if(f.gt<0){f.gt=rand(2.4,4.6);if(f.see>.2){const s=Math.sign(p.z-P.z)||-1;let z=cl(P.z+s*(f.vis?k.range+rand(-4,5):6),QUAY+4,8);if(Math.abs(z-p.z)>16)z=p.z+Math.sign(z-p.z)*16;const a=cx(z)-wid(z,-1)+.9,b=cx(z)+wid(z,1)-.9;f.goal.set(cl(P.x+rand(-8,8),a,b),0,z)}else f.goal.set(cx(p.z)+rand(-2.5,2.5),0,cl(p.z+rand(-3,4),QUAY+4,8));tx=f.goal.x;tz=f.goal.z}
@@ -223,7 +223,7 @@ function foe(f,dt){const{p,r,k}=f;
   const alert=f.see>.2,aimP=Math.atan2(P.y+1.2-p.y-1.4,D);const mv=f.sp>.12&&gd>.1,way=Math.atan2(gx,gz),rv=f.kind==='sabre'?(face(r,mv?way:Math.atan2(dx,dz),dt,8),1):steer(r,alert?Math.atan2(dx,dz):mv?way:r.root.rotation.y+(r.tw||0),way,mv,dt,8);r.look=f.mourn>0&&f.at?f.at:alert?P:null;
   // between shots they get down behind whatever stands between them and Levon
   if(f.lt>.2){let cov=0;if(alert&&f.sp<.3&&D>5)for(const o of obst){const h=o.y1-p.y;if(h<.6||h>1.7||o.r)continue;const ox=o.x-p.x,oz=o.z-p.z,q=Math.hypot(ox,oz);if(q<2.1&&(ox*dx+oz*dz)/(q*D)>.55){cov=1;break}}f.cov=cov}
-  f.dk=lerp(f.dk||0,(f.sup>0||f.rl>0&&f.sp<.8)&&f.kind!=='sabre'?.8:f.sp<.6&&!(f.aim>0)&&((f.cov&&f.cd>.45)||(k.w==='rifle'&&f.kneel&&alert))?1:0,Math.min(1,dt*7));if(k.w==='rifle'&&f.aim>0&&f.kneel)f.dk=1;
+  f.dk=lerp(f.dk||0,f.sup>0&&f.kind!=='sabre'?.8:f.rl>0&&f.sp<.8?.28:f.sp<.6&&!(f.aim>0)&&((f.cov&&f.cd>.45)||(k.w==='rifle'&&f.kneel&&alert))?1:0,Math.min(1,dt*7));if(k.w==='rifle'&&f.aim>0&&f.kneel)f.dk=1;
   if(f.kind==='sabre'){pose(r,dt,f.sp,f.aim>0?1:.25,.4,0,1);if(D<1.9&&f.cd<0&&!(f.aim>0)){f.aim=.55;const a=r.once('slash',.08,0);a.timeScale=1.9;setTimeout(()=>{r.busy=null;a.fadeOut(.2);for(const k in r.act)r.act[k].reset().play()},900)}if(f.aim>0){f.aim-=dt;if(f.aim<=0){f.cd=rand(...k.rate);if(D<2.1)hurt(k.dmg,p)}}return true}
   r.bolt=k.w==='rifle'&&f.since<1?1-f.since:0;f.since=(f.since??9)+dt;pose(r,dt,f.sp,alert&&(f.vis||f.aim>0)&&!(f.pt>0)&&!(f.sup>.15&&!(f.aim>0))&&!(f.cov&&f.dk>.5&&!(f.aim>0))?1:0,aimP,f.dk,rv);
   if(alert&&f.vis&&f.see>.9&&f.cd<0&&!(f.aim>0)&&foes.filter(q=>q.aim>0).length<2)f.aim=.45;
