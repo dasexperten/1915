@@ -14,11 +14,17 @@ export function patch(m,grime=0){m.onBeforeCompile=s=>{Object.assign(s.uniforms,
   .replace('#include <fog_fragment>','gl_FragColor.rgb=haze(gl_FragColor.rgb,vWP,cameraPosition);')};m.customProgramCacheKey=()=>'h'+grime;m.fog=false;return m}
 // glass with a photographed room or shop display behind it; the picture shifts with the eye, so it reads as depth
 export function room(map,cols,rows,{shop=0,power=1}={}){const m=new THREE.MeshStandardMaterial({color:0x0c0a09,roughness:.12,envMapIntensity:1.1,emissive:0xffffff,emissiveIntensity:power,vertexColors:true});patch(m);m.defines={STANDARD:'',USE_UV:''};const o=m.onBeforeCompile;
-  m.onBeforeCompile=s=>{o(s);s.uniforms.uRoom={value:map};s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D uRoom;').replace('#include <color_fragment>','').replace('#include <emissivemap_fragment>',`
+  m.onBeforeCompile=s=>{o(s);s.uniforms.uRoom={value:map};s.uniforms.uTm=G.uT;s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D uRoom;uniform float uTm;').replace('#include <color_fragment>','').replace('#include <emissivemap_fragment>',`
    {vec3 gn=normalize(cross(dFdx(vWP),dFdy(vWP)));vec3 e=normalize(vWP-cameraPosition);if(dot(gn,e)>0.)gn=-gn;vec3 rt=normalize(cross(vec3(0.,1.,0.),gn));vec3 q=e/max(-dot(e,gn),.3);
     float id=floor(vUv.x/2.);vec2 f=clamp(vec2(vUv.x-id*2.,1.-vUv.y),0.,1.);${shop?'id=floor(vColor.r*10.+.5);':'id=mod(id+floor(h2(floor(vWP.xz*.21))*4.),4.);'}
     vec2 p=.5+(f-.5)*${shop?'.84':'.62'}+vec2(dot(q,rt),q.y)*${shop?'.05':'.12'};p=clamp(p,.01,.99);vec2 c=vec2(mod(id,${cols}.),${rows-1}.-floor(id/${cols}.));
-    vec3 r=textureGrad(uRoom,(c+p)/vec2(${cols}.,${rows}.),dFdx(f)/${cols}.,dFdy(f)/${rows}.).rgb;float d=min(min(f.x,1.-f.x),min(f.y,1.-f.y));totalEmissiveRadiance*=r*mix(.45,1.,smoothstep(0.,.12,d))${shop?'':'*(.7+.6*h2(floor(vWP.xz*.33+vWP.y*.29)))*vec3(1.15,.95,.72)'};}`)};
+    vec3 r=textureGrad(uRoom,(c+p)/vec2(${cols}.,${rows}.),dFdx(f)/${cols}.,dFdy(f)/${rows}.).rgb;${shop?'':`
+    // somebody at home: a soft figure that crosses the room behind the glass, stops, and goes away again
+    {float far=length(vWP-cameraPosition);if(far<70.){vec3 dX=dFdx(vWP),dY=dFdy(vWP);vec2 fX=dFdx(f),fY=dFdy(f);float W=abs(fX.x)>abs(fY.x)?dot(rt,dX)/fX.x:dot(rt,dY)/fY.x,H=abs(fX.y)>abs(fY.y)?dX.y/fX.y:dY.y/fY.y;W=clamp(abs(W),.5,2.);H=clamp(abs(H),.8,3.);
+     vec3 ce=vWP-rt*sign(dot(rt,dX)*fX.x+dot(rt,dY)*fY.x)*(f.x-.5)*W-vec3(0.,(f.y-.5)*H,0.);float s0=h2(floor(ce.xz*1.7+.31)+floor(ce.y*1.1)*7.3);
+     if(s0<.36){float t=uTm*(.10+s0*.25)+s0*97.,w=sin(t)+.35*sin(t*2.3+1.),mv=abs(cos(t)+.8*cos(t*2.3+1.)),X=(f.x-.5-w*.62)*W+dot(q,rt)*.35,Y=f.y*H-.02*abs(sin(uTm*2.7+s0*40.))*smoothstep(.3,.9,mv),k=.88+s0*.7,b=.05;Y=Y/k-H*.04;
+      float hd=length(vec2(X,(Y-.715)*.80))-.108,nk=max(abs(X)-.055,abs(Y-.58)-.08),sh=length(vec2(X*.62,max(Y-.36,0.)))-.155,bd=max(abs(X)-.215-.05*(.4-Y),Y-.4),g=min(min(hd,nk),min(sh,bd));float fo=f.x*W*21.+sin(f.y*5.+s0*50.)*.5,cu=.72+.28*sin(fo)*sin(fo*.37+2.);vec3 cloth=mix(vec3(1.05,.66,.30),vec3(1.1,.80,.50),h2(vec2(s0*91.,3.)))*cu*(.62+.5*exp(-length(vec2((f.x-.5)*W,(f.y-.62)*H))*1.3));
+      r=mix(cloth*.62,r,smoothstep(48.,70.,far))*mix(1.,.20,smoothstep(b,-.02,g)*(1.-smoothstep(45.,70.,far)));}}}`}float d=min(min(f.x,1.-f.x),min(f.y,1.-f.y));totalEmissiveRadiance*=r*mix(.45,1.,smoothstep(0.,.12,d))${shop?'':'*(.7+.6*h2(floor(vWP.xz*.33+vWP.y*.29)))*vec3(1.15,.95,.72)'};}`)};
   m.customProgramCacheKey=()=>'room'+shop;return m}
 // a light sea wind: leaves tremble, washing swings from the line
 export function wind(m,kind){const o=m.onBeforeCompile;m.onBeforeCompile=s=>{o(s);s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nuniform float uT;').replace('#include <begin_vertex>',`#include <begin_vertex>
