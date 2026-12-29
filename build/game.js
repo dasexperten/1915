@@ -150,11 +150,16 @@ const pack=new THREE.Group();{const cord=new THREE.MeshStandardMaterial({color:0
   const loop=(pts,r=.0055)=>part(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p=>new V(...p)),true,'catmullrom',.12),40,r,6,true),cord,0,0,0,pack);
   loop([[0,.128,.006],[0,.128,-.24],[0,-.128,-.24],[0,-.128,.006]]);loop([[.172,.01,.006],[.172,.01,-.24],[-.172,.01,-.24],[-.172,.01,.006]]);
   const kn=part(new THREE.SphereGeometry(.013,8,6),cord,0,.01,-.243,pack);kn.scale.z=.7;
-  for(const s of[-1,1])loop([[s*.10,.12,.0],[s*.115,.19,.07],[s*.12,.185,.15],[s*.125,.10,.245],[s*.14,-.03,.235],[s*.175,-.09,.13],[s*.14,-.11,.0]],.008);
+  for(const s of[-1,1])loop([[s*.10,.12,.0],[s*.115,.19,.07],[s*.12,.185,.15],[s*.125,.10,.245],[s*.14,-.03,.235],[s*.175,-.09,.13],[s*.14,-.11,.0]],.008).name='strap';
   const h=hero.root;h.updateMatrixWorld(true);const y=h.rotation.y;h.rotation.y=0;h.updateMatrixWorld(true);const c=hero.b.Spine01.getWorldPosition(new V).sub(h.position);pack.position.set(0,c.y+.035,c.z-.135);h.add(pack);h.updateMatrixWorld(true);hero.b.Spine01.attach(pack);h.rotation.y=y;pack.visible=false}
 // it has weight: hangs back a moment when he bobs, jumps or lands, then settles
 const pk={p:pack.position.clone(),q:pack.quaternion.clone(),w:new V,y:0,v:0,o:0,ov:0,t:new THREE.Quaternion(),e:new THREE.Euler()};
-function packStep(dt){if(!(dt>0))return;hero.b.Spine01.getWorldPosition(pk.w);let v=(pk.w.y-pk.y)/dt;if(Math.abs(v)>9)v=pk.v=0;const a=cl((v-pk.v)/dt,-40,40);pk.y=pk.w.y;pk.v=v;
+// in the boat the pistol is put away and he holds the registers on his knees
+function lapStep(){if(pack.parent!==hero.root){hero.root.add(pack);pack.rotation.set(Math.PI/2,0,0);for(const o of pack.children)if(o.name)o.visible=false;hero.setGun(null);hero.hold=[new V,new V];hero.hw=1;hero.deck=1;pk.y=0}
+  const b=hero.b,w=pk.w.set(0,0,0);for(const n of['LeftUpLeg','RightUpLeg','LeftLeg','RightLeg'])w.addScaledVector(b[n].getWorldPosition(near0),n.length>8?.2:.3);
+  w.sub(hero.root.position);w.y+=.085;pack.position.copy(w);for(const s of[0,1])hero.hold[s].copy(w).add(hero.root.position).add(near0.set((s?-1:1)*.155,.16,.03))}
+const near0=new V;
+function packStep(dt){if(!(dt>0))return;if(pack.parent!==hero.b.Spine01){hero.b.Spine01.add(pack);for(const o of pack.children)if(o.name)o.visible=true;hero.hold=null;hero.deck=0}hero.b.Spine01.getWorldPosition(pk.w);let v=(pk.w.y-pk.y)/dt;if(Math.abs(v)>9)v=pk.v=0;const a=cl((v-pk.v)/dt,-40,40);pk.y=pk.w.y;pk.v=v;
   const n=Math.max(1,Math.ceil(dt*120)),h=dt/n;for(let i=0;i<n;i++){pk.ov+=(-a*.4-pk.o*420-pk.ov*17)*h;pk.o+=pk.ov*h}pk.o=cl(pk.o,-.035,.03);
   pack.position.copy(pk.p);pack.position.y+=pk.o;pack.quaternion.copy(pk.q).multiply(pk.t.setFromEuler(pk.e.set(pk.o*3.2,0,0)))}
 book.position.set(CHURCH.x,gh(CHURCH.z)+.9,CHURCH.z);scene.add(book);
@@ -417,12 +422,13 @@ let last=performance.now(),slow=0,frames=0,hold2=500;const prMax=pr;
 function frame(now){requestAnimationFrame(frame);if(self.__rs?.hold){last=now;return}const raw=(now-last)/1000;last=now;step(Math.min(.05,raw));
   if(mode==='play'&&self.__rs?.town&&frames++>150){slow=lerp(slow,raw,.03);if(slow>.03&&pr>.7){pr=Math.max(.7,pr-.2);size();slow=.018;frames=0;hold2=Math.min(hold2*2,3600)}else if(slow<.0178&&pr<prMax&&frames>hold2){pr=Math.min(prMax,pr+.1);size();frames=0}}}
 function step(dt){
-  time+=dt;W.U.t.value=HU.uT.value=time;if(pack.visible=!!S.got)packStep(dt);
+  time+=dt;W.U.t.value=HU.uT.value=time;if((pack.visible=!!S.got)&&mode!=='sail'&&mode!=='end')packStep(dt);
   if(mode==='play'){for(let i=timers.length;i--;)if((timers[i][0]-=dt)<=0)timers.splice(i,1)[0][1]();player(dt);story(dt);if(mode==='play'){foes=foes.filter(f=>foe(f,dt)&&(lampStep(f,dt),1)||(f.r.root.removeFromParent(),0));chase(dt);setTime(cl((-P.z-70)/270,0,1));hud()}
     npcs=npcs.filter(n=>{n.t-=dt;if(n.d)n.d.open=Math.max(n.d.open,.6);n.r.look=P;pose(n.r,dt,0,0);if(n.t<0){n.r.root.removeFromParent();return 0}return 1})}
   else if(mode==='menu'){const a=calm?0:time*.05;cam.position.set(3+Math.sin(a)*2.2,gh(-222)+5.6+Math.sin(a*1.4)*.5,-216);look2.set(6+Math.sin(a)*8,22,-420);cam.lookAt(look2);setTime(.12);P.set(9,gh(-225.6),-225.6);hero.root.rotation.y=Math.PI;pose(hero,dt,0,0)}
   else if(mode==='talk')talkStep(dt);
-  else if(mode==='sail'||mode==='end'){endT+=dt;boat.position.z=lerp(-402,-520,cl(endT/26,0,1));boat.position.x=-6-endT*.3;boat.position.y=Math.sin(time*1.3)*.07;P.set(boat.position.x,boat.position.y+.84,boat.position.z-1.6);hero.root.rotation.y=0;hero.loop('sit');pose(hero,dt,0,0);cam.position.set(boat.position.x+5.5,3.6,boat.position.z-8);cam.lookAt(boat.position.x-4,15,-300);setTime(1);if(mode==='sail'&&endT>9)show('end')}
+  else if(mode==='sail'||mode==='end'){endT+=dt;boat.position.z=lerp(-402,-520,cl(endT/26,0,1));boat.position.x=-6-endT*.3;boat.position.y=Math.sin(time*1.3)*.07;P.set(boat.position.x,boat.position.y+.84,boat.position.z-1.6);hero.root.rotation.y=0;hero.loop('sit');if(S.got)lapStep();pose(hero,dt,0,0);{const e=cl((endT-3.2)/6.3,0,1),q=calm?1:e*e*(3-2*e),bx=boat.position.x,bz=boat.position.z;   /* close on him and the registers, then slowly back until the whole city is in view */
+      cam.position.set(bx+lerp(2.3+endT*.05,5.5,q),lerp(2.15,3.6,q),bz+lerp(2.0,-8,q));look2.set(bx-4,15,-300).sub(cam.position).normalize();near0.set(P.x+.1,P.y+.62,P.z+.75).sub(cam.position).normalize();near0.lerp(look2,q).add(cam.position);cam.lookAt(near0)}setTime(1);if(mode==='sail'&&endT>9)show('end')}
   if(!self.__rs?.dry&&(mode==='play'||mode==='menu'))crowdStep(dt);
   // shared life
   {const go=mode==='sail'||mode==='end'||(S.hold>0&&!S.boat)?1:.1;rowA=lerp(rowA,go,Math.min(1,dt*1.5));{const o=Math.floor(rowP/6.2832);rowP+=dt*(.7+1.35*rowA);if(rowA>.5&&Math.floor(rowP/6.2832)!==o){snd.burst(900,260,.5,.10,'bandpass');snd.tone(150,95,.12,.05,'triangle',.05)}}for(const s of[-1,1])stroke(boat['o'+s],s,rowP,rowA);boat.updateMatrixWorld();yusuf.hold||=[new V,new V];handle(-1,rowP,rowA,yusuf.hold[0]).applyMatrix4(boat.matrixWorld);handle(1,rowP,rowA,yusuf.hold[1]).applyMatrix4(boat.matrixWorld);yusuf.hw=lerp(yusuf.hw??1,mode==='talk'?0:1,Math.min(1,dt*4));yusuf.lean=(.1-Math.cos(rowP)*.2*rowA)*yusuf.hw}
