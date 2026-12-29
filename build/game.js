@@ -139,12 +139,25 @@ let life;let rowA=.1,rowP=1;const boat=new THREE.Group();{const hull=new THREE.S
 const skiff=boat.clone(true);scene.add(boat);boat.position.set(-6,0,-540);life=makeLife(scene,W,{snd,skiff,touch});if(life.hung)life.hung.rang=p=>{const d=P.distanceTo(p),v=1/(1+d*.06);snd.tone(612,596,1.1,.13*v,'triangle');snd.tone(1583,1560,.6,.06*v,'triangle');snd.burst(4200,1800,.05,.12*v,'bandpass')}}
 const yusuf=rig('yusuf',null);boat.add(yusuf.root);yusuf.root.position.set(0,.84,.9);let sexton=rig(CAST.m_priest?'m_priest':'yusuf',null);sexton.st=2;sexton.root.position.set(CHURCH.x+.3,gh(CHURCH.z),CHURCH.z-1.5);sexton.root.rotation.y=-Math.PI/2;
 hero=rig('levon','revolver');P=hero.root.position;
-const book=new THREE.Group();{const gold=new THREE.MeshStandardMaterial({color:0xc9a050,metalness:.6,roughness:.4}),page=new THREE.MeshStandardMaterial({color:0xe2d3ae,roughness:.95});let h=0;
+const book=new THREE.Group(),SPQ=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new V(0,0,-1),new V(1,0,0),new V(0,-1,0))),bk=new THREE.Group();{const gold=new THREE.MeshStandardMaterial({color:0xc9a050,metalness:.6,roughness:.4}),page=new THREE.MeshStandardMaterial({color:0xe2d3ae,roughness:.95});let h=0;
  [[.50,.36,.10,0x5e1c18],[.47,.34,.085,0x213a2b],[.44,.33,.095,0x4f3319],[.40,.29,.07,0x272b45]].forEach(([w,d,t,c],i)=>{const g=new THREE.Group(),lm=new THREE.MeshStandardMaterial({color:c,roughness:.62});g.position.y=h+t/2;g.rotation.y=[.06,-.12,.16,-.3][i];h+=t+.002;book.add(g);
-  for(const e of[-1,1])part(new THREE.BoxGeometry(w,.009,d),lm,0,e*(t/2-.0045),0,g);const sp=part(new THREE.CylinderGeometry(t/2,t/2,w,12,1,false,0,Math.PI),lm,0,0,-d/2+.004,g);sp.rotation.set(0,Math.PI/2,Math.PI/2);sp.scale.set(1,1,.45);part(new THREE.BoxGeometry(w-.022,t-.018,d-.02),page,0,0,-.004,g);
-  for(const x of[-.32,-.11,.11,.32]){const r=part(new THREE.CylinderGeometry(t/2+.003,t/2+.003,.008,12,1,false,0,Math.PI),gold,x*w,0,-d/2+.004,g);r.rotation.set(0,Math.PI/2,Math.PI/2);r.scale.set(1,1,.5)}for(const x of[-.28,.28]){part(new THREE.BoxGeometry(.022,t+.004,.006),gold,x*w,0,d/2+.001,g);part(new THREE.BoxGeometry(.022,.004,.05),gold,x*w,t/2,d/2-.024,g)}
+  for(const e of[-1,1])part(new THREE.BoxGeometry(w,.009,d),lm,0,e*(t/2-.0045),0,g);const sp=part(new THREE.CylinderGeometry(t/2,t/2,w,12,1,false,0,Math.PI),lm,0,0,-d/2+.004,g);sp.quaternion.copy(SPQ);sp.scale.set(.4,1,1);part(new THREE.BoxGeometry(w-.022,t-.018,d-.02),page,0,0,-.004,g);
+  for(const x of[-.32,-.11,.11,.32]){const r=part(new THREE.CylinderGeometry(t/2+.003,t/2+.003,.008,12,1,false,0,Math.PI),gold,x*w,0,-d/2+.004,g);r.quaternion.copy(SPQ);r.scale.set(.46,1,1)}for(const x of[-.28,.28]){part(new THREE.BoxGeometry(.022,t+.004,.006),gold,x*w,0,d/2+.001,g);part(new THREE.BoxGeometry(.022,.004,.05),gold,x*w,t/2,d/2-.024,g)}
   if(i===3){part(new THREE.BoxGeometry(.012,.003,.15),gold,0,t/2,0,g);part(new THREE.BoxGeometry(.085,.003,.012),gold,0,t/2,-.025,g);for(const x of[-1,1])for(const z of[-1,1])part(new THREE.BoxGeometry(.04,.003,.04),gold,x*(w/2-.024),t/2,z*(d/2-.024),g).rotation.y=.785}})}
-flat(book,book);book.position.set(CHURCH.x,gh(CHURCH.z)+.9,CHURCH.z);scene.add(book);
+bk.add(...book.clone(true).children);bk.children.forEach((g,i)=>{g.rotation.y=[.02,-.03,.025,-.03][i];g.traverse(o=>{if(o.material){o.material=o.material.clone();o.material.color.multiplyScalar(.5)}})});flat(bk,bk);flat(book,book);
+// once taken, Levon carries the registers on his back, tied with cord
+const pack=new THREE.Group();{const cord=new THREE.MeshStandardMaterial({color:0x4a3a24,roughness:.95});bk.scale.setScalar(.66);bk.rotation.set(-Math.PI/2,0,0);pack.add(bk);
+  const loop=(pts,r=.0055)=>part(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p=>new V(...p)),true,'catmullrom',.12),40,r,6,true),cord,0,0,0,pack);
+  loop([[0,.128,.006],[0,.128,-.24],[0,-.128,-.24],[0,-.128,.006]]);loop([[.172,.01,.006],[.172,.01,-.24],[-.172,.01,-.24],[-.172,.01,.006]]);
+  const kn=part(new THREE.SphereGeometry(.013,8,6),cord,0,.01,-.243,pack);kn.scale.z=.7;
+  for(const s of[-1,1])loop([[s*.10,.12,.0],[s*.115,.19,.07],[s*.12,.185,.15],[s*.125,.10,.245],[s*.14,-.03,.235],[s*.175,-.09,.13],[s*.14,-.11,.0]],.008);
+  const h=hero.root;h.updateMatrixWorld(true);const y=h.rotation.y;h.rotation.y=0;h.updateMatrixWorld(true);const c=hero.b.Spine01.getWorldPosition(new V).sub(h.position);pack.position.set(0,c.y+.035,c.z-.135);h.add(pack);h.updateMatrixWorld(true);hero.b.Spine01.attach(pack);h.rotation.y=y;pack.visible=false}
+// it has weight: hangs back a moment when he bobs, jumps or lands, then settles
+const pk={p:pack.position.clone(),q:pack.quaternion.clone(),w:new V,y:0,v:0,o:0,ov:0,t:new THREE.Quaternion(),e:new THREE.Euler()};
+function packStep(dt){if(!(dt>0))return;hero.b.Spine01.getWorldPosition(pk.w);let v=(pk.w.y-pk.y)/dt;if(Math.abs(v)>9)v=pk.v=0;const a=cl((v-pk.v)/dt,-40,40);pk.y=pk.w.y;pk.v=v;
+  const n=Math.max(1,Math.ceil(dt*120)),h=dt/n;for(let i=0;i<n;i++){pk.ov+=(-a*.4-pk.o*420-pk.ov*17)*h;pk.o+=pk.ov*h}pk.o=cl(pk.o,-.035,.03);
+  pack.position.copy(pk.p);pack.position.y+=pk.o;pack.quaternion.copy(pk.q).multiply(pk.t.setFromEuler(pk.e.set(pk.o*3.2,0,0)))}
+book.position.set(CHURCH.x,gh(CHURCH.z)+.9,CHURCH.z);scene.add(book);
 
 const KIND={polis:{m:['polis','polis2','polis3','polis4'],hp:75,w:'revolver',range:13,sp:2.7,rate:[1.3,2.3],dmg:9},jandarma:{m:['jandarma','jandarma2','jandarma3'],hp:95,w:'rifle',range:25,sp:2.2,rate:[2.1,3.2],dmg:17},sabre:{m:['polis3','polis2','polis4'],hp:70,w:'sabre',range:0,sp:4.9,rate:[1,1.3],dmg:24},komiser:{m:['komiser','hafiye'],hp:170,w:'revolver',range:15,sp:2.6,rate:[.8,1.4],dmg:11}};
 function spawn(kind,z,off=0){if(foes.filter(f=>!f.dead).length>=11)return;const k=KIND[kind],ms=k.m.filter(n=>CAST[n]),r=rig((ms.length?ms:['polis'])[Math.floor(Math.random()*(ms.length||1))],k.w),p=r.root.position;p.set(cx(z)+cl(off,-wid(z,-1)+.8,wid(z,1)-.8),0,z);push(p);p.y=gh(z);if(k.w==='revolver'&&z<-240&&(kind==='komiser'||foes.filter(f=>f.r.lamp&&!f.dead).length<3)){r.lamp=makeLamp();r.root.addEventListener('removed',()=>r.lamp.removeFromParent())}r.onStep=(i,q,v)=>v>.3&&mode==='play'&&snd.foot(q,v);foes.push({k,kind,r,p,hp:k.hp,cd:rand(1,2.2),goal:p.clone(),gt:0,see:0,lt:Math.random()*.3,hp0:rand(0,6),dead:0,aim:0,sp:0,rl:0,mag:k.w==='rifle'?5:2+Math.floor(Math.random()*5)})}
@@ -402,7 +415,7 @@ let last=performance.now(),slow=0,frames=0,hold2=500;const prMax=pr;
 function frame(now){requestAnimationFrame(frame);if(self.__rs?.hold){last=now;return}const raw=(now-last)/1000;last=now;step(Math.min(.05,raw));
   if(mode==='play'&&self.__rs?.town&&frames++>150){slow=lerp(slow,raw,.03);if(slow>.03&&pr>.7){pr=Math.max(.7,pr-.2);size();slow=.018;frames=0;hold2=Math.min(hold2*2,3600)}else if(slow<.0178&&pr<prMax&&frames>hold2){pr=Math.min(prMax,pr+.1);size();frames=0}}}
 function step(dt){
-  time+=dt;W.U.t.value=HU.uT.value=time;
+  time+=dt;W.U.t.value=HU.uT.value=time;if(pack.visible=!!S.got)packStep(dt);
   if(mode==='play'){for(let i=timers.length;i--;)if((timers[i][0]-=dt)<=0)timers.splice(i,1)[0][1]();player(dt);story(dt);if(mode==='play'){foes=foes.filter(f=>foe(f,dt)&&(lampStep(f,dt),1)||(f.r.root.removeFromParent(),0));chase(dt);setTime(cl((-P.z-70)/270,0,1));hud()}
     npcs=npcs.filter(n=>{n.t-=dt;if(n.d)n.d.open=Math.max(n.d.open,.6);n.r.look=P;pose(n.r,dt,0,0);if(n.t<0){n.r.root.removeFromParent();return 0}return 1})}
   else if(mode==='menu'){const a=calm?0:time*.05;cam.position.set(3+Math.sin(a)*2.2,gh(-222)+5.6+Math.sin(a*1.4)*.5,-216);look2.set(6+Math.sin(a)*8,22,-420);cam.lookAt(look2);setTime(.12);P.set(9,gh(-225.6),-225.6);hero.root.rotation.y=Math.PI;pose(hero,dt,0,0)}
