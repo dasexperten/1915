@@ -79,6 +79,8 @@ export function pose(r,dt,sp,aim,pitch=0,crouch=0,rel=1){
     const drop=Math.min(0,d0)+idle*Math.max(0,Math.min(d0,.2));r.pd=lerp(r.pd||0,drop,Math.min(1,dt*14));
     H.getWorldPosition(hw);const cr=(r.cw||0);hw.y+=r.pd+idle*(1-cr)*(r.gun&&!r.calm?.02:.045)-idle*.014*Math.abs(Math.sin(swayT))-cr*.34;hw.x+=c0*sw;hw.z-=s0*sw;
     if(V0){const k=Math.sin(Math.PI*V0.p);hw.y+=k*.06}
+    r.lm=lerp(r.lm||0,cl((an[1].lift-an[0].lift)/.16,-1,1)*(1-idle),Math.min(1,dt*13));   /* hurt: he sinks when the weight comes on the left leg */
+    if(r.ill>.01&&!V0){const q=r.ill,m=Math.max(0,r.lm);hw.y-=q*(.012+.05*m);hw.x+=c0*.022*q*r.lm;hw.z-=s0*.022*q*r.lm}
     H.parent.worldToLocal(hw);H.position.copy(hw);H.updateMatrixWorld(true);
     if(lean>.002){t3.set((r.az||0),0,-(r.ax||0)).normalize();turn(H,t3,lean*(1-r.a*.5))}
     if(sw)turn(H,t3.set(s0,0,c0),sw*1.5);
@@ -96,6 +98,7 @@ export function pose(r,dt,sp,aim,pitch=0,crouch=0,rel=1){
     if(idle>.05){wp(H,A);wp(b.neck,B);const ln=Math.atan2((B.x-A.x)*fh.x+(B.z-A.z)*fh.z,B.y-A.y),k=idle*(r.gun&&!r.calm?.45:.85)*(1-(r.cw||0))*(1-r.a*.6)*(ln-.02);turn(b.Spine02,R,k*.5);turn(b.Spine01,R,k*.5);turn(b.neck,R,-k*.6)}
     const br=Math.sin(r.cl*1.7)*.021*(1+(r.fear?1.2:0));turn(b.Spine01,R,br);turn(b.neck,R,-br);
     if(r.a>.02&&r.weapon!=='sabre'){turn(b.Spine01,R,pitch*.3*r.a);turn(b.Spine,R,pitch*.3*r.a)}
+    if(r.ill>.01){const q=r.ill*(1-r.a*.55),m=r.lm||0,b2=Math.sin(r.cl*3.7)*.03*q;turn(b.Spine02,R,-.13*q);turn(b.Spine01,R,-.12*q+b2);turn(b.neck,R,.07*q-b2*.8);turn(b.Spine02,fh,-(.05+.05*m)*q);turn(b.Spine01,fh,-(.05+.05*m)*q);turn(b.neck,fh,(.07+.05*m)*q)}
     if(r.hunch){turn(b.Spine02,R,-r.hunch*.45);turn(b.Spine01,R,-r.hunch*.45);turn(b.neck,R,r.hunch*.6)}
     if(r.vault){const k=Math.sin(Math.PI*cl(r.vault.p*1.25,0,1));turn(b.Spine02,R,-.38*k);turn(b.Spine01,R,-.3*k);turn(b.neck,R,.4*k)}
     if(r.cw>.01){turn(b.Spine01,R,-r.cw*.32);turn(b.Spine,R,-r.cw*.2);turn(b.neck,R,-r.cw*.35)}
@@ -143,6 +146,7 @@ export function pose(r,dt,sp,aim,pitch=0,crouch=0,rel=1){
   // creeping along: the weapon close to the chest in both hands, ready to come up
   r.cq=lerp(r.cq||0,crouch>.5&&r.gun&&r.weapon!=='sabre'&&!r.busy&&!r.vault?1:0,Math.min(1,dt*7));
   if(near&&r.cq>.02){const q=r.cq*(1-a)*(1-(r.rw||0))*(1-(r.sup||0)),m=Math.sin(r.cl*7)*.012*Math.min(1,sp);if(q>.02){turn(b.Spine01,R,.10*q);turn(b.neck,R,.08*q);wp(H,hip);arm('Right',at(g2,.13,(S0?.07:.13)+m,S0?.25:.31),.8,-1,-.3,q);if(!r.lamp)S0?arm('Left',at(g1,-.10,.25+m,.39),-.8,-1,-.2,q):arm('Left',at(g1,.03,.10+m,.34),-.8,-1,-.3,q)}}
+  if(near&&r.ill>.02&&!r.busy&&!r.vault){const q=r.ill*(1-a)*(1-(r.rw||0))*(1-(r.sup||0))*(1-(r.knock||0))*(1-(r.take||0))*(1-(r.cq||0));if(q>.02){wp(H,hip);arm('Left',at(g1,-.10,.15,.07),-1,-.1,-.55,q)}}   /* a hand pressed to the side */
   if(near&&r.sup>.01){const q=r.sup;turn(b.Spine02,R,-q*.2);turn(b.Spine01,R,-q*.24);turn(b.neck,R,-q*.1);if(!S0)arm('Left',wp(b.Head,g1).addScaledVector(R,-.07).addScaledVector(UP,.03).addScaledVector(fh,.25),-.9,-.7,.35,q*(1-a*.7))}   // a bullet went by: shoulders up, one arm before the face
   if(near&&r.pt>.01&&r.ptAt){const q=r.pt;wp(b.LeftArm,B);C.set(r.ptAt.x,r.ptAt.y+1.3,r.ptAt.z).sub(B).normalize();g1.copy(B).addScaledVector(C,.54+Math.sin(r.cl*13)*.018).addScaledVector(UP,.03);arm('Left',g1,-.6,-1,-.1,q)}   // pointing somebody out
   if(near&&r.vault&&r.vault.h){const p=r.vault.p,w=ss(.02,.18,p)*(1-ss(.58,.75,p));g1.copy(r.vault.h).addScaledVector(R,-.18);reach(b.LeftArm,b.LeftForeArm,b.LeftHand,g1,pol.set(0,.2,0).addScaledVector(R,-1),w)}

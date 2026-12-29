@@ -353,7 +353,7 @@ function player(dt){
   aimT-=dt;const aim=(ads>.4||aimT>0)&&!hop&&!pull;let rv=1;const fast=hero.sp>.3;
   if(aim)rv=steer(hero,yaw+Math.PI,fast?Math.atan2(vel.x,vel.z):yaw+Math.PI,fast,dt,14);else if(!hop){hero.tw=lerp(hero.tw||0,0,Math.min(1,dt*9));if(pull)face(hero,pull.a,dt,9);else if(mv)face(hero,dir,dt,10)}
   {const d=fwd();hero.look=pull?null:{x:P.x+d.x*8,y:P.y+d.y*8,z:P.z+d.z*8}}
-  hero.rl=rel>0?1-rel/GUN[S.w].rel:null;hero.bolt=S.w==='rifle'&&cd>0&&cd<.8&&rel<=0?cd/.8:0;hero.knock=lerp(hero.knock||0,pull?.k==='door'&&useT>.05?1:0,Math.min(1,dt*9));hero.take=lerp(hero.take||0,pull?.k==='take'?1:0,Math.min(1,dt*6));hero.stoop=hero.take*.7;if(pull?.k==='take')hero.takeAt=pull.at;
+  hero.ill=lerp(hero.ill||0,hop||dashT>0?0:cl((52-S.hp)/34,0,1),Math.min(1,dt*3));hero.rl=rel>0?1-rel/GUN[S.w].rel:null;hero.bolt=S.w==='rifle'&&cd>0&&cd<.8&&rel<=0?cd/.8:0;hero.knock=lerp(hero.knock||0,pull?.k==='door'&&useT>.05?1:0,Math.min(1,dt*9));hero.take=lerp(hero.take||0,pull?.k==='take'?1:0,Math.min(1,dt*6));hero.stoop=hero.take*.7;if(pull?.k==='take')hero.takeAt=pull.at;
   pose(hero,dt,hero.sp,aim?1:0,pit,hero.cr,rv);
   cd-=dt;recoil=Math.max(0,recoil-dt*.14);if(rel>0&&(rel-=dt)<=0){const g=GUN[S.w],n=Math.min(g.cap-S.am[S.w],S.res[S.w]);S.am[S.w]+=n;S.res[S.w]-=n}if(fire&&cd<=0&&S.w==='revolver')shoot();
   lastHit+=dt;if(lastHit>5)S.hp=Math.min(100,S.hp+dt*9);$('hurt').style.opacity=Math.max(0,(1-lastHit*1.4)*.9,(35-S.hp)/60);$('dir').style.opacity=cl(1.2-lastHit,0,1);
