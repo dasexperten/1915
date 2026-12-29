@@ -300,12 +300,14 @@ export function buildCity(scene,kit,props){
     for(const u of[.35,.62,.9])for(let i=0;i<9;i++){const a=i*2.4;ball('plain',.032,x+u+Math.cos(a)*.035,y+2.3-i*.045,z+.72+Math.sin(a)*.035,u<.5?0xe8dfcc:u<.8?0xa84a2a:0xb5202a,u>.8?1.1:1)}                 // strings of garlic, onions and dried peppers
     {const X=x+.95,Z=z+.1,Y=y+.9;cyl('iron',.1,.13,.04,X,Y,Z,0xb0793a,null,18);cyl('iron',.012,.016,.42,X,Y,Z,0xb0793a,null,8);box('iron',.46,.016,.016,X,Y+.4,Z,0xb0793a);for(const e of[-1,1]){for(const v of[-.07,.07])add('iron',new THREE.CylinderGeometry(.0025,.0025,.26,4),T(X+e*.215,Y+.275,Z+v*.6,0,v>0?-.16:.16),0x8a6a3a);cyl('iron',.1,.055,.03,X+e*.215,Y+.12,Z,0xc08a46,null,18)}}                // brass scales
     for(const u of[-.8,0,.8]){const P0=T(x+u,y+.0,z+1.02,R(-.08,.08));box('plank',.62,.3,.03,0,0,.19,0xb59a72,P0);box('plank',.62,.3,.03,0,0,-.19,0xb59a72,P0);for(const e of[-1,1])box('plank',.03,.3,.38,e*.3,0,0,0xb59a72,P0);const cc=pick([0x6f8a4a,0x9c4f2c,0x8a7050,0x4b2f45]);for(let i=0;i<16;i++)add('plain',new THREE.SphereGeometry(R(.05,.075),12,9),P0.clone().multiply(T(R(-.24,.24),.28+R(0,.05),R(-.13,.13))),cc,R(.75,1.15))}for(let q=-2;q<3;q++)for(const w of[-.33,.33]){prop('wicker_basket_01',x+q*.5,y+.9,z+w,R(-.1,.1),1.2);const cc=pick([0xc46a2c,0xa2331f,0x82954a,0xc09c3e,0x57283d]);for(let i=0;i<13;i++)ball('plain',R(.045,.06),x+q*.5+R(-.16,.16),y+1.04+R(0,.05),z+w+R(-.11,.11),cc)};solid(x,z,2.6,1.5,1)};
-  crate(4.6,-14);crate(-4.4,-22,1,2);cart(3.6,-58);barrel(-5,-64);crate(cx(-80)+3.6,-80,1.2);stall(cx(-84)-4,-84,0x9c3329);barrel(cx(-98)-4,-98);cart(cx(-116)-2.8,-116);
+  // carts with a horse in the shafts: x, z of the cart, which way it faces, which coat (the horse itself lives in life.js)
+  const horses=[],team=(x,z,d,c)=>{cart(x,z);horses.push([x,z+d*2.75,d>0?0:Math.PI,c]);solid(x,z+d*2.9,.95,2.9,1.7);const y=gh(z);for(const s of[-1,1]){const g=new THREE.CylinderGeometry(.03,.042,2.05,9);g.rotateX(Math.PI/2);add('plank',g,T(x+s*.40,y+1.05,z+d*2.38,0,d*-.03),0x7a5a3a);box('iron',.07,.1,.1,x+s*.40,y+.97,z+d*1.5,0x2a2622)}};
+  crate(4.6,-14);crate(-4.4,-22,1,2);team(3.6,-58,1,0);barrel(-5,-64);crate(cx(-80)+3.6,-80,1.2);stall(cx(-84)-4,-84,0x9c3329);barrel(cx(-98)-4,-98);cart(cx(-116)-2.8,-116);
   crate(cx(-104)+12,-104,1.1);crate(cx(-112)+11.5,-111,1.1,2);stall(cx(-134)+3.4,-134,0x2f6a5c);barrel(cx(-142)-3,-142);crate(cx(-152)+2.6,-153,1.2);cart(-2.6,-165);
-  stall(10,-190,0x9c3329);stall(14,-207,0xc09a48);crate(5,-199,1.2);crate(6.3,-199,1.2,2);cart(15,-219);barrel(1,-221);barrel(2,-221.4);crate(-17,-186,1.2,2);
+  stall(10,-190,0x9c3329);stall(14,-207,0xc09a48);crate(5,-199,1.2);crate(6.3,-199,1.2,2);team(15,-219,1,1);barrel(1,-221);barrel(2,-221.4);crate(-17,-186,1.2,2);
   crate(cx(-258)-2.6,-258);barrel(cx(-272)+2.6,-272);crate(cx(-284)-2.5,-284,1.1,2);barrel(cx(-298)+2.5,-298);barrel(cx(-314)-2.4,-314);
   for(const[x,z,n]of[[-6,-346,1],[-7.2,-346,2],[8,-352,2],[9.2,-352,1],[-14,-362,2],[-14,-363.2,1],[3,-368,1],[4.2,-368,1],[18,-366,2],[-3,-381,1],[-4.2,-381,2],[10,-382,1],[11.2,-382,1],[-26,-350,2],[28,-354,1]])crate(x,z,1.2,n);
-  cart(-20,-376);cart(22,-344);for(const x of[-8,-7,16,17])barrel(x,-388);
+  cart(-20,-376);team(22,-344,-1,2);for(const x of[-8,-7,16,17])barrel(x,-388);
   {const x=12.5,z=-197,y=gh(z);void x;place('fountain',T(18.6,y,z));solid(18.6,z,3.6,3.6,3.6)} // street fountain
   for(const[x,z,h]of[[17,-181,8.5],[-18.5,-214,9],[-30,-340,8],[34,-368,8.5],[-42,-372,8]]){plane(x,z,h);solid(x,z,.8,.8,4)}
   const judas=(x,z,h,dy=0)=>{const y=gh(z)+dy,B=(a,t,l,r,px,py,pz)=>{const g=new THREE.CylinderGeometry(r*.5,r,l,7);g.translate(0,l/2,0);add('plank',g,T(px,py,pz,a,t),0xb3a294);return[px+Math.sin(a)*Math.sin(t)*l,py+Math.cos(t)*l,pz+Math.cos(a)*Math.sin(t)*l]};   // Judas trees flower along the Bosphorus in late April, before the leaves
@@ -485,5 +487,5 @@ export function buildCity(scene,kit,props){
     const lit=[KM.lit,KM.shop,M.far,M.stone,M.wood,M.brick],glow=M.glow;
   // chimneys that smoke: a few near the street, the ferry and two steamers
   const ch=chim.filter(p=>p.z>-420).filter((_,i)=>i%2===0).slice(0,34).map((p,i)=>[p.x,p.y,p.z,.8+(i*7%5)*.12,(i*3%4)/5]);chim.filter(p=>p.z<-780&&p.z>-880).filter((_,i)=>i%60===0).forEach(p=>ch.push([p.x,p.y,p.z,3.2,.5]));{const f=new THREE.Vector3(0,12.6,-1.6).applyMatrix4(T(-34,.1,-416,1.45));ch.push([f.x,f.y,f.z,2.6,1])}
-  return{U,sky,flags,lit,glow,KM,tram,tramWheels,chim:ch,bloom,seats,fires,spouts,flames,crane,hang,moor:Object.values(moor),hullG,hullM:M.hull};
+  return{U,sky,flags,lit,glow,KM,tram,tramWheels,chim:ch,bloom,seats,fires,spouts,flames,crane,hang,moor:Object.values(moor),horses,hullG,hullM:M.hull};
 }
