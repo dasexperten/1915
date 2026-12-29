@@ -398,6 +398,16 @@ function wipeStep(q,dt){const r=q.r,j=r.jug,a=r.root.rotation.y,t=(q.wt=(q.wt??r
   r.hw=.35+.65*w;r.lean=.42*w;j.F.visible=false;j.C.visible=true;const h=r.b.RightHand,e=r.b.RightHand_End,o=j.C.position;j.position.set(0,0,0);o.setFromMatrixPosition(h.matrixWorld);if(e){tv0.setFromMatrixPosition(e.matrixWorld).sub(o).normalize();o.addScaledVector(tv0,.10)}
   if(w>.6){o.y=q.p.y+.775;j.C.rotation.set(-1.57,0,Math.sin(c)*.5)}else{o.y-=.05;j.C.rotation.set(-.1,a,.1)}
   r.look=w>.4&&!r.say?{x:R0.x+fx*.15,y:q.p.y-.9,z:R0.z+fz*.15}:null;j.visible=r.root.visible}
+// when Levon leaves with the registers, Father Ghevont turns after him and makes the sign of the cross
+let blT=0;
+const ahA=new V,ahB=new V,ahD=new V,ahQ=new THREE.Quaternion,ahP=new THREE.Quaternion,ahI=new THREE.Quaternion;
+function aimHand(r,w){const h=r.b.RightHand,e=r.b.RightHand_End;if(!h||!e)return;h.updateWorldMatrix(true,true);ahA.setFromMatrixPosition(h.matrixWorld);ahB.setFromMatrixPosition(e.matrixWorld).sub(ahA).normalize();const a=r.root.rotation.y;ahD.set(Math.sin(a)*.3,1,Math.cos(a)*.3).normalize();
+  ahQ.identity().slerp(ahI.setFromUnitVectors(ahB,ahD),w);h.parent.getWorldQuaternion(ahP);h.quaternion.premultiply(ahI.copy(ahP).invert().multiply(ahQ).multiply(ahP));h.updateMatrixWorld(true)}
+function blessStep(dt){const r=sexton,p=r.root.position;r.up=0;if(!S?.got){blT=0;r.hold=null;r.root.rotation.y=-Math.PI/2;return}if(mode!=='play')return;const d=Math.hypot(P.x-p.x,P.z-p.z);if(d>30){r.hold=null;return}
+  if(blT===0&&d<2.2)return;blT+=dt;face(r,Math.atan2(P.x-p.x,P.z-p.z),dt,2);if(blT>9.5){r.hold=null;return}
+  const S1=(l,h)=>{const x=cl((blT-l)/(h-l),0,1);return x*x*(3-2*x)},a=r.root.rotation.y,fx=Math.sin(a),fz=Math.cos(a),at=(o,x,y,z)=>o.set(p.x+fz*x+fx*z,p.y+y,p.z-fx*x+fz*z),w=S1(.5,1.7)*(1-S1(7.6,9.2));
+  r.hold||=[new V,new V];const down=S1(2.2,3.2),side=S1(3.6,4.1),over=S1(4.2,5.2),back=S1(5.4,6);
+  at(r.hold[1],-.13-.0*down-.13*side*(1-over)+.13*over*(1-back),1.56-.26*down+.12*side+.02*back,.40);at(r.hold[0],.07,1.13,.17);at(tv0,-.06,1.05,.22);r.hold[1].lerp(tv0,1-w);r.hw=Math.min(1,S1(.2,1))*(1-S1(8.8,9.5));r.up=w}
 // two men at the watch fire on the quay warm their hands
 POST.m_sailor={x:-11.35,z:-375.75,a:Math.atan2(.95,.75),st:6,mate:'m_dervish'};POST.m_dervish={x:-9.35,z:-374.45,a:Math.atan2(-1.05,-.55),st:6,mate:'m_sailor'};
 // a porter carries crates to the ship: sets one down, walks back with an empty back, takes the next
@@ -439,7 +449,7 @@ function step(dt){
   if(!self.__rs?.dry&&(mode==='play'||mode==='menu'))crowdStep(dt);
   // shared life
   {const go=mode==='sail'||mode==='end'||(S.hold>0&&!S.boat)?1:.1;rowA=lerp(rowA,go,Math.min(1,dt*1.5));{const o=Math.floor(rowP/6.2832);rowP+=dt*(.7+1.35*rowA);if(rowA>.5&&Math.floor(rowP/6.2832)!==o){snd.burst(900,260,.5,.10,'bandpass');snd.tone(150,95,.12,.05,'triangle',.05)}}for(const s of[-1,1])stroke(boat['o'+s],s,rowP,rowA);boat.updateMatrixWorld();yusuf.hold||=[new V,new V];handle(-1,rowP,rowA,yusuf.hold[0]).applyMatrix4(boat.matrixWorld);handle(1,rowP,rowA,yusuf.hold[1]).applyMatrix4(boat.matrixWorld);yusuf.hw=lerp(yusuf.hw??1,mode==='talk'?0:1,Math.min(1,dt*4));yusuf.lean=(.1-Math.cos(rowP)*.2*rowA)*yusuf.hw}
-  yusuf.root.rotation.y=Math.PI;yusuf.loop('sit');if(mode!=='talk')yusuf.look=sexton.look=mode==='play'?P:null;pose(yusuf,dt,0,0);pose(sexton,dt,0,0);if(mode!=='sail'&&mode!=='end')boat.position.y=Math.sin(time*1.3)*.07;
+  yusuf.root.rotation.y=Math.PI;yusuf.loop('sit');if(mode!=='talk')yusuf.look=sexton.look=mode==='play'?P:null;pose(yusuf,dt,0,0);blessStep(dt);pose(sexton,dt,0,0);if(sexton.up>.01)aimHand(sexton,sexton.up);if(mode!=='sail'&&mode!=='end')boat.position.y=Math.sin(time*1.3)*.07;
   W.sky.position.copy(cam.position);const c=cam.position,fz=mode==='play'?P:c;sun.target.position.set(fz.x-Math.sin(yaw)*14,gh(fz.z),fz.z-Math.cos(yaw)*14);sun.position.copy(sun.target.position).addScaledVector(ld,95);
   const L=lamps.map(l=>[(l[0]-c.x)**2+(l[2]-c.z)**2,l]).concat(foes.filter(f=>f.r.lamp&&f.r.lamp.k>.02&&f.r.root.visible).map(f=>{const o=f.r.lamp.position;const n=f.r.root.rotation.y;return[((o.x-c.x)**2+(o.z-c.z)**2)*.5,[o.x+Math.sin(n)*.35,o.y-.12,o.z+Math.cos(n)*.35,.2*f.r.lamp.k]]})).sort((a,b)=>a[0]-b[0]);pool.forEach((l,i)=>{const q=L[i];if(q){l.position.set(...q[1]);l.intensity=(q[1][3]||1)*lerp(3,34,tod)*(1+.045*Math.sin(time*13.1+q[1][2])+.035*Math.sin(time*29+q[1][0]))*cl(1.6-Math.sqrt(q[0])/40,0,1)}});
   if(T?.key){pool[0].position.copy(T.key);pool[0].intensity=lerp(1.5,2.6,tod)}
