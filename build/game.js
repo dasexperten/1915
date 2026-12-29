@@ -360,7 +360,7 @@ function chase(dt){pit=cl(pit+(recoil>.001&&cd>0?recoil*dt*1.2:0),-.75,.75);cons
 const near2=[],camF=new V;
 // people behind the camera are not drawn (their shadow can still fall into view when close), distant ones cast none
 // a motorman at the controller and two people on the benches
-const ride=[];function aboard(){for(const[n,x,y,z,a,st]of[['m_tram',.12,.96,-3.72,Math.PI,0],['m_clerk',-.55,1.2,-.55,Math.PI,1],['w_matron',.55,1.2,1.15,Math.PI,1]]){if(!CAST[n]||touch&&ride.length)continue;const r=rig(n,null);r.deck=1;if(st)r.loop('sit');ride.push({r,l:new V(x,y,z),a})}}
+const ride=[];function aboard(){for(const[n,x,y,z,a,st]of[['m_tram',.12,.96,-3.72,Math.PI,0],['w_student',-.55,1.2,-.55,Math.PI,1],['w_matron',.55,1.2,1.15,Math.PI,1]]){if(!CAST[n]||touch&&ride.length)continue;const r=rig(n,null);r.deck=1;if(st)r.loop('sit');ride.push({r,l:new V(x,y,z),a})}}
 // people who are already sitting: on the street benches and at the coffee tables. Shots bring them to their feet.
 const SEAT={w_sephardic:[6.02,-19.75,-1.57,.6],w_widow:[-6.02,-50.3,1.57,.6],m_levantine:0,m_printer:1,w_lady:2};
 // standing at their work: grocer behind his stall, waiter by the tables, a man fishing off the quay

@@ -1,0 +1,3 @@
+// Nobody may be in the city twice: lists people at work, walking and riding in six places.
+import{g,b}from'./lib.mjs';await g.waitForFunction('window.__rs.town',{timeout:60000});
+console.log(await g.evaluate(async()=>{const r=__rs,seen={},o=[];r.start();r.show('play');for(let i=0;i<9;i++)r.S.done[i]=1;for(const z of[-10,-60,-120,-200,-260,-350]){r.P.set(r.cx(z),0,z);for(let k=0;k<900;k++){r.S.hp=100;r.step(1/60)}const L=[...r.sits(),...r.people(),...r.ride()].map(q=>q.r?.name||q.name).filter(Boolean);const d=[...new Set(L)].filter((n,i,a)=>new Set(L).size!==L.length&&L.filter(m=>m===n).length>1);o.push(z+': '+L.length+' people, twice: '+(d.join()||'nobody'))}return o.join('\n')}));await b.close();process.exit(0)
