@@ -67,7 +67,7 @@ export function pose(r,dt,sp,aim,pitch=0,crouch=0,rel=1){
     const am=Math.hypot(r.ax||0,r.az||0),lean=Math.min(.16,am*.011);
     const swayT=r.cl*.42+r.bl0,sw=idle*(Math.tanh(Math.sin(swayT)*2.4)*.042+Math.sin(r.cl*1.1)*.003);           // weight goes from one leg to the other
     for(let i=0;i<2;i++){const p=an[i],dx=p.x-px,dz=p.z-pz,fw=dx*s0+dz*c0,sd=dx*c0-dz*s0,up0=idle*(r.gun&&!r.calm?.45:.8),w=lerp(fw*warp,(i?-1:1)*(r.gun&&!r.calm?.07:.035)+.01,up0),sd2=lerp(sd,(i?-1:1)*.115*r.hk,up0);p.x=px+sf*w+c0*sd2;p.z=pz+cf*w-s0*sd2;
-      const lift=p.y-py,gy=V0?0:ground.floor(p.x,p.z)-py;p.off=gy;p.lift=lift;drop=Math.min(drop,gy);
+      const lift=p.y-py,gy=V0||r.deck?0:ground.floor(p.x,p.z)-py;p.off=gy;p.lift=lift;drop=Math.min(drop,gy);
       const dn=lift<.165*r.hk;if(dn&&!p['d'+0]&&r['up'+i]&&spd>.5)r.onStep?.(i,p,spd);r['up'+i]=!dn&&lift>.18*r.hk||(!dn&&r['up'+i])}
     r.pd=lerp(r.pd||0,drop,Math.min(1,dt*14));
     H.getWorldPosition(hw);const cr=(r.cw||0);hw.y+=r.pd+idle*(1-cr)*(r.gun&&!r.calm?.02:.045)-idle*.014*Math.abs(Math.sin(swayT))-cr*.34;hw.x+=c0*sw;hw.z-=s0*sw;
@@ -102,20 +102,23 @@ export function pose(r,dt,sp,aim,pitch=0,crouch=0,rel=1){
   const a=r.a,k=r.hk,hip=wp(H,hw),say=r.say?r.say():0;r.gs=lerp(r.gs||0,r.say||r.chat?1:0,Math.min(1,dt*4));
   const at=(o,x,y,z)=>o.copy(hip).addScaledVector(R,x*k).addScaledVector(UP,y*k).addScaledVector(fh,z*k); // body space: right, up, forward, from the pelvis
   const arm=(s,p,px2,py2,pz2,w)=>{pol.set(0,py2,0).addScaledVector(R,px2).addScaledVector(fh,pz2);reach(b[s+'Arm'],b[s+'ForeArm'],b[s+'Hand'],p,pol,w)};
-  if(near&&!r.busy&&a<.5){const free=(idle+(crouch>.5?.0:0))*(1-a*2)*(1-(r.cw||0))*(1-(r.rw||0)),st=r.st||0,gunR=r.gun?0:1,b1=Math.sin(r.cl*1.7)*.004,g=r.gs*free;
+  if(sit&&r.deck&&near){wp(H,A);wp(b.neck,B);const ln=Math.atan2((B.x-A.x)*fh.x+(B.z-A.z)*fh.z,B.y-A.y)-.06;turn(b.Spine02,R,ln*.6);turn(b.Spine01,R,ln*.4);turn(b.neck,R,-ln*.45);arm('Left',wp(b.LeftLeg,g1).addScaledVector(fh,-.1).addScaledVector(UP,.1).addScaledVector(R,.03),-.6,-.3,-.7,1);arm('Right',wp(b.RightLeg,g2).addScaledVector(fh,-.12).addScaledVector(UP,.1).addScaledVector(R,-.03),.6,-.3,-.7,1)}   // riding: upright, hands on the knees
+  if(near&&!r.busy&&a<.5){const free=(idle+(crouch>.5?.0:0))*(1-a*2)*(1-(r.cw||0))*(1-(r.rw||0)),st=r.carry==='basket'&&r.st===4?0:r.st||0,gunR=r.gun?0:1,b1=Math.sin(r.cl*1.7)*.004,g=r.gs*free;
     if(free>.02){const w=free*(1-g*.85),L=(x,y,z,px3,py3,pz3,w2=w)=>arm('Left',at(g1,-x,y+b1,z),-px3,py3,pz3,w2),R2=(x,y,z,px3,py3,pz3,w2=w*gunR)=>arm('Right',at(g2,x,y+b1,z),px3,py3,pz3,w2);
+      if(st===0){L(.235,-.135,.07,.35,-.1,-1,w*.85);R2(.235,-.135,.05,.35,-.1,-1,w*(gunR?.85:.7))}   // arms simply hanging
       if(st===1){L(.05,.05,-.19,1,-.1,-.7);R2(.04,.02,-.21,1,-.1,-.7)}                 // hands behind the back
       else if(st===2){L(.035,.09,.235,1,-.5,-.2);R2(.045,.075,.25,1,-.5,-.2)}          // hands folded in front
       else if(st===3){L(.215,.09,.03,1,.1,-.45);R2(.3,-.1,.06,.5,-.6,-.6)}              // one hand on the hip
-      else if(st===4){L(-.03,.31,.2,1,-.9,.0);R2(-.02,.26,.245,1,-.9,.0)}               // arms crossed
+      else if(st===4){L(.015,.25,.17,1,-.8,.1);R2(-.0,.205,.215,1,-.8,.1)}               // arms crossed
       else if(st===5){L(.29,-.1,.05,.5,-.6,-.6);R2(.10,.24,.24,.6,-1,-.3)}                 // holding a lapel
       else{L(.27,-.115,.045,.6,-.4,-.7);R2(.27,-.115,.05,.6,-.4,-.7)}}                   // arms simply hanging
     if(g>.02){const c=r.cl,e=.35+say*.8,on=.5+.5*Math.sin(c*.9+r.bl0);r.g2=lerp(r.g2||0,Math.sin(c*.37+r.bl0)>.35?1:0,Math.min(1,dt*3));arm('Right',at(g2,.2+Math.sin(c*1.9)*.05,lerp(.04,.2,on)+Math.sin(c*3.1+1)*.04*e+say*.05,.2+on*.08+Math.sin(c*2.3)*.03),.5,-1,-.6,g*gunR);arm('Left',at(g1,-.22-Math.sin(c*1.7+2)*.04,lerp(-.08,.16+Math.sin(c*2.7)*.04*e+say*.04,r.g2),lerp(.05,.25,r.g2)),-.5,-1,-.6,g*.9)}
-    const cy=r.carry;if(cy==='tray')arm('Right',at(g2,.21,.86,.05),1,-.2,.1,1);else if(cy==='load'){for(const[s,q,sg]of[['Left',g1,-1],['Right',g2,1]]){wp(b[s+'Arm'],q).addScaledVector(R,-sg*.02).addScaledVector(fh,.17).addScaledVector(UP,-.13);arm(s,q,sg*.8,-1,.1,.95)}}else if(cy==='basket')arm('Left',at(g1,-.15,.13,.24),-1,-.5,-.3,.95);else if(cy==='pole')arm('Right',at(g2,.19,.36,.17),1,-.8,0,.95)
+    const cy=r.carry;if(cy==='tray')arm('Right',at(g2,.21,.86,.05),1,-.2,.1,1);else if(cy==='load'){for(const[s,q,sg]of[['Left',g1,-1],['Right',g2,1]]){wp(b[s+'Arm'],q).addScaledVector(R,sg*.035).addScaledVector(fh,.15).addScaledVector(UP,-.06);arm(s,q,sg*.45,-1,-.1,.95)}}else if(cy==='basket')arm('Left',at(g1,-.15,.13,.24),-1,-.5,-.3,.95);else if(cy==='pole')arm('Right',at(g2,.19,.36,.17),1,-.8,0,.95)
     if(r.cw>.01){arm('Left',wp(b.Head,g1).addScaledVector(R,-.10).addScaledVector(UP,.07).addScaledVector(fh,-.03),-1,-.5,.7,r.cw);arm('Right',wp(b.Head,g2).addScaledVector(R,.10).addScaledVector(UP,.07).addScaledVector(fh,-.03),1,-.5,.7,r.cw*gunR)}}
   if(near&&r.vault&&r.vault.h){const p=r.vault.p,w=ss(.02,.18,p)*(1-ss(.58,.75,p));g1.copy(r.vault.h).addScaledVector(R,-.18);reach(b.LeftArm,b.LeftForeArm,b.LeftHand,g1,pol.set(0,.2,0).addScaledVector(R,-1),w)}
   if(near&&r.take>.01){arm('Left',g1.copy(r.takeAt).addScaledVector(R,-.18),-1,-.3,-.2,r.take);if(!r.gun)arm('Right',g2.copy(r.takeAt).addScaledVector(R,.18),1,-.3,-.2,r.take)}
   if(near&&r.knock>.01){const t=Math.max(0,Math.sin(r.cl*19)*Math.sin(r.cl*4.4));g1.copy(root.position).addScaledVector(UP,1.42*k).addScaledVector(R,-.13).addScaledVector(fh,.46+t*.075);reach(b.LeftArm,b.LeftForeArm,b.LeftHand,g1,pol.set(0,-1,0).addScaledVector(R,-.8),r.knock)}
+  if(near&&!r.busy&&a<.9)for(let i=0;i<2;i++){if(i&&r.gun)break;const s=SIDES[i],sg=i?1:-1,k3=(1-a)*(1-(r.cw||0))*(1-(r.knock||0));wp(b[s+'ForeArm'],A);wp(b[s+'Hand'],B);C.copy(B).sub(A).normalize();turn(b[s+'ForeArm'],C,sg*(r.palm??-.6)*k3);turn(b[s+'Hand'],C,sg*(r.palm??-.6)*k3)}   // palms turn towards the thigh
   const S=r.weapon==='rifle',kk=r.kk||0;let rw=0,hand=null;
   if(r.rl!=null&&r.rl<1&&r.weapon!=='sabre'){rw=ss(0,.1,r.rl)*(1-ss(.9,1,r.rl))}r.rw=rw;
   if((a>.02||rw>.01)&&r.weapon!=='sabre'&&near){const sh=wp(b.RightArm,g2),w=Math.max(a,rw);

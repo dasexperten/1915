@@ -20,4 +20,12 @@ export default{
  cops:{init:"r=>{r.P.set(1,0,-8);r.view(0,0);for(const[k,z,x]of[['polis',-15,-1.5],['jandarma',-16,.6],['komiser',-15.4,2.6]])r.spawn(k,z,x);r.foes.forEach(f=>{f.see=1;f.cd=.7})}",each:"(r,i,j)=>{r.S.hp=100;if(i===7&&!j)r.kill()}",cam:"r=>[[.6,31.7,-10.2],[.6,30.9,-15.6],44]",n:16,k:12},
  chat:{init:"r=>{r.P.set(2,0,-3);r.view(0,0);window.L=['m_levantine','w_greek'].map((n,i)=>{const q=r.rig(n,null);r.dress(q);q.root.position.set(1+i*1.1,30,-9);q.root.rotation.y=i?-1.57:1.57;q.chat=1;q.say=()=>Math.max(0,Math.sin(performance.now()*.013+i*2))*.8;return q})}",each:"r=>{for(const q of L)r.pose(q,1/60,0,0)}",cam:"r=>[[1.55,31.5,-6],[1.55,31.1,-9],36]",n:8,k:14},
  cower:{init:"r=>{r.P.set(2,0,-3);r.view(0,0);window.L=['m_clerk','w_student'].map((n,i)=>{const q=r.rig(n,null);q.root.position.set(1+i*1.2,30,-9);q.fear=1;return q})}",each:"r=>{for(const q of L){q.cw=Math.min(1,(q.cw||0)+.03);r.pose(q,1/60,0,0,0,1)}}",cam:"r=>[[1.55,31.3,-5.6],[1.55,30.7,-9],36]",n:4,k:16},
+ tram:{init:"r=>{r.P.set(4.6,0,-52);r.view(.4,0);r.life().tram.wait=.1}",cam:"r=>{const t=r.W.tram.position;return[[t.x+5.2,t.y+2.3,t.z-7.6],[t.x,t.y+1.6,t.z-1.2],46]}",n:8,k:16},
+ birds:{init:at(3,-10),each:"r=>{r.keys().KeyW=1}",cam:"r=>[[6.2,31.4,-13.6],[2.6,30.9,-20.5],44]",n:12,k:9},
+ cat:{init:at(-3,-24,0,0,'const c=r.life().cats;c.forEach((k,i)=>{k.s=i?i+4:0;k.x=i?500:-1.5;k.z=-27;k.sit=0;k.y=null;k.t=2})'),cam:"r=>{const c=r.life().cats.slice().sort((a,b)=>Math.hypot(a.x-r.P.x,a.z-r.P.z)-Math.hypot(b.x-r.P.x,b.z-r.P.z))[0];return[[c.x+Math.sin(c.a+.6)*1.3,c.y+.42,c.z+Math.cos(c.a+.6)*1.3],[c.x,c.y+.17,c.z],30]}",n:12,k:14},
+ marks:{init:at(2.5,-10,-1.57,.03),each:"(r,i,j)=>{r.keys().ads=1;if(j===5&&i<6){r.view(-1.57+(i-3)*.06,.02+i%2*.03);r.dry=0;r.step(1/60);r.shoot();r.dry=1}}",cam:"r=>[[r.P.x+1.4,r.P.y+1.65,r.P.z+.5],[r.P.x+4.5,r.P.y+1.55,r.P.z-.2],62]",n:8,k:26},
+ tree:{init:at(-9,-184),cam:"r=>[[-8,30.2,-184],[-14.5,31.4,-190.5],44]",n:4,k:30},
+ boats:{init:at(0,-380),cam:"r=>[[2,4.2,-393],[-2,1,-440],40]",n:6,k:40},
+ sail:{init:"r=>{r.P.set(-6,0,-392);r.view(0,0);r.yusuf.root.parent.position.set(-6,0,-401.5)}",cam:"r=>{const b=r.yusuf.root.parent.position;return[[b.x+5,2.9,b.z+5.4],[b.x,1.1,b.z],40]}",n:4,k:20},
+ riders:{init:"r=>{r.P.set(4.6,0,-52);r.view(.4,0)}",cam:"r=>{const t=r.W.tram.position;return[[t.x+4.2,t.y+2.9,t.z-1.5],[t.x,t.y+1.9,t.z],50]}",n:2,k:16},
 };
