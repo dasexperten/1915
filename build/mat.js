@@ -35,7 +35,9 @@ export function ashlar(m,H=.46,L=.92){const o=m.onBeforeCompile;m.onBeforeCompil
     float e=min(min(f.x,1.-f.x)*${L},min(f.y,1.-f.y)*${H});aJ=(1.-smoothstep(.006,.016+px,e))*(1.-smoothstep(.02,.09,px));diffuseColor.rgb*=(.84+.3*h2(b))*mix(vec3(1.),vec3(1.04,1.,.93),h2(b+7.))*(1.-.6*aJ);}`)
    .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nnormal=normalize(normal+vec3(0.,.35,0.)*aJ);')};m.customProgramCacheKey=()=>'ash'+H;return m}
 // rain water left between the stones, mirroring the sky
-export function wet(m){const o=m.onBeforeCompile;m.onBeforeCompile=s=>{o(s);s.fragmentShader=s.fragmentShader.replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+export function wet(m){const o=m.onBeforeCompile;m.onBeforeCompile=s=>{o(s);s.fragmentShader=s.fragmentShader.replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+   {vec3 q=reflectedLight.directSpecular;reflectedLight.directSpecular=q/(1.+1.1*max(0.,dot(q,vec3(.33))));}`);   /* the glitter of low sun and moon keeps the stones readable */
+  s.fragmentShader=s.fragmentShader.replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
    float pud=smoothstep(.60,.74,n2(vWP.xz*.27+3.)*.72+n2(vWP.xz*1.1)*.28);float damp=smoothstep(.38,.7,n2(vWP.xz*.27+3.)*.72+n2(vWP.xz*1.1)*.28);
    diffuseColor.rgb*=1.-.38*damp;roughnessFactor=mix(mix(roughnessFactor,.5,damp*.7),mix(.17,.46,uK),pud);`).replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
    normal=normalize(mix(normal,normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz),pud*.93));`)};m.customProgramCacheKey=()=>'wet';return m}
