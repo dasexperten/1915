@@ -107,6 +107,7 @@ export function pose(r,dt,sp,aim,pitch=0,crouch=0,rel=1){
   const a=r.a,k=r.hk,hip=wp(H,hw),say=r.say?r.say():0;r.gs=lerp(r.gs||0,r.say||r.chat?1:0,Math.min(1,dt*4));
   const at=(o,x,y,z)=>o.copy(hip).addScaledVector(R,x*k).addScaledVector(UP,y*k).addScaledVector(fh,z*k); // body space: right, up, forward, from the pelvis
   const arm=(s,p,px2,py2,pz2,w)=>{pol.set(0,py2,0).addScaledVector(R,px2).addScaledVector(fh,pz2);reach(b[s+'Arm'],b[s+'ForeArm'],b[s+'Hand'],p,pol,w)};
+  if(r.hold&&near){const L=r.lean||0;turn(b.Spine02,R,-L*.55);turn(b.Spine01,R,-L*.45);turn(b.neck,R,L*.7);const w=r.hw??1;if(w>.01){arm('Left',g1.copy(r.hold[0]),-.7,-1,-.2,w);arm('Right',g2.copy(r.hold[1]),.7,-1,-.2,w)}}
   if(sit&&r.deck&&near){wp(H,A);wp(b.neck,B);const ln=Math.atan2((B.x-A.x)*fh.x+(B.z-A.z)*fh.z,B.y-A.y)-.06;turn(b.Spine02,R,ln*.6);turn(b.Spine01,R,ln*.4);turn(b.neck,R,-ln*.45);arm('Left',wp(b.LeftLeg,g1).addScaledVector(fh,-.1).addScaledVector(UP,.1).addScaledVector(R,.03),-.6,-.3,-.7,1);arm('Right',wp(b.RightLeg,g2).addScaledVector(fh,-.12).addScaledVector(UP,.1).addScaledVector(R,-.03),.6,-.3,-.7,1)}   // riding: upright, hands on the knees
   if(near&&!r.busy&&a<.5){const free=(idle+(crouch>.5?.0:0))*(1-a*2)*(1-(r.cw||0))*(1-(r.rw||0)),st=r.carry==='basket'&&r.st===4?0:r.st||0,gunR=r.gun?0:1,b1=Math.sin(r.cl*1.7)*.004,g=r.gs*free;
     if(free>.02){const w=free*(1-g*.85),L=(x,y,z,px3,py3,pz3,w2=w)=>arm('Left',at(g1,-x,y+b1,z),-px3,py3,pz3,w2),R2=(x,y,z,px3,py3,pz3,w2=w*gunR)=>arm('Right',at(g2,x,y+b1,z),px3,py3,pz3,w2);

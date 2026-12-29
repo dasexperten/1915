@@ -357,7 +357,7 @@ export function buildCity(scene,kit,props){
   const SKY=HAZE+SKYGL+`float hh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hh(i),hh(i+vec2(1,0)),f.x),mix(hh(i+vec2(0,1)),hh(i+vec2(1,1)),f.x),f.y);}`;
   const U={t:{value:0},k:HU.uK,...HU,s0:{value:ptex('tex/sky0.jpg',1)},s1:{value:ptex('tex/sky1.jpg',1)},moon:{value:new THREE.Vector3(-.22,.4,-.89).normalize()},sun:{value:new THREE.Vector3(.56,.46,-.80).normalize()}};for(const q of[U.s0,U.s1]){q.value.generateMipmaps=false;q.value.minFilter=THREE.LinearFilter}
   const sky=new THREE.Mesh(new THREE.SphereGeometry(2300,40,24),new THREE.ShaderMaterial({side:1,depthWrite:false,fog:false,uniforms:U,vertexShader:'varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-   fragmentShader:SKY+`varying vec3 v;void main(){vec3 d=normalize(v);vec3 c=sky(d);vec2 g=d.xz/(d.y+.55)*230.;vec2 i=floor(g);float m0=hh(i+7.);float s=step(.984,hh(i))*smoothstep(.12+.3*m0*m0,.0,length(fract(g)-.5))*(.25+1.5*m0*m0*m0);c+=s*smoothstep(.12,.5,d.y)*.8*k*k*(.6+.4*sin(t*2.+hh(i)*90.));gl_FragColor=vec4(c,1.);
+   fragmentShader:SKY+`varying vec3 v;void main(){vec3 d=normalize(v);vec3 c=sky(d);vec2 g=d.xz/(d.y+.55)*230.;vec2 i=floor(g);float m0=hh(i+7.);float s=step(.984,hh(i))*(1.-smoothstep(.0,.14+.3*m0*m0,length(fract(g)-.5)))*(.25+1.5*m0*m0*m0);c+=s*smoothstep(.12,.5,d.y)*.8*k*k*(.6+.4*sin(t*2.+hh(i)*90.));gl_FragColor=vec4(c,1.);
    #include <tonemapping_fragment>
    #include <colorspace_fragment>
    }`}));sky.frustumCulled=false;scene.add(sky);
@@ -365,9 +365,14 @@ export function buildCity(scene,kit,props){
    g.globalCompositeOperation='destination-out';for(let y=26;y<230;y++){const h=Math.sqrt(Math.max(0,1-((y-128)/98)**2));g.fillRect(0,y,128-h*52,1)} // waxing gibbous, about ten days old
    const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex(c,1,0),fog:false,color:0xffffff}));s.material.color.multiplyScalar(1.7);s.scale.setScalar(105);s.position.copy(U.moon.value).multiplyScalar(2000);sky.add(s);sky.moon=s}
   const water=new THREE.Mesh(new THREE.PlaneGeometry(2600,410),new THREE.ShaderMaterial({uniforms:U,vertexShader:'varying vec3 w;void main(){vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}',
-   fragmentShader:SKY+`varying vec3 w;void main(){vec3 e=w-cameraPosition;float L=length(e);vec3 d=e/L;vec2 p=w.xz;float a=1./(1.+L*.004);
-   vec2 n=vec2(ns(p*.5+t*.7)+ns(p*1.7-t*1.1)*.5-.75,ns(p*.5+9.-t*.6)+ns(p*1.6+4.+t)*.5-.75)*.34*a;
-   vec3 r=reflect(d,normalize(vec3(n.x,1.,n.y)));r.y=abs(r.y);vec3 c=sky(r)*mix(.55,.72,k)+vec3(.004,.012,.022);
+   fragmentShader:SKY+`varying vec3 w;
+   vec2 nd(vec2 p){vec2 i=floor(p),f=fract(p),u=f*f*f*(f*(f*6.-15.)+10.),du=30.*f*f*(f*(f-2.)+1.);float a=hh(i),b=hh(i+vec2(1,0)),c=hh(i+vec2(0,1)),d=hh(i+vec2(1,1));return du*(vec2(b-a,c-a)+(a-b-c+d)*u.yx);}   // slope of the noise
+   void main(){vec3 e=w-cameraPosition;float L=length(e);vec3 d=e/L;vec2 p=w.xz;float a=1./(1.+L*.004);
+   // five sizes of wave, each drifting its own way; the small ones melt away with distance
+   mat2 M2=mat2(.8,.6,-.6,.8);vec2 q=p*.2,n=nd(q+vec2(t*.10,t*.16))*.055;q=M2*p*.52;n+=nd(q+vec2(-t*.28,t*.2))*M2*.062;q=M2*M2*p*1.3;n+=nd(q+vec2(t*.5,t*.36))*M2*M2*.058/(1.+L*.012);q=M2*p*3.1+4.;n+=nd(q-vec2(t*.9,t*.5))*M2*.085/(1.+L*.05);q=p*7.3;n+=nd(q+vec2(t*1.1,-t*1.5))*.075/(1.+L*.12);n*=1.25*a;float fr=.04+.96*pow(1.-clamp(-d.y+dot(n,d.xz)*.7,0.,1.),4.);
+   vec3 r=reflect(d,normalize(vec3(n.x,1.,n.y)));r.y=abs(r.y);vec3 c=mix(mix(vec3(.10,.12,.13),vec3(.010,.022,.045),k),sky(r),mix(.22,.86,fr))*mix(.72,.86,k)+vec3(.003,.008,.014);
+   {float sh0=ns(p*vec2(1.4,2.4)+vec2(t*.25,-t*.5)),e0=smoothstep(-399.4+sh0*1.6,-396.1,w.z);c+=vec3(.16,.18,.22)*e0*smoothstep(.35,.75,sh0+ns(p*5.+t)*.3);}   // lapping along the quay wall
+
    c+=vec3(1.,.95,.8)*pow(max(dot(r,moon),0.),420.)*mix(.5,1.1,smoothstep(12.,80.,L));
    float sh=smoothstep(560.,785.,-w.z);float st=step(.62,hh(vec2(floor(w.x/9.),3.)));c+=vec3(1.,.55,.2)*sh*st*.32*ns(vec2(w.x*.2,w.z*.35+t));
    c+=vec3(1.,.6,.28)*pow(max(dot(r,uSun),0.),70.)*1.6*(1.-k);c=haze(c,w,cameraPosition);gl_FragColor=vec4(c,1.);
