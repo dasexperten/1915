@@ -61,7 +61,7 @@ export function buildCity(scene,kit,props){
   for(const k of['stone','wood','brick'])patch(M[k],.6);
   const leafM=new THREE.MeshStandardMaterial({map:ptex('tex/leaf.png',1,0),alphaTest:.35,side:2,vertexColors:true,roughness:.8});leafM.color.setRGB(2.1,2.15,1.35);M.leafc=wind(patch(leafM),'leaf');
   {const[c,g]=cv(256);g.strokeStyle='#cfc3a0';g.lineWidth=3;for(let i=-256;i<512;i+=16){g.beginPath();g.moveTo(i,0);g.lineTo(i+256,256);g.moveTo(i+256,0);g.lineTo(i,256);g.stroke()}M.net=patch(new THREE.MeshStandardMaterial({map:tex(c),alphaTest:.4,side:2,vertexColors:true,roughness:1}))}
-  const bat={},chim=[],bloom=[],fires=[],spouts=[],flames=[],crane=[],side0=pbr('stone',{s:.8,c:0x9c8876,b:1.1,grime:.6});let hullG;let into='';
+  const bat={},chim=[],bloom=[],fires=[],spouts=[],flames=[],crane=[],hang=[],side0=pbr('stone',{s:.8,c:0x9c8876,b:1.1,grime:.6});let hullG;let into='';
   const col=new THREE.Color();
   let XF=null; // when set, everything added is carried along by this transform
   function add(m,geo,mat,color=0xffffff,mul=1){if(XF)mat=mat?XF.clone().multiply(mat):XF;
@@ -106,7 +106,7 @@ export function buildCity(scene,kit,props){
   const SIGN=[['IMPRIMERIE','ՏՊԱՐԱՆ','مطبعه'],['LIBRAIRIE','ԳՐԱՏՈՒՆ','ΒΙΒΛΙΟΠΩΛΕΙΟΝ'],['PHARMACIE','ԴԵՂԱՐԱՆ','ΦΑΡΜΑΚΕΙΟΝ'],['CAFÉ DE PÉRA','ΚΑΦΕΝΕΙΟΝ','قهوه'],['TAILLEUR','ԴԵՐՁԱԿ',''],['PÂTISSERIE','ΖΑΧΑΡΟΠΛΑΣΤΕΙΟΝ',''],['PHOTOGRAPHIE','ԼՈՒՍԱՆԿԱՐԻՉ',''],['HÔTEL','اوتل','ΞΕΝΟΔΟΧΕΙΟΝ']];
   const signTex=SIGN.map((s,i)=>{const[c,g]=cv(768,128);g.fillStyle=['#5c1c18','#17382f','#1b2c50','#3a2414'][i%4];g.fillRect(0,0,768,128);g.strokeStyle='#d9b464';g.lineWidth=5;g.strokeRect(9,9,750,110);g.fillStyle='#f0d79a';g.textAlign='center';g.textBaseline='middle';
     g.font="54px Federo,serif";g.fillText(s[0],384,46,700);g.font="600 31px 'Noto Serif Armenian',Amiri,Sylfaen,serif";g.fillText(s.slice(1).filter(Boolean).join('     '),384,95,700);return tex(c,1,0)});
-  let sn=0;
+  let sn=0;const hangs=[];
   const pastel=[0xf2dfbd,0xe9c9a4,0xd9b8a8,0xc9cfc6,0xe6d6c6,0xf0e3cf,0xbfc4cf],timber=[0xd9ae7c,0xb98a66,0xe6cda0,0xa9b3a0,0xc98468,0xa8988a,0xeedcbc];
   // Buildings come from quarter.glb, modelled in Blender. One instance per lot, stretched slightly to fit.
   const KW={stone1:9,stone2:10.5,stone3:9,stone4:11,wood1:7,wood2:7.5,wood3:7,wood4:8.4,church:1,tower:1,fountain:1},put={};
@@ -118,7 +118,7 @@ export function buildCity(scene,kit,props){
     const sg=kind!=='wood'&&o.sign!==0&&rnd()<.75;
     place(n,P,w,pick(kind==='wood'?timber:kind==='brick'?[0xc98a70,0xb8786a]:pastel),sg?SHOPS[sn%8]:5);
     {const pier={stone1:1.5,stone2:0,stone3:1.5,stone4:1.83}[n];if(pier!==undefined)for(const q of pier?[-1,1]:[0])if((hv*3+q+1)%4)posters.push([P.clone().multiply(T(q*pier*w/KW[n],1.85,.035)),(hv+q+6)%6])}
-    if(sg){const m=new THREE.Mesh(new THREE.PlaneGeometry(Math.min(w-2,4.6),.62),patch(new THREE.MeshStandardMaterial({map:signTex[sn%8],roughness:.6}),.5));sn++;m.applyMatrix4(P.clone().multiply(T(0,3.74,.16)));signs.push(m)}
+    if(sg){const m=new THREE.Mesh(new THREE.PlaneGeometry(Math.min(w-2,4.6),.62),patch(new THREE.MeshStandardMaterial({map:signTex[sn%8],roughness:.6}),.5));sn++;m.applyMatrix4(P.clone().multiply(T(0,3.74,.16)));signs.push(m);hangs.push([P.clone(),w,(sn-1)%8])}
   }
   const front=(z,s)=>{const k=(cx(z+.5)-cx(z-.5));return T(cx(z)+s*wid(z,s),gh(z),z,Math.atan2(-s,s*k))};
   const DOOR={'-30-1':1,'-721':1,'-146-1':1,'-2681':1,'-306-1':1};
@@ -130,6 +130,11 @@ export function buildCity(scene,kit,props){
     const low=z<-228,w=low?R(6,8.4):R(8,11.5);let end=z-w;for(const q of[-90,-178,-328])if(z>q&&end<q)end=q;if(s>0&&z>-90&&end<-90)end=-90;
     const W=z-end,zc=(z+end)/2;if(z===-247)corner[s]=[zc,W/2+.125];if(W>3.4)house(front(zc,s),W+.25,low?(z>-275?1:2):pick(z>-122?[3,4,4]:[2,3,3]),low?'wood':z>-122?'stone':pick(['stone','brick','wood']),{bay:W-1.6});
     z=end}}
+  // hanging trade signs: a scrolled iron bracket out over the pavement; the board itself swings (life.js)
+  hangs.forEach(([P,w,k])=>{const X=-(w/2-.42),Y=4.72,I=0x1d1f24;box('iron',.09,.62,.03,X,Y-.44,.12,I,P);box('iron',.035,.035,1.12,X,Y,.66,I,P);ball('iron',.035,...new THREE.Vector3(X,Y+.018,1.23).applyMatrix4(P).toArray(),0xb8924a);
+    const curve=(pts,r)=>add('iron',new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(q=>new THREE.Vector3(X,Y+q[0],q[1]))),18,r,5),P,I);
+    curve([[-.38,.12],[-.34,.4],[-.18,.66],[-.02,.82]],.013);curve([[-.17,.2],[-.1,.27],[-.13,.36],[-.21,.36],[-.24,.28],[-.2,.24]],.009);
+    const v=new THREE.Vector3(X,Y,.80).applyMatrix4(P),d=new THREE.Vector3(0,0,1).transformDirection(P);hang.push([v.x,v.y,v.z,Math.atan2(d.x,d.z),k])});
   void DOOR;const doorSpots=[];
   for(const[z,s,name]of wants){const P=front(z,s);
     // dressed stone doorway: pilasters on bases, lintel with a keystone, cornice, two worn steps
@@ -461,5 +466,5 @@ export function buildCity(scene,kit,props){
     const lit=[KM.lit,KM.shop,M.far,M.stone,M.wood,M.brick],glow=M.glow;
   // chimneys that smoke: a few near the street, the ferry and two steamers
   const ch=chim.filter(p=>p.z>-420).filter((_,i)=>i%2===0).slice(0,34).map((p,i)=>[p.x,p.y,p.z,.8+(i*7%5)*.12,(i*3%4)/5]);chim.filter(p=>p.z<-780&&p.z>-880).filter((_,i)=>i%60===0).forEach(p=>ch.push([p.x,p.y,p.z,3.2,.5]));{const f=new THREE.Vector3(0,12.6,-1.6).applyMatrix4(T(-34,.1,-416,1.45));ch.push([f.x,f.y,f.z,2.6,1])}
-  return{U,sky,flags,lit,glow,KM,tram,tramWheels,chim:ch,bloom,seats,fires,spouts,flames,crane,moor:Object.values(moor),hullG,hullM:M.hull};
+  return{U,sky,flags,lit,glow,KM,tram,tramWheels,chim:ch,bloom,seats,fires,spouts,flames,crane,hang,moor:Object.values(moor),hullG,hullM:M.hull};
 }
