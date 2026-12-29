@@ -63,18 +63,18 @@ export function pose(r,dt,sp,aim,pitch=0,crouch=0,rel=1){
   if(near&&!sit&&b.LeftFoot){
     SIDES.forEach((s,i)=>{wp(b[s+'Foot'],an[i]);wq(b[s+'Foot'],aq[i])});
     const spd=Math.hypot(r.vx||0,r.vz||0);let ph=spd>.35?wrap(Math.atan2(r.vx,r.vz)-ry-(rel<0?Math.PI:0)):0;ph=cl(ph,-1.35,1.35)*ss(.35,.9,spd);r.fa=lerp(r.fa||0,ph,Math.min(1,dt*9));
-    const c0=Math.cos(ry),s0=Math.sin(ry),cf=Math.cos(ry+r.fa),sf=Math.sin(ry+r.fa),V0=r.vault;let drop=0;
+    const c0=Math.cos(ry),s0=Math.sin(ry),cf=Math.cos(ry+r.fa),sf=Math.sin(ry+r.fa),V0=r.vault;let d0=1;wp(H,hw);const mf=idle*(((an[0].x+an[1].x)/2-hw.x)*s0+((an[0].z+an[1].z)/2-hw.z)*c0);   /* standing: the feet belong under the hips */
     const am=Math.hypot(r.ax||0,r.az||0),lean=Math.min(.16,am*.011);
     const swayT=r.cl*.42+r.bl0,sw=idle*(Math.tanh(Math.sin(swayT)*2.4)*.042+Math.sin(r.cl*1.1)*.003);           // weight goes from one leg to the other
-    for(let i=0;i<2;i++){const p=an[i],dx=p.x-px,dz=p.z-pz,fw=dx*s0+dz*c0,sd=dx*c0-dz*s0,up0=idle*(r.gun&&!r.calm?.45:.8),w=lerp(fw*warp*(r.gait?.step||1),(i?-1:1)*(r.gun&&!r.calm?.07:.035)+.01,up0),sd2=lerp(sd+(i?-1:1)*(r.gait?.wide||0)*(1-(r.fear?1:0)),(i?-1:1)*.115*r.hk,up0);p.x=px+sf*w+c0*sd2;p.z=pz+cf*w-s0*sd2;p.lk=0;
+    for(let i=0;i<2;i++){const p=an[i],dx=p.x-px,dz=p.z-pz,fw=dx*s0+dz*c0,sd=dx*c0-dz*s0,up0=idle*(r.gun&&!r.calm?.45:.8),w=lerp(fw*warp*(r.gait?.step||1)-mf,(i?-1:1)*(r.gun&&!r.calm?.07:.035)+.01,up0),sd2=lerp(sd+(i?-1:1)*(r.gait?.wide||0)*(1-(r.fear?1:0)),(i?-1:1)*.115*r.hk,up0);p.x=px+sf*w+c0*sd2;p.z=pz+cf*w-s0*sd2;p.lk=0;
       {const K=r.lk||=[{s:0},{s:0}],q=K[i],lw=V0||r.deck?0:ss(.6,.96,idle);let h=0;       // standing: each foot stays where it was put, and steps over only when the body has turned far enough
        if(lw<.02)q.on=q.s=0;else{const ex=Math.hypot(p.x-(q.x??p.x),p.z-(q.z??p.z));if(!q.on||ex>.7){q.on=1;q.s=0;q.x=p.x;q.z=p.z;q.y=ry}
         const dy=wrap(ry-q.y);if(q.s>0){q.s=Math.min(1,q.s+dt/.25);const e=q.s*q.s*(3-2*q.s);q.x=lerp(q.x0,p.x,e);q.z=lerp(q.z0,p.z,e);q.y=q.y0+wrap(ry-q.y0)*e;h=Math.sin(Math.PI*q.s)*.075;if(q.s>=1){q.s=0;r.onStep?.(i,p,0)}}
         else if(!(K[1-i].s>0)&&(ex>.13||Math.abs(dy)>.42)){q.s=.001;q.x0=q.x;q.z0=q.z;q.y0=q.y}
         p.x=lerp(p.x,q.x,lw);p.z=lerp(p.z,q.z,lw);p.y+=h*lw;p.lk=wrap(q.y-ry)*lw}}
-      const lift=p.y-py,gy=V0||r.deck?0:ground.floor(p.x,p.z)-py;p.off=gy;p.lift=lift;drop=Math.min(drop,gy);
+      const lift=p.y-py,gy=V0||r.deck?0:ground.floor(p.x,p.z)-py;p.off=gy;p.lift=lift;d0=Math.min(d0,gy);
       const dn=lift<.165*r.hk;if(dn&&!p['d'+0]&&r['up'+i]&&spd>.5)r.onStep?.(i,p,spd);r['up'+i]=!dn&&lift>.18*r.hk||(!dn&&r['up'+i])}
-    r.pd=lerp(r.pd||0,drop,Math.min(1,dt*14));
+    const drop=Math.min(0,d0)+idle*Math.max(0,Math.min(d0,.2));r.pd=lerp(r.pd||0,drop,Math.min(1,dt*14));
     H.getWorldPosition(hw);const cr=(r.cw||0);hw.y+=r.pd+idle*(1-cr)*(r.gun&&!r.calm?.02:.045)-idle*.014*Math.abs(Math.sin(swayT))-cr*.34;hw.x+=c0*sw;hw.z-=s0*sw;
     if(V0){const k=Math.sin(Math.PI*V0.p);hw.y+=k*.06}
     H.parent.worldToLocal(hw);H.position.copy(hw);H.updateMatrixWorld(true);
