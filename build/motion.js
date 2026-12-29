@@ -164,5 +164,5 @@ export function pose(r,dt,sp,aim,pitch=0,crouch=0,rel=1){
     else{E.copy(hdr).addScaledVector(UP,-.25).normalize();d.copy(E).lerp(f,a).normalize();if(rw){E.copy(fh).multiplyScalar(.55).addScaledVector(UP,.6).addScaledVector(R,-.35).normalize();d.lerp(E,rw)}d.addScaledVector(UP,kk*.55).normalize();roll=-rw*.7}
     g.position.copy(grip);basis(g,d,roll);g.visible=root.visible;(r.muzzle||=new V).copy(grip).addScaledVector(d,S?.82:.2).addScaledVector(UP,.05)}
   if(r.prop){const o=r.prop,c=r.carry;if(c==='rod'){wp(b.RightHand,A).lerp(wp(b.LeftHand,B),.35);o.position.set(A.x-px,A.y-py-.01,A.z-pz)}else if(c==='tray'){wp(b.Head,A);o.position.set(A.x-px,A.y-py+.27*k,A.z-pz)}else if(c==='basket'){wp(b.LeftForeArm,A).lerp(wp(b.LeftHand,B),.55);o.position.set(A.x-px,A.y-py-.05,A.z-pz)}else{wp(b.Spine,A).addScaledVector(fh,c==='load'?-.33:0);o.position.set(A.x-px,A.y-py+(c==='load'?.12:.2),A.z-pz)}
-    o.position.applyAxisAngle(UP,-ry);o.rotation.set(c==='load'?.5*(r.hunch||0):c==='rod'?Math.sin(r.cl*.8)*.012-(r.jig||0)*.12:0,r.tw||0,0)}
+    o.position.applyAxisAngle(UP,-ry);o.rotation.set(c==='load'?.5*(r.hunch||0):c==='rod'?Math.sin(r.cl*.8)*.012-(r.jig||0)*.12-(r.pull||0)*.26:0,r.tw||0,0)}
 }
