@@ -39,4 +39,5 @@ export default{
  rifle:{init:"r=>{r.P.set(1,0,-8);r.view(0,0);r.kill();r.spawn('jandarma',-24,.6);r.foes.forEach(f=>{f.see=1;f.cd=.9})}",each:"r=>{r.S.hp=100}",cam:"(r,i)=>{const p=r.foes[r.foes.length-1].r.root.position;return i%2?[[p.x+2.5,p.y+1.45,p.z+.9],[p.x,p.y+1.1,p.z+.2],44]:[[p.x-.9,p.y+1.5,p.z+2.6],[p.x,p.y+1.1,p.z],44]}",n:12,k:14},
  sabre:{init:"r=>{r.P.set(1,0,-8);r.view(0,0);r.spawn('sabre',-17,.6);r.foes.forEach(f=>{f.see=1})}",each:"r=>{r.S.hp=100}",cam:"r=>{const p=r.foes[r.foes.length-1].r.root.position;return[[p.x+3,p.y+1.3,p.z+1.2],[p.x,p.y+1,p.z],46]}",n:12,k:9},
  herorifle:{init:"r=>{r.P.set(1,0,-10);r.view(0,0);r.S.has=1;r.S.am.rifle=5;r.S.res.rifle=20;r.S.w='rifle';r.hero().setGun('rifle')}",each:"(r,i,j)=>{r.keys().ads=i<9?1:0;if(i===3&&!j)r.shoot()}",cam:"(r,i)=>{const p=r.P;return i%2?[[p.x+2.3,p.y+1.5-(p.y>25?0:0),p.z-.4],[p.x,p.y+1.15,p.z-.3],44]:[[p.x+.9,p.y+1.6,p.z-2.4],[p.x,p.y+1.15,p.z],44]}",n:12,k:10},
+ stall:{init:"r=>{r.P.set(7,0,-185);r.view(0,0)}",cam:"(r,i)=>{const y=r.base(10,-187);return i%2?[[8,y+1.7,-186.6],[10.2,y+1.3,-190],50]:[[12.6,y+1.6,-187],[10,y+1.5,-190],50]}",n:4,k:16},
 };
