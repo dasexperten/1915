@@ -25,6 +25,7 @@ Never raise a number that may be negative to a power in a surface formula: one b
 
 - Story and play: `story`, `doors`, `talk`, `bark`, `cards`, `combat`, `phone`, `camera`, `sound`, `bot` (plays the whole game by itself)
 - `./bots.sh 14` plays the whole game 14 times and counts deaths. Run it before and after any change to the enemies; one play proves nothing
+- `posts` fires a shot beside everybody who has a task or a seat: they must run, and be back after a restart. `taken` checks the arrest and "Try again". `doubles` checks that nobody stands in the city twice
 - `perf` times a frame in five places, `cost` shows what the time is spent on. Run them alone, with no other check
 - `node film.mjs <folder> <scene> ...` films a movement as a strip of pictures; the scenes are in `film-scenes.mjs`. `node shot2.mjs <folder> '[["name",x,z,yaw,pitch]]'` takes single views
 - `BUILD=<folder>` tests another copy of the game, `LIMIT=<seconds>` stops a check that hangs
