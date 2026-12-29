@@ -28,4 +28,8 @@ export default{
  boats:{init:at(0,-380),cam:"r=>[[2,4.2,-393],[-2,1,-440],40]",n:6,k:40},
  sail:{init:"r=>{r.P.set(-6,0,-392);r.view(0,0);r.yusuf.root.parent.position.set(-6,0,-401.5)}",cam:"r=>{const b=r.yusuf.root.parent.position;return[[b.x+5,2.9,b.z+5.4],[b.x,1.1,b.z],40]}",n:4,k:20},
  riders:{init:"r=>{r.P.set(4.6,0,-52);r.view(.4,0)}",cam:"r=>{const t=r.W.tram.position;return[[t.x+4.2,t.y+2.9,t.z-1.5],[t.x,t.y+1.9,t.z],50]}",n:2,k:16},
+ turn:{init:at(2,-10),each:"(r,i,j)=>{r.keys().ads=1;const t=(i*7+j)/84;r.view(-t*3.2,0)}",cam:"r=>{const P=r.P;return[[P.x+.6,P.y+1.2,P.z+3.6],[P.x,P.y+.8,P.z],36]}",n:12,k:7},
+ cafe:{init:at(-15.6,-196),cam:"r=>[[-15.4,28.4,-191.4],[-18.8,27.4,-196],46]",n:2,k:40},
+ bench:{init:at(2,-22),cam:"r=>[[3.2,31.4,-18.2],[6,30.9,-20],46]",n:2,k:40},
+ hall:{init:"r=>{r.P.set(-5.2,0,-28.6);r.view(1.4,0)}",each:"(r,i)=>{r.S.warned=[];r.keys().KeyE=i<1?1:0}",cam:"r=>[[-3.2,31.5,-30],[-6.4,31.2,-30],50]",n:4,k:110},
 };

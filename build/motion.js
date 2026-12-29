@@ -66,7 +66,12 @@ export function pose(r,dt,sp,aim,pitch=0,crouch=0,rel=1){
     const c0=Math.cos(ry),s0=Math.sin(ry),cf=Math.cos(ry+r.fa),sf=Math.sin(ry+r.fa),V0=r.vault;let drop=0;
     const am=Math.hypot(r.ax||0,r.az||0),lean=Math.min(.16,am*.011);
     const swayT=r.cl*.42+r.bl0,sw=idle*(Math.tanh(Math.sin(swayT)*2.4)*.042+Math.sin(r.cl*1.1)*.003);           // weight goes from one leg to the other
-    for(let i=0;i<2;i++){const p=an[i],dx=p.x-px,dz=p.z-pz,fw=dx*s0+dz*c0,sd=dx*c0-dz*s0,up0=idle*(r.gun&&!r.calm?.45:.8),w=lerp(fw*warp,(i?-1:1)*(r.gun&&!r.calm?.07:.035)+.01,up0),sd2=lerp(sd,(i?-1:1)*.115*r.hk,up0);p.x=px+sf*w+c0*sd2;p.z=pz+cf*w-s0*sd2;
+    for(let i=0;i<2;i++){const p=an[i],dx=p.x-px,dz=p.z-pz,fw=dx*s0+dz*c0,sd=dx*c0-dz*s0,up0=idle*(r.gun&&!r.calm?.45:.8),w=lerp(fw*warp,(i?-1:1)*(r.gun&&!r.calm?.07:.035)+.01,up0),sd2=lerp(sd,(i?-1:1)*.115*r.hk,up0);p.x=px+sf*w+c0*sd2;p.z=pz+cf*w-s0*sd2;p.lk=0;
+      {const K=r.lk||=[{s:0},{s:0}],q=K[i],lw=V0||r.deck?0:ss(.6,.96,idle);let h=0;       // standing: each foot stays where it was put, and steps over only when the body has turned far enough
+       if(lw<.02)q.on=q.s=0;else{const ex=Math.hypot(p.x-(q.x??p.x),p.z-(q.z??p.z));if(!q.on||ex>.7){q.on=1;q.s=0;q.x=p.x;q.z=p.z;q.y=ry}
+        const dy=wrap(ry-q.y);if(q.s>0){q.s=Math.min(1,q.s+dt/.25);const e=q.s*q.s*(3-2*q.s);q.x=lerp(q.x0,p.x,e);q.z=lerp(q.z0,p.z,e);q.y=q.y0+wrap(ry-q.y0)*e;h=Math.sin(Math.PI*q.s)*.075;if(q.s>=1){q.s=0;r.onStep?.(i,p,0)}}
+        else if(!(K[1-i].s>0)&&(ex>.13||Math.abs(dy)>.42)){q.s=.001;q.x0=q.x;q.z0=q.z;q.y0=q.y}
+        p.x=lerp(p.x,q.x,lw);p.z=lerp(p.z,q.z,lw);p.y+=h*lw;p.lk=wrap(q.y-ry)*lw}}
       const lift=p.y-py,gy=V0||r.deck?0:ground.floor(p.x,p.z)-py;p.off=gy;p.lift=lift;drop=Math.min(drop,gy);
       const dn=lift<.165*r.hk;if(dn&&!p['d'+0]&&r['up'+i]&&spd>.5)r.onStep?.(i,p,spd);r['up'+i]=!dn&&lift>.18*r.hk||(!dn&&r['up'+i])}
     r.pd=lerp(r.pd||0,drop,Math.min(1,dt*14));
@@ -81,7 +86,7 @@ export function pose(r,dt,sp,aim,pitch=0,crouch=0,rel=1){
       if(V0){const k=ss(.05,.3,V0.p)*(1-ss(.72,.98,V0.p));t2.set(s0*(.05+.3*(V0.p-.4)),0,c0*(.05+.3*(V0.p-.4)));t2.x+=c0*(.42+sg*.06);t2.z-=s0*(.42+sg*.06);wp(H,t3).add(t2);t3.y-=.31-.05*sg;p.lerp(t3,k)}
       reach(b[s+'UpLeg'],b[s+'Leg'],b[s+'Foot'],p,pol,1);
       // the sole follows the street
-      const fl=b[s+'Foot'],near0=1-ss(.17,.32,p.lift/r.hk),sl=ground.slope(p.x,p.z)*near0;q1.setFromAxisAngle(UP,r.fa*.55*(1-near0*.2));q4.copy(q1).multiply(aq[i]);if(Math.abs(sl)>.01){n0.set(0,1,-sl).normalize();q1.setFromUnitVectors(UP,n0);q4.premultiply(q1)}
+      const fl=b[s+'Foot'],near0=1-ss(.17,.32,p.lift/r.hk),sl=ground.slope(p.x,p.z)*near0;q1.setFromAxisAngle(UP,r.fa*.55*(1-near0*.2)+(p.lk||0));q4.copy(q1).multiply(aq[i]);if(Math.abs(sl)>.01){n0.set(0,1,-sl).normalize();q1.setFromUnitVectors(UP,n0);q4.premultiply(q1)}
       wq(fl.parent,q3).invert();fl.quaternion.copy(q3.multiply(q4));fl.updateMatrixWorld(true)}}
 
   // ---------- chest
