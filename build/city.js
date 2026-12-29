@@ -10,6 +10,11 @@ export const cx=curve([[-55,0],[-86,-7],[-126,-7],[-155,0],[-246,0],[-275,9],[-3
 export const gh=curve([[0,30],[-170,28],[-228,26],[-262,15],[-326,2.2],[-340,1.8]]);
 export const Z0=14,QUAY=-396;
 export const wid=(z,s)=>z>-90?7:z>-122?(s>0?20.4:7):z>-178?6:z>-228?22:z>-328?4.6:48;
+// where a sole really lands: the pavement is 14 cm up, the stepped street has raised treads
+const kerb=(x,z)=>{if(!(z<20&&z>-90||z<-122&&z>-178))return 0;const d=x-cx(z),e=Math.abs(d)-(wid(z,Math.sign(d)||1)-1.7);return e};
+export const floor=(x,z)=>{const y=gh(z);if(z<-229.7&&z>-325.8&&Math.abs(x-cx(z))<4.8){const c=Math.round(z);return Math.abs(z-c)<.21?Math.max(y,gh(c)+.08):y}return kerb(x,z)>0?y+.14:y};
+export const base=(x,z)=>{const e=kerb(x,z);return gh(z)+(e>-.3&&(z<20&&z>-90||z<-122&&z>-178)?.14*Math.min(1,(e+.3)/.45):0)};
+export const slope=(x,z)=>(gh(z+.35)-gh(z-.35))/.7;
 export const obst=[];           // {x,z,hx,hz,y0,y1} or {x,z,r,y0,y1}
 export const lamps=[],doors=[],flags=[];
 export const TOWER={x:-8,z:-202};
@@ -124,11 +129,11 @@ export function buildCity(scene,kit,props){
     const low=z<-228,w=low?R(6,8.4):R(8,11.5);let end=z-w;for(const q of[-90,-178,-328])if(z>q&&end<q)end=q;if(s>0&&z>-90&&end<-90)end=-90;
     const W=z-end,zc=(z+end)/2;if(W>3.4)house(front(zc,s),W+.25,low?(z>-275?1:2):pick(z>-122?[3,4,4]:[2,3,3]),low?'wood':z>-122?'stone':pick(['stone','brick','wood']),{bay:W-1.6});
     z=end}}
-  void DOOR;
+  void DOOR;const doorSpots=[];
   for(const[z,s,name]of wants){const P=front(z,s);
-    box('ash',2.3,3.1,.5,0,-.1,.1,0xf0e4d0,P);box('plank',1.5,2.5,.2,0,0,.32,0x3f82c9,P,1);box('ash',2.5,.3,.9,0,-.12,.5,0xf0e4d0,P);
+    box('ash',2.3,3.1,.5,0,-.1,.1,0xf0e4d0,P);doorSpots.push(P);box('ash',2.5,.3,.9,0,-.12,.5,0xf0e4d0,P);
     box('iron',.08,.5,.5,0,3.1,.5,0x222222,P);box('glow',.26,.36,.26,0,2.8,.72,0x7fb4ff,P);
-    const v=new THREE.Vector3(0,1.5,.9).applyMatrix4(P);doors.push({x:v.x,y:v.y,z:v.z,name,done:0})}
+    const v=new THREE.Vector3(0,1.5,.9).applyMatrix4(P);doors.push({x:v.x,y:v.y,z:v.z,name,done:0,nx:P.elements[8],nz:P.elements[10]})}
   house(T(0,gh(14),Z0+3,Math.PI),16,4,'stone',{sign:0});
   for(const s of[-1,1]){house(T(s*14.5,gh(-178),-178.42,Math.PI),15.6,4,'stone',{d:9});                 // north side of the tower square
     for(let i=0;i<4;i++)house(T(s*(10.2+i*11),1.9,-328.4,Math.PI),11,3,i%2?'brick':'stone',{d:9});   // Karaköy front
@@ -260,6 +265,12 @@ export function buildCity(scene,kit,props){
     L.forEach(([m,c],i)=>{im.setMatrixAt(i,m);mn==='shop'?col.setRGB(L[i][2]/10,0,0):col.set(mn==='wall'||mn==='boards'?c:mn==='shutter'?SHUT[(i*7+k.length)%6]:0xffffff);im.setColorAt(i,col)});im.castShadow=!/lit|shop|dark|iron/.test(mn);if(mn==='leaf')im.customDepthMaterial=leafD;im.receiveShadow=true;im.computeBoundingSphere();scene.add(im)})}
   for(const k in bat){const m=k.split('|')[0],me=new THREE.Mesh(mergeGeometries(bat[k]),M[m]);me.castShadow=m!=='glow'&&m!=='cob';if(m==='leafc')me.customDepthMaterial=leafD;me.receiveShadow=true;scene.add(me);bat[k]=0}
   signs.forEach(s=>scene.add(s));
+  // the five blue doors: panelled leaves on real hinges, a lit hallway behind
+  {const blue=pbr('plank',{b:1.25,grime:.5,c:0x3f82c9}),pale=pbr('plank',{b:1.15,grime:.5,c:0x5b97d4}),hall=(()=>{const[c,g]=cv(128,256),q=g.createRadialGradient(64,70,6,64,110,190);q.addColorStop(0,'#ffe2a0');q.addColorStop(.35,'#c9853c');q.addColorStop(1,'#2a160c');g.fillStyle=q;g.fillRect(0,0,128,256);g.fillStyle='rgba(30,14,8,.55)';g.fillRect(0,196,128,60);g.fillStyle='rgba(60,30,16,.6)';g.fillRect(12,86,26,112);g.fillStyle='#fff1c4';g.beginPath();g.arc(64,62,8,0,7);g.fill();return new THREE.MeshBasicMaterial({map:tex(c,1,0),color:0xffffff})})();
+   const mk=(m,w,h,d,x,y,z,o)=>{const g=new THREE.BoxGeometry(w,h,d),n=g.attributes.position.count;g.setAttribute('color',new THREE.BufferAttribute(new Float32Array(n*3).fill(1),3));const q=new THREE.Mesh(g,m);q.position.set(x,y,z);q.castShadow=q.receiveShadow=true;o.add(q);return q};
+   doorSpots.forEach((P,i)=>{const G=new THREE.Group();G.applyMatrix4(P);scene.add(G);const gl=new THREE.Mesh(new THREE.PlaneGeometry(1.44,2.44),patch(hall));gl.position.set(0,1.23,.365);gl.visible=false;G.add(gl);const L=new THREE.Group();L.position.set(-.73,0,.42);G.add(L);mk(blue,1.46,2.46,.06,.73,1.23,0,L);
+     for(const[x,y,w,h]of[[.4,.52,.5,.72],[1.06,.52,.5,.72],[.4,1.62,.5,1.2],[1.06,1.62,.5,1.2]]){mk(pale,w,h,.03,x,y,.035,L);mk(blue,w-.12,h-.12,.025,x,y,.052,L)}const br=M.iron.clone();patch(br);br.color.set(0xd9ae58);const kn=new THREE.Mesh(new THREE.SphereGeometry(.035,14,10),br);kn.geometry.setAttribute('color',new THREE.BufferAttribute(new Float32Array(kn.geometry.attributes.position.count*3).fill(1),3));kn.position.set(1.36,1.05,.07);L.add(kn);const rg=new THREE.Mesh(new THREE.TorusGeometry(.06,.011,8,20),br);rg.geometry.setAttribute('color',new THREE.BufferAttribute(new Float32Array(rg.geometry.attributes.position.count*3).fill(1),3));rg.position.set(.73,1.55,.075);L.add(rg);
+     Object.assign(doors[i],{leaf:L,glow:gl})})}
   {const by=[];posters.forEach(([m,i],q)=>{const g=new THREE.PlaneGeometry(.74,.74),u=g.attributes.uv;for(let j=0;j<4;j++)u.setXY(j,(i%3+.02+u.getX(j)*.96)/3,(1-Math.floor(i/3)+.02+u.getY(j)*.96)/2);g.applyMatrix4(m.clone().multiply(new THREE.Matrix4().makeRotationZ((q*37%9-4)*.008)));by.push(g)});
    const pm=new THREE.Mesh(mergeGeometries(by),patch(new THREE.MeshStandardMaterial({map:ptex('tex/posters.jpg',1,0),roughness:.95,polygonOffset:true,polygonOffsetFactor:-2}),.5));pm.receiveShadow=true;scene.add(pm)}
 
