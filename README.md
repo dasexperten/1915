@@ -6,7 +6,28 @@ Play: https://claude.ai/artifact/3yFsFxPLBxCnrvkDSSrRdQ (private link)
 - `build/` is exactly what is served
 - `blender/` buildings, download and packing scripts. Characters: `pack.py`, `pad.py`, `../test/squeeze.mjs`, `tojs.py`, in that order
 - `art/` drawings and prompts; `art/scenes/` story pictures, rooms, shop windows, posters
-- `test/` browser checks: `npm install`, then `node bot.mjs`, `doors.mjs`, `cards.mjs`, `phone.mjs`, `combat.mjs`, `shots.mjs`
+- `test/` browser checks: `npm install`, then for example `node story.mjs`. See below
+
+## Code in `build/`
+
+| File | What it holds |
+|---|---|
+| `game.js` | rules, story, player, enemies, townspeople and what each of them does, sound, final picture |
+| `motion.js` | all body movement on top of the recorded clips: feet on the ground, aiming, reloading, each person's own walk |
+| `city.js` | streets, houses, shops, churchyard, square, stairs, quay, water |
+| `life.js` | everything that moves by itself: tram, steamer, boats, birds, cats, smoke, washing, hanging signs, crane |
+| `mat.js` | surfaces: grime, wet stones, lit rooms and curtains with people behind them, wind |
+| `people.js` | faces that blink and speak |
+
+Never raise a number that may be negative to a power in a surface formula: one broken pixel spreads through the glow and turns the whole picture black.
+
+## Checks in `test/`
+
+- Story and play: `story`, `doors`, `talk`, `bark`, `cards`, `combat`, `phone`, `camera`, `sound`, `bot` (plays the whole game by itself)
+- `./bots.sh 14` plays the whole game 14 times and counts deaths. Run it before and after any change to the enemies; one play proves nothing
+- `perf` times a frame in five places, `cost` shows what the time is spent on. Run them alone, with no other check
+- `node film.mjs <folder> <scene> ...` films a movement as a strip of pictures; the scenes are in `film-scenes.mjs`. `node shot2.mjs <folder> '[["name",x,z,yaw,pitch]]'` takes single views
+- `BUILD=<folder>` tests another copy of the game, `LIMIT=<seconds>` stops a check that hangs
 
 Living faces: `art/draw_faces.py` draws the large portraits, `test/heads.mjs` finds the face on each 3D head (needs MediaPipe's `face_landmarker.task` in `test/`), `blender/facefit.py` fits one to the other. Fronts for the background houses: `test/facades.mjs`. Voices: ElevenLabs, in `art/voice/`.
 
