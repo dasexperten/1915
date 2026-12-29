@@ -329,6 +329,7 @@ export function buildCity(scene,kit,props){
   // the working quay: bollards, coiled rope, sacks, nets on poles and moored rowing boats
   for(let x=-44;x<=44;x+=8){if(Math.abs(x+6)<3)continue;cyl('iron',.17,.24,.62,x,1.75,QUAY+1.7,0x2c2e34,null,14);ball('iron',.24,x,2.42,QUAY+1.7,0x2c2e34,.5);for(let i=0;i<5;i++){const g=new THREE.TorusGeometry(.42-i*.035,.035,6,22);g.rotateX(Math.PI/2);add('cloth',g,T(x+1.1,1.86+i*.055,QUAY+2.3,rnd()*6),0xb59a6a)}}
   const sack=(x,y,z,a)=>{const g=new THREE.SphereGeometry(.42,26,16);g.rotateZ(Math.PI/2);const p=g.attributes.position,u=g.attributes.uv,sd=rnd()*9;for(let i=0;i<p.count;i++){let v=p.getX(i),h=p.getY(i),q=p.getZ(i);const sq=t=>Math.sign(t)*Math.pow(Math.abs(t)/.42,.62)*.42,e=Math.abs(v)/.42;v=sq(v)*1.3+(e>.93?Math.sign(v)*.07:0);h=sq(h)*.5;q=sq(q)*.8;const w=1+.05*Math.sin(v*17+q*11+sd)+.04*Math.sin(q*23-v*9)-(e>.75?.12:0);p.setXYZ(i,v,h*w-(1-e)*.02,q*w);u.setXY(i,u.getX(i)*3.2,u.getY(i)*2)}g.computeVertexNormals();add('sackc',g,T(x,y+.19,z,a),pick([0xa58a60,0x947a52,0xb39c74]))};
+  crate(-14,-391.6,1.2,1);crate(-12.7,-391.8,1.2,2);
   // the working quay: flagstone bands, a narrow cargo track with loaded wagons, goods under tarpaulins, nets of rope
   {const y=1.8,Z=-383.6,I=0x24262b,RU=0x4a3428,WD=0x7d5f42;
    box('pave',150,.05,2.4,0,y-.028,-390.2,0xc9c0b2,null,2);for(const x of[-52,-27,27,52])box('pave',1.5,.05,48,x,y-.03,-364.6,0xc2b8a9,null,2);box('pave',5.2,.05,54,-1.5,y-.032,-361.8,0xbfb6a8,null,2);
