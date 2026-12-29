@@ -61,7 +61,7 @@ export function buildCity(scene,kit,props){
   for(const k of['stone','wood','brick'])patch(M[k],.6);
   const leafM=new THREE.MeshStandardMaterial({map:ptex('tex/leaf.png',1,0),alphaTest:.35,side:2,vertexColors:true,roughness:.8});leafM.color.setRGB(2.1,2.15,1.35);M.leafc=wind(patch(leafM),'leaf');
   {const[c,g]=cv(256);g.strokeStyle='#cfc3a0';g.lineWidth=3;for(let i=-256;i<512;i+=16){g.beginPath();g.moveTo(i,0);g.lineTo(i+256,256);g.moveTo(i+256,0);g.lineTo(i,256);g.stroke()}M.net=patch(new THREE.MeshStandardMaterial({map:tex(c),alphaTest:.4,side:2,vertexColors:true,roughness:1}))}
-  const bat={},chim=[],bloom=[],fires=[],spouts=[];let hullG;let into='';
+  const bat={},chim=[],bloom=[],fires=[],spouts=[],flames=[],side0=pbr('stone',{s:.8,c:0x9c8876,b:1.1,grime:.6});let hullG;let into='';
   const col=new THREE.Color();
   let XF=null; // when set, everything added is carried along by this transform
   function add(m,geo,mat,color=0xffffff,mul=1){if(XF)mat=mat?XF.clone().multiply(mat):XF;
@@ -155,18 +155,41 @@ export function buildCity(scene,kit,props){
   {const{x,z}=TOWER,y=gh(z);place('tower',T(x,y,z,.9));
    obst.push({x,z,r:9.2,y0:y-2,y1:y+50});flags.push([x,y+56.4,z,4.4])}
 
+  const lan=(x,y,z,S=1,c=0xffc06a,far0=0)=>{cyl('glow',.15*S,.1*S,.32*S,x,y,z,c,null,6);cyl('iron',.03*S,.21*S,.17*S,x,y+.32*S,z,0x1c1e23,null,6);cyl('iron',.12*S,.09*S,.05*S,x,y-.04*S,z,0x1c1e23,null,6);if(far0)return;ball('iron',.03*S,x,y+.52*S,z,0x1c1e23);for(let i=0;i<6;i++){const a=i*Math.PI/3+Math.PI/6;add('iron',new THREE.BoxGeometry(.016*S,.33*S,.016*S),T(x+Math.sin(a)*.128*S,y+.16*S,z+Math.cos(a)*.128*S,a,.15),0x1c1e23)}};
+
   // ---------- Holy Trinity Armenian church courtyard
   {const x0=cx(-106),y=gh(-106),P=T(x0+24.2,y,-106,-Math.PI/2);
    place('church',P);
    for(const[a,b]of[[-90.4,-101],[-111,-121.6]]){const m=(a+b)/2,L=a-b;box('ash',.6,1.1,L,x0+7,y,m,0xf0e2ca);solid(x0+7,m,.7,L,1.1,y);for(let z=a-.3;z>b;z-=.35)box('iron',.05,1.6,.05,x0+7,y+1.1,z,0x191a20);box('iron',.07,.07,L,x0+7,y+2.6,m,0x191a20)}
-   for(const z of[-101.5,-110.5]){box('ash',1.1,4.4,1.1,x0+7,y,z,0xf5e8d0);solid(x0+7,z,1.2,1.2,4.4,y);lamps.push([x0+7,y+4.9,z]);box('glow',.35,.5,.35,x0+7,y+4.5,z,0xffc873)}
-   box('ash',.8,.8,10,x0+7,y+4.1,-106,0xf5e8d0);
+   {const G=T(x0+7,y,-106,-Math.PI/2),SC=0xd9d2c4,SD=0xc2baab;   // the gate: dressed piers, a round arch with a cross, two iron leaves standing open
+    for(const e of[-1,1]){const X=e*4.5,z=-106+X;box('gate',1.1,3.5,1.1,X,0,0,SC,G);box('gate',1.3,.4,1.3,X,0,0,SD,G);box('gate',1.34,.16,1.34,X,3.5,0,SD,G);box('gate',1.0,.5,1.0,X,3.66,0,SC,G);box('gate',1.24,.12,1.24,X,4.16,0,SD,G);solid(x0+7,z,1.2,1.2,4.4,y);for(const f of[-1,1]){box('iron',.36,.04,.04,x0+7+f*.72,y+3.26,z,0x1c1e23);lan(x0+7+f*.86,y+2.68,z)}lamps.push([x0+5.9,y+2.8,z]);
+     for(let q=0;q<9;q++){const u=.42+q*.36,h=2.1+Math.sin(q/8*1.57)*.55,X2=e*3.93,Z2=.35+u;cyl('iron',.018,.018,h,X2,.12,Z2,0x191a20,G,8);add('iron',new THREE.ConeGeometry(.035,.13,6),G.clone().multiply(T(X2,.18+h,Z2)),0x8f7440)}for(const h of[.25,1.15,2.0])box('iron',.045,.05,3.1,e*3.93,h,1.95,0x191a20,G);for(let q=0;q<4;q++){const g=new THREE.TorusGeometry(.15,.013,6,18);add('iron',g,G.clone().multiply(T(e*3.93,.72,.95+q*.7,1.571)),0x23252c)}}
+    {const arch=(ax,ay,bx,by,d,z,c)=>{const q=new THREE.Shape();q.moveTo(ax,0);q.absellipse(0,0,ax,ay,0,Math.PI,false);q.lineTo(-bx,0);q.absellipse(0,0,bx,by,Math.PI,0,true);q.lineTo(ax,0);const g=new THREE.ExtrudeGeometry(q,{depth:d,bevelEnabled:false,curveSegments:26});add('gate',g,G.clone().multiply(T(0,3.62,z-d/2)),c)};arch(4.85,1.72,3.98,1.14,.62,0,SC);arch(5.0,1.86,4.72,1.66,.82,0,SD);arch(4.12,1.25,3.94,1.12,.74,0,SD);
+     box('gate',.46,.86,.9,0,4.68,0,SC,G);box('plain',.09,.95,.09,0,5.5,0,0xb8a06a,G);box('plain',.54,.09,.09,0,6.06,0,0xb8a06a,G);for(const[a,b]of[[0,6.46],[-.29,6.105],[.29,6.105]])add('plain',new THREE.SphereGeometry(.075,10,8),G.clone().multiply(T(a,b,0)),0xb8a06a)}}
    for(const s of[90.2,121.8])box('ash',17.5,7,.6,x0+15.6,y,-s,0xe2d3ba);
-   for(const[x,z]of[[12,-94],[13,-117.5],[20,-93.5]]){cyl('plank',.16,.24,3,x0+x,y,z,0x8b7058);crown(x0+x,y+5.4,z,.95,4.6,150,0x6f8f62,.75);solid(x0+x,z,.9,.9,3,y)}
-   box('plank',2.2,.9,1.1,CHURCH.x,y,CHURCH.z,0xa07a50);solid(CHURCH.x,CHURCH.z,2.2,1.1,.9,y)}
+   for(const s of[90.2,121.8]){const m=s>100?1:-1;box('gate',17.6,.14,.8,x0+15.6,y+7,-s,0xc9c1b2);for(const[u,h]of[[9.4,3.2],[13.8,4.6],[18.2,3.6],[22,4.9]])for(let q=0;q<h*3;q++){const t=q/(h*3);crown(x0+u+R(-.5,.5)*(1.4-t),y+.3+t*h,-s+m*.38,.55*(1.3-t),.4,3,0x86a06a,.42)}   // coping and ivy on the yard walls
+     for(let q=0;q<5;q++){const x=x0+9.6+q*2.7,z=-s+m*1.15,c=[0xc8384a,0xf0e4d4,0xd97a8e][q%3];crown(x,y+.42,z,.42,.36,12,0x7f9a62,.34);crownB(x,y+.55,z,.42,7,c)}
+     const z=-s+m*2.1;box('gate',2.6,.12,.5,x0+15.4,y+.42,z,0xcfc8ba);for(const e of[-1,1])box('gate',.3,.44,.42,x0+15.4+e*1,y,z,0xbdb5a6);solid(x0+15.4,z,2.6,.5,.54,y)}
+   for(const[x,z,h]of[[12,-94,9.6],[13,-117.5,8.8],[20,-93.5,10.4]]){cyl('plank',.13,.24,2.2,x0+x,y,z,0x7a6250);{const g=new THREE.ConeGeometry(.74,h-1.2,10,5),p=g.attributes.position;for(let q=0;q<p.count;q++){const t=(p.getY(q)/(h-1.2))+.5,k=Math.sin(Math.min(1,t*3.2)*1.57)*(1.05-.25*t);p.setX(q,p.getX(q)*k);p.setZ(q,p.getZ(q)*k)}g.computeVertexNormals();add('plain',g,T(x0+x,y+1.0+(h-1.2)/2,z),0x24331f)}   // cypress: a dark heart inside, sprays of green following the flame shape
+    for(let q=0;q<230;q++){const t=Math.pow(rnd(),1.15),a=rnd()*6.28,w=(.30+.78*Math.sin(Math.min(1,t*3+.12)*1.57))*Math.pow(1-t,.62)*.98,g=new THREE.PlaneGeometry(R(.45,.75),R(.8,1.25));add('leafc',g,T(x0+x+Math.cos(a)*w,y+1.25+t*(h-1.5),z+Math.sin(a)*w,-a+Math.PI/2,R(-.3,.1),R(-.3,.3)),pick([0x4c6a40,0x567548,0x415c38,0x638052]))}solid(x0+x,z,.9,.9,3,y)}
+   // two cross-stones, as they stand in every Armenian churchyard
+   {const[c,g]=cv(384,768),S1='#8d7a68',HI='rgba(255,236,208,.55)',LO='rgba(30,18,12,.75)';g.fillStyle=S1;g.fillRect(0,0,384,768);const cut=(f,w)=>{g.lineJoin=g.lineCap='round';g.save();g.translate(2.5,3);g.strokeStyle=LO;g.lineWidth=w+5;f();g.stroke();g.restore();g.save();g.translate(-1.5,-2);g.strokeStyle=HI;g.lineWidth=w+1;f();g.stroke();g.restore();g.strokeStyle='#a8947e';g.lineWidth=w;f();g.stroke()};
+    const rct=(x,y,w,h)=>()=>{g.beginPath();g.rect(x,y,w,h)};cut(rct(16,16,352,736),7);cut(rct(62,96,260,560),6);
+    for(let i=0;i<14;i++)for(const x of[39,345]){const y0=70+i*48;cut(()=>{g.beginPath();g.moveTo(x-13,y0);g.quadraticCurveTo(x+16,y0+12,x-13,y0+24);g.quadraticCurveTo(x+16,y0+36,x-13,y0+48);g.moveTo(x+13,y0);g.quadraticCurveTo(x-16,y0+12,x+13,y0+24);g.quadraticCurveTo(x-16,y0+36,x+13,y0+48)},4)}   // interlace down both sides
+    for(let i=0;i<5;i++)cut(()=>{g.beginPath();g.arc(82+i*55,56,17,0,7);g.moveTo(82+i*55+9,56);g.arc(82+i*55,56,9,0,7)},4);
+    cut(()=>{g.beginPath();g.moveTo(192,150);g.lineTo(192,500);g.moveTo(104,262);g.lineTo(280,262)},24);for(const[x,y0,dx,dy]of[[192,150,0,-1],[104,262,-1,0],[280,262,1,0],[192,500,0,1]])for(const e of[-1,1])cut(()=>{g.beginPath();g.arc(x+dx*8+dy*e*17,y0+dy*8+dx*e*17,10,0,7)},6);   // the cross with flared, budded arms
+    for(const e of[-1,1])cut(()=>{g.beginPath();g.moveTo(192,512);g.bezierCurveTo(192+e*40,500,192+e*112,470,192+e*98,396);g.bezierCurveTo(192+e*92,360,192+e*50,372,192+e*58,410);g.moveTo(192+e*70,470);g.quadraticCurveTo(192+e*36,440,192+e*30,398)},8);   // the leaves that grow from its foot
+    for(let k=3;k>0;k--)cut(()=>{g.beginPath();g.arc(192,584,k*18,0,7)},5);for(let i=0;i<12;i++)cut(()=>{g.beginPath();g.moveTo(192+Math.cos(i*.5236)*20,584+Math.sin(i*.5236)*20);g.lineTo(192+Math.cos(i*.5236)*50,584+Math.sin(i*.5236)*50)},4);for(let i=0;i<8;i++)cut(()=>{g.beginPath();g.arc(56+i*39,704,13,Math.PI,0)},5);
+    for(let i=0;i<5200;i++){g.fillStyle=rnd()<.55?'rgba(20,14,10,.10)':'rgba(255,240,215,.09)';g.fillRect(rnd()*384,rnd()*768,R(1,4),R(1,4))}for(let i=0;i<26;i++){g.fillStyle=pick(['rgba(150,150,96,.16)','rgba(96,112,80,.16)','rgba(210,196,160,.14)']);g.beginPath();g.ellipse(rnd()*384,rnd()*768,R(6,30),R(5,22),rnd()*3,0,7);g.fill()}
+    const f=patch(new THREE.MeshStandardMaterial({map:tex(c,1,0),bumpMap:tex(c,0,0),bumpScale:5,roughness:.93,color:0xf2e2d2}),.5),sg=new THREE.BoxGeometry(1.02,2.04,.2);for(const[z,a]of[[-98.6,.12],[-113.4,-.12]]){const x=x0+15.6,m=new THREE.Mesh(sg,[0,1,2,3,4,5].map(i=>i===4?f:side0));m.position.set(x,y+1.32,z);m.rotation.y=-Math.PI/2+a;m.castShadow=m.receiveShadow=true;scene.add(m);box('gate',.9,.32,1.5,x,y,z,0xa99a88);solid(x,z,.7,1.4,2.3,y)}}
+   // a tray of sand with thin candles, and the table where the registers lie
+   {const x=x0+14.7,z=-97.5;for(const[a,b]of[[-.22,-.4],[.22,-.4],[-.22,.4],[.22,.4]])cyl('iron',.016,.02,.8,x+a,y,z+b,0x22242a);box('iron',.56,.07,.94,x,y+.8,z,0x2a2c32);box('plain',.5,.02,.88,x,y+.865,z,0xb9a27c);for(let i=0;i<19;i++){const a=x+R(-.2,.2),b=z+R(-.38,.38),h=R(.07,.2);cyl('plain',.006,.007,h,a,y+.875,b,0xe6cf9a,null,5);flames.push([a,y+.885+h,b,.75])}lamps.push([x,y+1.35,z]);solid(x,z,.56,.94,.9,y)}
+   {const x=CHURCH.x,z=CHURCH.z;const V='plain',C1=0x5a1420,C2=0xb8924a,W2=.8,D2=.46,dr=.24;box('plank',W2*2-.08,.07,D2*2-.06,x,y+.8,z,0x6b4a30);for(const e of[-1,1])for(const f of[-1,1]){cyl('plank',.05,.035,.8,x+e*(W2-.12),y,z+f*(D2-.1),0x5a3d28,null,12);ball('plank',.06,x+e*(W2-.12),y+.42,z+f*(D2-.1),0x5a3d28)}for(const e of[-1,1])box('plank',.05,.05,D2*2-.2,x+e*(W2-.12),y+.14,z,0x5a3d28);box('plank',W2*2-.24,.05,.05,x,y+.14,z,0x5a3d28);
+    box(V,W2*2+.03,.022,D2*2+.03,x,y+.878,z,C1);for(const e of[-1,1]){box(V,W2*2+.03,dr,.015,x,y+.885-dr,z+e*(D2+.012),C1);box(V,W2*2+.03,.03,.02,x,y+.92-dr,z+e*(D2+.013),C2);box(V,.015,dr,D2*2+.03,x+e*(W2+.012),y+.885-dr,z,C1);box(V,.02,.03,D2*2+.03,x+e*(W2+.013),y+.92-dr,z,C2);for(let i=0;i<27;i++)box(V,.01,.05,.01,x-W2+i*.0615,y+.84-dr,z+e*(D2+.012),C2);for(let i=0;i<15;i++)box(V,.01,.05,.01,x+e*(W2+.012),y+.84-dr,z-D2+i*.0655,C2)}
+    for(const e of[-1,1]){const a=x+e*.62,b=z+.2;cyl('iron',.075,.09,.03,a,y+.9,b,0xb8924a,null,16);cyl('iron',.014,.02,.2,a,y+.93,b,0xb8924a);ball('iron',.03,a,y+1.03,b,0xb8924a);cyl('iron',.045,.02,.03,a,y+1.12,b,0xb8924a,null,14);cyl('plain',.014,.015,.17,a,y+1.15,b,0xead9ac);flames.push([a,y+1.33,b,1.1])}lamps.push([x-.6,y+1.7,z])}
+   solid(CHURCH.x,CHURCH.z,1.7,1,.9,y)}
 
   // a small street lantern: six panes under an iron hood
-  const lan=(x,y,z,S=1,c=0xffc06a,far0=0)=>{cyl('glow',.15*S,.1*S,.32*S,x,y,z,c,null,6);cyl('iron',.03*S,.21*S,.17*S,x,y+.32*S,z,0x1c1e23,null,6);cyl('iron',.12*S,.09*S,.05*S,x,y-.04*S,z,0x1c1e23,null,6);if(far0)return;ball('iron',.03*S,x,y+.52*S,z,0x1c1e23);for(let i=0;i<6;i++){const a=i*Math.PI/3+Math.PI/6;add('iron',new THREE.BoxGeometry(.016*S,.33*S,.016*S),T(x+Math.sin(a)*.128*S,y+.16*S,z+Math.cos(a)*.128*S,a,.15),0x1c1e23)}};
   // side walls of the first two wooden houses, seen from the top of the steps
   for(const s of[-1,1]){const[hz,hh0]=corner[s],k0=cx(hz+.5)-cx(hz-.5),n0=Math.hypot(1,k0),px=cx(hz)+s*wid(hz,s)+k0/n0*hh0,pz=hz+hh0/n0,x0=0,y=gh(-247),z=.02;XF=T(px,0,pz,Math.atan(k0));const at=(x,z)=>new THREE.Vector3(x,0,z).applyMatrix4(XF),
    X=u=>x0+s*u,win=(u,h,w,H,lit)=>{box('plank',w+.24,H+.24,.1,X(u),h-.12,z,0xcbb79a);box('glow',w,H,.04,X(u),h,z+.05,lit?0xa8622a:0x1b2029);if(lit)for(const e of[-1,1])box('cloth',w*.26,H*.96,.02,X(u)+e*w*.34,h+.02,z+.075,0xd9cdb4);for(const q of[-.0])box('plank',.05,H,.05,X(u)+q,h,z+.08,0xcbb79a);for(const q of[.33,.66])box('plank',w,.045,.05,X(u),h+H*q,z+.08,0xcbb79a);box('plank',w+.4,.07,.24,X(u),h-.17,z+.1,0xb39c7c);
@@ -413,5 +436,5 @@ export function buildCity(scene,kit,props){
     const lit=[KM.lit,KM.shop,M.far,M.stone,M.wood,M.brick],glow=M.glow;
   // chimneys that smoke: a few near the street, the ferry and two steamers
   const ch=chim.filter(p=>p.z>-420).filter((_,i)=>i%2===0).slice(0,34).map((p,i)=>[p.x,p.y,p.z,.8+(i*7%5)*.12,(i*3%4)/5]);chim.filter(p=>p.z<-780&&p.z>-880).filter((_,i)=>i%60===0).forEach(p=>ch.push([p.x,p.y,p.z,3.2,.5]));{const f=new THREE.Vector3(0,12.6,-1.6).applyMatrix4(T(-34,.1,-416,1.45));ch.push([f.x,f.y,f.z,2.6,1])}
-  return{U,sky,flags,lit,glow,KM,tram,tramWheels,chim:ch,bloom,seats,fires,spouts,moor:Object.values(moor),hullG,hullM:M.hull};
+  return{U,sky,flags,lit,glow,KM,tram,tramWheels,chim:ch,bloom,seats,fires,spouts,flames,moor:Object.values(moor),hullG,hullM:M.hull};
 }
