@@ -162,6 +162,8 @@ export function pose(r,dt,sp,aim,pitch=0,crouch=0,rel=1){
     F.copy(g1);pol.set(0,-1,0).addScaledVector(R,-.7);reach(b.LeftArm,b.LeftForeArm,b.LeftHand,g2.copy(F),pol,r.lamp?rw:w)}
   if(near&&r.lamp&&!r.busy&&rw<.95){const q=(1-rw)*(1-(r.pt||0));arm('Left',at(g1,-.36,.10+a*.16,.27+a*.05),-.7,-1,-.4,q)}   /* a lantern held out to the side */
 
+  if(near&&r.sw>0&&!r.busy){const p=1-r.sw,w=ss(0,.30,p)*(1-ss(.70,1,p)),u=ss(.40,.62,p),k6=r.swTo==='rifle'?u:1-u;   /* one weapon away, the other out: the hand goes to the hip and over the shoulder */
+    wp(H,E);g1.copy(E).addScaledVector(R,.215).addScaledVector(UP,.075).addScaledVector(fh,.0);wp(b.RightArm,E);g2.copy(E).addScaledVector(R,.035).addScaledVector(UP,.13).addScaledVector(fh,-.05);g1.lerp(g2,k6);C.copy(E).addScaledVector(R,.24).addScaledVector(fh,.12).addScaledVector(UP,-.10);g1.lerp(C,Math.sin(Math.PI*u)*.6);turn(b.Spine01,UP,-.10*w);turn(b.neck,R,.10*w*(1-k6));arm('Right',g1,.9,lerp(-.1,.55,k6),lerp(-.8,.25,k6),w)}
   // ---------- things in the hands
   const g=r.gun;if(g){const h=wp(b.RightHand,A),e=b.RightHand_End?wp(b.RightHand_End,B):h,hdr=C.copy(e).sub(h).normalize(),grip=tp.copy(h).addScaledVector(hdr,.075),d=D;let roll=0;
     if(r.weapon==='sabre'){d.copy(hdr).multiplyScalar(.35).add(UP).addScaledVector(fh,.35).normalize();if(r.busy==='slash')d.copy(hdr).addScaledVector(fh,.6).normalize()}
