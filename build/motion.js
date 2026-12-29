@@ -151,7 +151,8 @@ export function pose(r,dt,sp,aim,pitch=0,crouch=0,rel=1){
     pol.set(0,-1,0).addScaledVector(R,.7);reach(b.RightArm,b.RightForeArm,b.RightHand,hand,pol,w);
     if(S)g1.copy(wp(b.RightArm,g2)).addScaledVector(f,.6-kk*.07).addScaledVector(R,-.075).addScaledVector(UP,.022);else g1.set(hx,hy,hz).addScaledVector(R,-.05).addScaledVector(UP,-.045).addScaledVector(f,-.03);
     if(rw){const n=S?2:3,c=(r.rl*n)%1,u=ss(.12,.45,c)*(1-ss(.72,.98,c));at(E,-.2,.02,.12);C.set(hx,hy,hz).addScaledVector(R,-.07).addScaledVector(UP,.055).addScaledVector(fh,S?.12:.05);E.lerp(C,u);g1.lerp(E,rw)}
-    F.copy(g1);pol.set(0,-1,0).addScaledVector(R,-.7);reach(b.LeftArm,b.LeftForeArm,b.LeftHand,g2.copy(F),pol,w)}
+    F.copy(g1);pol.set(0,-1,0).addScaledVector(R,-.7);reach(b.LeftArm,b.LeftForeArm,b.LeftHand,g2.copy(F),pol,r.lamp?rw:w)}
+  if(near&&r.lamp&&!r.busy&&rw<.95){const q=(1-rw)*(1-(r.pt||0));arm('Left',at(g1,-.36,.10+a*.16,.27+a*.05),-.7,-1,-.4,q)}   /* a lantern held out to the side */
 
   // ---------- things in the hands
   const g=r.gun;if(g){const h=wp(b.RightHand,A),e=b.RightHand_End?wp(b.RightHand_End,B):h,hdr=C.copy(e).sub(h).normalize(),grip=tp.copy(h).addScaledVector(hdr,.075),d=D;let roll=0;
