@@ -1,0 +1,4 @@
+import{g,b,sv,w}from'./lib.mjs';await g.waitForFunction('window.__rs.town',{timeout:40000});await g.evaluate(()=>{__rs.start();__rs.show('play');for(let i=0;i<9;i++)__rs.S.done[i]=1;__rs.plain=0});let k=0;
+for(const n of process.argv[2].split(',')){await g.evaluate((n,k)=>{const r=__rs.rig(n,null);r.root.position.set(4.5,30,-20-k*3);r.root.rotation.y=-1.2;__rs.P.set(0,30,-20);__rs.pose(r,.01,0,0);__rs.talk(r,'priest',n);self.r1=r},n,k++);await w(500);
+ for(const[t,bl]of[[0,0],[.5,0],[1,0],[.3,1]]){await g.evaluate((t,bl)=>{r1.say=()=>t;r1.bl=bl?-.08:9;const f=r1.face;Object.defineProperty(f.uBlink,'value',{get:()=>bl,set(){},configurable:true})},t,bl);await w(500);await g.screenshot({path:`tmp/o_${n}_${t}.png`,clip:{x:330,y:85,width:380,height:400}})}await g.keyboard.press('KeyX');await w(250);await g.evaluate(()=>r1.root.removeFromParent())}
+await b.close();sv.close();

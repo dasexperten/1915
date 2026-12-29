@@ -17,3 +17,6 @@ build/clips_raw.json
 art/w_*/
 /test/*.png
 /test/*.txt
+test/tmp/
+test/face_landmarker.task
+art/faces/

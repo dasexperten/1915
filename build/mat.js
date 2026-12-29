@@ -28,7 +28,7 @@ export function ashlar(m,H=.46,L=.92){const o=m.onBeforeCompile;m.onBeforeCompil
 // rain water left between the stones, mirroring the sky
 export function wet(m){const o=m.onBeforeCompile;m.onBeforeCompile=s=>{o(s);s.fragmentShader=s.fragmentShader.replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
    float pud=smoothstep(.60,.74,n2(vWP.xz*.27+3.)*.72+n2(vWP.xz*1.1)*.28);float damp=smoothstep(.38,.7,n2(vWP.xz*.27+3.)*.72+n2(vWP.xz*1.1)*.28);
-   diffuseColor.rgb*=1.-.38*damp;roughnessFactor=mix(mix(roughnessFactor,.5,damp*.7),.085,pud);`).replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+   diffuseColor.rgb*=1.-.38*damp;roughnessFactor=mix(mix(roughnessFactor,.5,damp*.7),.15,pud);`).replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
    normal=normalize(mix(normal,normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz),pud*.93));`)};m.customProgramCacheKey=()=>'wet';return m}
 const TL=new THREE.TextureLoader();let left=0,total=0,ping=()=>0;export const onTex=f=>ping=f;const wait=[];export const texReady=()=>Promise.all(wait);
 export function tex(u,srgb,rep=1){total++;const t=new THREE.Texture();t.colorSpace=srgb?THREE.SRGBColorSpace:THREE.NoColorSpace;if(rep)t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;

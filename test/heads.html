@@ -1,0 +1,17 @@
+<!DOCTYPE html><canvas id="c"></canvas><script type="importmap">{"imports":{"three":"/n/build/three.module.js","three/addons/":"/n/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';import{GLTFLoader}from'three/addons/loaders/GLTFLoader.js';
+import{FaceLandmarker,FilesetResolver}from'/m/vision_bundle.mjs';
+const R=new THREE.WebGLRenderer({canvas:document.getElementById('c'),antialias:true,preserveDrawingBuffer:true});R.setSize(1024,1024,false);R.setClearColor(0x9a9a9a);
+const fs=await FilesetResolver.forVisionTasks('/m/wasm');const fl=await FaceLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:'/t/face_landmarker.task'},runningMode:'IMAGE',numFaces:1,minFaceDetectionConfidence:.2,minFacePresenceConfidence:.2});
+const det=c=>{const r=fl.detect(c);return r.faceLandmarks[0]?.map(p=>[p.x,p.y,p.z])||null};
+self.model=async n=>{const b=(await import(`/c_${n}.js`)).default,g=await new GLTFLoader().parseAsync(Uint8Array.from(atob(b),c=>c.charCodeAt(0)).buffer,'');let m;g.scene.traverse(o=>{if(o.isSkinnedMesh)m=o});
+ const P=i=>{const k=m.skeleton.bones.findIndex(b=>b.name===i);return new THREE.Vector3().setFromMatrixPosition(m.skeleton.boneInverses[k].clone().invert())};
+ m.geometry.computeBoundingBox();const H=m.geometry.boundingBox.max.y-m.geometry.boundingBox.min.y,h=P('Head'),f=P('headfront'),e=P('head_end');const S=H*.21,cx=h.x,cy=h.y+H*.045;
+ const q=new THREE.Mesh(m.geometry,new THREE.MeshBasicMaterial({map:m.material.map,side:2}));q.material.map.anisotropy=16;const s=new THREE.Scene();s.add(q);const c=new THREE.OrthographicCamera(-S/2,S/2,S/2,-S/2,.001,H*4);c.position.set(cx,cy,H*2);R.render(s,c);
+ const L=det(R.domElement),url=R.domElement.toDataURL('image/png');
+ // depth of the surface under a few landmarks
+ const rc=new THREE.Raycaster(),zs=L&&[1,33,263,61,291,152,10,234,454].map(i=>{rc.set(new THREE.Vector3(cx+(L[i][0]-.5)*S,cy-(L[i][1]-.5)*S,H*2),new THREE.Vector3(0,0,-1));return rc.intersectObject(q)[0]?.point.z??null});
+ return{n,H,S,cx,cy,hz:h.z,L,zs,url}};
+self.photo=async n=>{const i=new Image();i.src=`/a/faces/${n}.png`;await i.decode();const c=document.createElement('canvas');c.width=i.width;c.height=i.height;c.getContext('2d').drawImage(i,0,0);return{w:i.width,h:i.height,L:det(c)}};self.ok=1;
+</script>

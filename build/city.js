@@ -51,7 +51,7 @@ export function buildCity(scene,kit,props){
     tile:pbr('roof',{s:.8,b:1.1,grime:.7}),plank:pbr('plank',{b:1.25,grime:.6}),cloth:0,
     plain:patch(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.85}),.4),iron:patch(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.5,metalness:.45})),
     glow:patch(new THREE.MeshBasicMaterial({vertexColors:true})),
-    dash:patch(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.45,side:2})),rail:patch(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.28,metalness:.85})),leafc:0,hull:pbr('boards',{s:.9,b:2.2,side:2,grime:.7}),net:0,
+    dash:patch(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.45,side:2})),gate:ashlar(pbr('trim',{b:1.3,grime:.9}),.45,1.15),far:patch(new THREE.MeshStandardMaterial({map:ptex('tex/far_d.jpg',1,0),emissiveMap:ptex('tex/far_e.jpg',1,0),emissive:new THREE.Color(2.3,1.8,1.25),emissiveIntensity:1.4,vertexColors:true,roughness:.9})),rail:patch(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.28,metalness:.85})),leafc:0,hull:pbr('boards',{s:.9,b:2.2,side:2,grime:.7}),net:0,
   };
   for(const k of['stone','wood','brick'])patch(M[k],.6);
   const leafM=new THREE.MeshStandardMaterial({map:ptex('tex/leaf.png',1,0),alphaTest:.35,side:2,vertexColors:true,roughness:.8});leafM.color.setRGB(2.1,2.15,1.35);M.leafc=patch(leafM);
@@ -73,6 +73,10 @@ export function buildCity(scene,kit,props){
   const face=(m,w,h,d,x,y,z,c,P)=>{const g=new THREE.BoxGeometry(w,h,d),u=g.attributes.uv,ou=Math.floor(rnd()*4)/4,ov=Math.floor(rnd()*4)/4,fl=Math.max(1,Math.round(h/3.4));
     for(let i=0;i<24;i++){const f=i>>2,n=Math.max(1,Math.round((f<2?d:w)/3));if(f===2||f===3)u.setXY(i,.004,.004);else u.setXY(i,ou+u.getX(i)*n/4,ov+u.getY(i)*fl/4)}
     const t=T(x,y+h/2,z);add(m,g,P?P.clone().multiply(t):t,c)};
+  // background houses: photographed fronts on all four sides, base, eaves, chimney
+  const CELL={stone:[[0,0,9,14.6],[1,0,10.5,18.1],[2,0,9,18.1],[3,0,11,14.6]],wood:[[0,1,7,6.2],[1,1,7.5,9.3],[2,1,7,9.3],[3,1,8.4,9.3]]};
+  const far=(kind,x,y,z,c,ry=0,S=1)=>{const L=CELL[kind],[i,j,w0,h0]=L[Math.floor(rnd()*4)],w=w0*S*R(.94,1.1),h=h0*S,d=w0*S*R(.8,1.05),P=T(x,y,z,ry),b=new THREE.BoxGeometry(w,h,d),u=b.attributes.uv;for(let q=0;q<24;q++){const f=q>>2,roof=f===2||f===3;u.setXY(q,roof?.002:(i+.004+u.getX(q)*.992)/4,roof?.002:(j+.003+u.getY(q)*.994)/2)}b.translate(0,h/2,0);add('far',b,P.clone(),c);
+    const g=new THREE.BoxGeometry(w+.1,5,d+.1);g.translate(0,-2.5,0);add('plain',g,P.clone(),0x8a8074);hip(w+1.5*S,d+1.5*S,2.3*S,0,h,0,0xffffff,P);const e=new THREE.BoxGeometry(w+1.3*S,.18*S,d+1.3*S);e.translate(0,h,0);add('plain',e,P.clone(),0x5a4636);const k=new THREE.BoxGeometry(.7*S,2.2*S,.7*S);k.translate(w*R(-.3,.3),h+1.9*S,d*R(-.2,.2));add('plain',k,P.clone(),0x9a6a55);return h};
   const hip=(w,d,h,x,y,z,c,P)=>{const g=new THREE.ConeGeometry(Math.SQRT1_2,1,4,1);g.rotateY(Math.PI/4);g.scale(w,h,d);const u=g.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)*w,u.getY(i)*2);const t=T(x,y+h/2,z);add('tile',g,P?P.clone().multiply(t):t,c)};
   const ribbon=(m,za,zb,a,b,dy,c,s=3,st=1)=>{const p=[],uv=[],n=[];const v=(x,z)=>{p.push(x,gh(z)+dy,z);uv.push(x/s,z/s);n.push(0,1,0)};
     for(let z=za;z>zb;z-=st){const y=Math.max(z-st,zb),A=a(z),B2=b(z),C=a(y),D=b(y);v(A,z);v(B2,z);v(C,y);v(B2,z);v(D,y);v(C,y)}
@@ -133,7 +137,7 @@ export function buildCity(scene,kit,props){
   // hillside behind
   for(let x=-300;x<=300;x+=13)for(let z=-20;z>-386;z-=14){const X=x+R(-3,3),Zz=z+R(-3,3),a=Math.abs(X);
     if(a<(Zz<-322?66:Zz<-236?18:Zz<-170?40:34))continue;if(Zz>-236&&a<60&&Zz<-215)continue;
-    const w=R(7,11),h=Zz<-236?R(5,7.5):R(8,15),y=gh(Zz),k=pick(['wood','wood','stone','brick']);face(k,w,h+4,w,X,y-4,Zz,pick(k==='wood'?timber:pastel));hip(w+1.4,w+1.4,2.4,X,y+h,Zz,0xffffff)}
+    const y=gh(Zz),k=Zz<-236?pick(['wood','wood','wood','stone']):pick(['wood','stone','stone']);far(k,X,y,Zz,pick(k==='wood'?timber:pastel),pick([0,0,1.57,-1.57,3.14])+R(-.12,.12));if(rnd()<.16){const x2=X+R(5.5,7)*(X<0?-1:1);cyl('plain',.05,R(1,1.5),R(8,14),x2,y,Zz+R(-4,4),0x24382c,null,9)}}
 
   // ---------- Galata Tower. The cone was lost in the storm of 1875 and only came back in the 1960s.
   {const{x,z}=TOWER,y=gh(z);place('tower',T(x,y,z,.9));
@@ -197,7 +201,7 @@ export function buildCity(scene,kit,props){
   flags.push([-12,gh(-170)+13,-171,2.2]);
   // the working quay: bollards, coiled rope, sacks, nets on poles and moored rowing boats
   for(let x=-44;x<=44;x+=8){if(Math.abs(x+6)<3)continue;cyl('iron',.17,.24,.62,x,1.75,QUAY+1.7,0x2c2e34,null,14);ball('iron',.24,x,2.42,QUAY+1.7,0x2c2e34,.5);for(let i=0;i<5;i++){const g=new THREE.TorusGeometry(.42-i*.035,.035,6,22);g.rotateX(Math.PI/2);add('cloth',g,T(x+1.1,1.86+i*.055,QUAY+2.3,rnd()*6),0xb59a6a)}}
-  const sack=(x,y,z,a)=>{const g=new THREE.SphereGeometry(.42,14,10);g.scale(1.25,.52,.8);const p=g.attributes.position;for(let i=0;i<p.count;i++){const v=p.getX(i);p.setY(i,p.getY(i)*(1+.12*Math.sin(v*14+p.getZ(i)*9)))}g.computeVertexNormals();add('cloth',g,T(x,y+.2,z,a),pick([0xb39a70,0xa58c62,0xc2ad84]))};
+  const sack=(x,y,z,a)=>{const g=new THREE.SphereGeometry(.42,26,16);g.rotateZ(Math.PI/2);const p=g.attributes.position,u=g.attributes.uv,sd=rnd()*9;for(let i=0;i<p.count;i++){let v=p.getX(i),h=p.getY(i),q=p.getZ(i);const sq=t=>Math.sign(t)*Math.pow(Math.abs(t)/.42,.62)*.42,e=Math.abs(v)/.42;v=sq(v)*1.3+(e>.93?Math.sign(v)*.07:0);h=sq(h)*.5;q=sq(q)*.8;const w=1+.05*Math.sin(v*17+q*11+sd)+.04*Math.sin(q*23-v*9)-(e>.75?.12:0);p.setXYZ(i,v,h*w-(1-e)*.02,q*w);u.setXY(i,u.getX(i)*3.2,u.getY(i)*2)}g.computeVertexNormals();add('sackc',g,T(x,y+.19,z,a),pick([0xa58a60,0x947a52,0xb39c74]))};
   for(const[x,z]of[[-20,-388],[12,-372],[-36,-386],[24,-388],[-9,-356],[20,-352],[-24,-342]]){for(let i=0;i<4;i++)sack(x+(i%2)*.95-.5,1.8,z+(i>>1)*.62,R(-.2,.2));for(let i=0;i<2;i++)sack(x+i*.8-.35,2.2,z+.3,R(-.3,.3));solid(x,z+.3,2.1,1.5,.9)}
   {const hull=(x,z,a,c)=>{const pr=[],uv=[],N=14,M=8,at=(i,j)=>{const t=i/N*2-1,w=.95*Math.sqrt(Math.max(0,1-Math.pow(Math.abs(t),2.6))),s=j/M*2-1,e=Math.sign(s)*Math.pow(Math.abs(s),.8);return[e*w,.05+.62*Math.pow(Math.abs(s),2.4)+.4*Math.pow(Math.abs(t),3),t*3.3]};
      for(let i=0;i<N;i++)for(let j=0;j<M;j++)for(const[a2,b2]of[[0,0],[1,0],[0,1],[1,0],[1,1],[0,1]]){const v=at(i+a2,j+b2);pr.push(...v);uv.push(v[2]/2,(j+b2)/3)}
@@ -209,7 +213,9 @@ export function buildCity(scene,kit,props){
   {const bx=31;box('iron',18,1.1,400,bx,3.4,-598,0x5a6470);box('ash',12,.1,400,bx,4.5,-598,0x8a8580);
    for(let i=0;i<14;i++){box('iron',22,3,9,bx,-.6,-412-i*28,0x39414c)}
    for(let i=0;i<=26;i++)for(const s of[-1,1]){const z=-400-i*15;box('iron',.14,3.6,.14,bx+s*8.4,4.5,z,0x262b33);box('glow',.6,.6,.6,bx+s*8.4,8,z,0xffc873);box('iron',.08,.08,15,bx+s*8.8,5.5,z-7.5,0x262b33)}
-   for(const s of[-1,1])box('ash',3,6,3,bx+s*7,1.8,-394,0xe8dcc8),solid(bx+s*7,-394,3,3,6)}
+   for(const s of[-1,1]){const X=bx+s*7,Z=-394;solid(X,Z,3,3,6);   // bridge gate piers: plinth, panelled shaft, cornice, lantern
+     box('gate',3,.9,3,X,1.8,Z,0xd8cfbf);box('gate',2.7,.18,2.7,X,2.7,Z,0xe8e0d0);box('gate',2.3,3.6,2.3,X,2.88,Z,0xded5c6);for(const a of[0,1,2,3]){const P=T(X,0,Z,a*Math.PI/2);box('gate',.32,3.6,.1,-.98,2.88,1.2,0xefe7d8,P);box('gate',.32,3.6,.1,.98,2.88,1.2,0xefe7d8,P);box('iron',.9,1.1,.05,0,4.3,1.17,0x2f3a34,P);box('iron',.7,.06,.07,0,4.85,1.18,0xc9a24a,P);for(let q=-3;q<=3;q++)box('gate',.2,.2,.28,q*.42,6.62,1.28,0xefe7d8,P)}
+     box('gate',2.5,.16,2.5,X,6.48,Z,0xefe7d8);box('gate',3.1,.22,3.1,X,6.82,Z,0xefe7d8);box('gate',2.5,.3,2.5,X,7.04,Z,0xded5c6);cyl('iron',.12,.3,.7,X,7.34,Z,0x2a2d31,null,12);cyl('glow',.3,.2,.6,X,8.04,Z,0xffd890,null,8);cyl('iron',.03,.42,.34,X,8.64,Z,0x2a2d31,null,8)}}
   {const F=T(-34,.1,-416,1.45),hullS=(L,w0,y0,y1,c,m,fl=1)=>{const p=[],N=26,at=(i,k)=>{const t=i/N*2-1,w=w0*Math.pow(Math.max(0,1-Math.pow(Math.abs(t),3.2)),.62)*(k?fl:1);return[w,k?y1+.7*t*t*t*t*(fl>1?1:0):y0,t*L/2]},q=(a,b,c2,d)=>p.push(...a,...b,...c2,...b,...d,...c2);
       for(let i=0;i<N;i++){const a=at(i,0),b=at(i+1,0),c2=at(i,1),d=at(i+1,1),m2=v=>[-v[0],v[1],v[2]];q(b,a,d,c2);q(m2(a),m2(b),m2(c2),m2(d));q(m2(c2),m2(d),c2,d)}
       const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(p.length/3*2),2));g.computeVertexNormals();add(m||'plain',g,F.clone(),c)};
@@ -225,7 +231,7 @@ export function buildCity(scene,kit,props){
   // ---------- Stamboul across the Golden Horn. Hagia Sophia east (left), Süleymaniye west (right).
   const hill=(x,z)=>{const t=Math.min(1,Math.max(0,(-790-z)/170));return 2+t*t*(3-2*t)*(34+14*Math.sin(x*.006+1.1)+10*Math.exp(-(((x-270)/120)**2)))};
   {const g=new THREE.PlaneGeometry(2400,420,80,28);g.rotateX(-Math.PI/2);g.translate(0,0,-995);const p=g.attributes.position;for(let i=0;i<p.count;i++)p.setY(i,hill(p.getX(i),p.getZ(i)));g.computeVertexNormals();add('plain',g,null,0x343a44);box('ash',2400,5,3,0,-2,-786,0x8a8378)}
-  for(let i=0;i<1500;i++){const x=R(-900,900),z=-794-Math.pow(rnd(),1.3)*190,y=hill(x,z),w=R(7,13),h=R(5,10);face(pick(['wood','wood','brick']),w,h+4,w,x,y-4,z,pick(timber));hip(w+1.5,w+1.5,2.6,x,y+h,z,0xd0c0c0)}
+  for(let i=0;i<1500;i++){const x=R(-900,900),z=-794-Math.pow(rnd(),1.3)*190,y=hill(x,z),k=pick(['wood','wood','wood','stone']);far(k,x,y,z,pick(k==='wood'?timber:pastel),R(-.35,.35),R(.85,1.15))}
   const lead=0x7f8ba3,lime=0xc9c0b0;
   const minaret=(x,y,z,h)=>{cyl('ash',1.5,2,h,x,y,z,lime,null,10);for(const q of[.55,.75])cyl('ash',2.8,1.7,1.3,x,y+h*q,z,0xe0d6c4,null,10);cyl('plain',.05,1.9,h*.2,x,y+h,z,lead,null,10);cyl('glow',2.85,2.85,.25,x,y+h*.75+1.3,z,0xc98a3a,null,10)};
   const mosque=(x,z,r,H,mins)=>{const y=hill(x,z)-2,w=r*3.3;box('ash',w,H*.55,w,x,y,z,lime);box('ash',w*.72,H*.75,w*.72,x,y,z,lime);
@@ -239,11 +245,11 @@ export function buildCity(scene,kit,props){
   mosque(265,-930,14,42,[[1,1,54],[-1,1,54],[1,-1,64],[-1,-1,64]]);mosque(66,-822,9.5,30,[[1,-1,46],[-1,-1,46]]);mosque(420,-950,10,28,[[1,1,44],[-1,1,44]]);
   {const x=150,z=-960,y=hill(x,z);cyl('ash',4,6,58,x,y,z,0xd8cdb8,null,16);cyl('ash',6,5,7,x,y+58,z,0xd8cdb8,null,16);cyl('ash',3.6,4,8,x,y+65,z,0xcabfa9,null,16);cyl('glow',1,1,1.4,x,y+74,z,0xffb458)} // Beyazıt fire tower
   {const x=-560,z=-930,y=hill(x,z);box('ash',7,30,7,x,y,z,lime);hip(8,8,16,x,y+30,z,lead);for(let i=0;i<5;i++){box('ash',26,12,20,x-70+i*32,y-2,z+14,lime);ball('plain',6,x-70+i*32,y+10,z+14,lead,.8,1)}} // Topkapı
-  for(let i=0;i<160;i++){const x=R(-850,850),z=-800-rnd()*180;cyl('plain',.1,2,R(9,16),x,hill(x,z),z,0x1c2f28,null,6)}
+  for(let i=0;i<420;i++){const x=R(-850,850),z=-796-rnd()*190;cyl('plain',.1,2,R(9,16),x,hill(x,z),z,0x1c2f28,null,6)}
 
   for(const[z,c,h]of[[-128,0xb5482e,5.4],[-131.5,0xd9b26a,5.1],[-138,0x2f7f7a,5.6],[-147,0xd8c9a8,5.2],[-161,0xb5482e,5.5],[-169,0xc98f3a,5.2],[-262,0xd9b26a,4.7],[-277,0xa8402c,4.9],[-291,0x2f7f7a,4.6],[-307,0xd8c9a8,4.8]]){ // cloth hung over the lane
     const w=(z<-228?4.6:6)*2,g=new THREE.PlaneGeometry(w,2.8,14,5);g.rotateX(-Math.PI/2);const p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i)/w*2,q=p.getZ(i);p.setY(i,-(1-x*x)*1.05+Math.sin(q*3+x*4)*.07)}g.computeVertexNormals();add('cloth',g,T(cx(z),gh(z)+h,z),c)}
-  M.cloth=pbr('cloth',{b:1.35,side:2,grime:.5,emissive:0x3a1c0a,emissiveIntensity:.35});
+  M.sackc=pbr('cloth',{b:.95,grime:.95,nrm:2.4});M.cloth=pbr('cloth',{b:1.35,side:2,grime:.5,emissive:0x3a1c0a,emissiveIntensity:.35});
   const KM={wall:pbr('wall',{s:.6,b:1.5,grime:.9}),tower:pbr('stone',{s:.7,c:0xe8e0d2,b:1.45,grime:.9}),boards:pbr('boards',{s:.9,c:0xd6e0e6,b:3.1,grime:.8,nrm:1.4}),trim:ashlar(pbr('trim',{b:1.4,grime:.85})),block:ashlar(pbr('stone',{s:.5,c:0xe9e0d0,b:1.5,grime:.9}),.52,1.1),roof:pbr('roof',{s:.8,b:1.1,grime:.7}),timber:pbr('timber',{c:0xc6c2ba,b:1.35,grime:.5}),door:pbr('timber',{s:1.3,c:0xb08a68,b:1,grime:.6}),
     lit:room(ptex('tex/rooms.jpg',1,0),2,2),shop:room(ptex('tex/shops.jpg',1,0),3,2,{shop:1}),shutter:pbr('timber',{s:1.6,b:2.2,grime:.8}),dark:patch(new THREE.MeshStandardMaterial({color:0x141a22,roughness:.08,metalness:.0,envMapIntensity:1.7})),iron:patch(new THREE.MeshStandardMaterial({color:0x25272e,vertexColors:true,roughness:.5,metalness:.4})),
     leaf:M.leafc,cloth:pbr('cloth',{c:0xc4563c,b:1.25,side:2,grime:.5})};
@@ -282,6 +288,6 @@ export function buildCity(scene,kit,props){
    #include <tonemapping_fragment>
    #include <colorspace_fragment>
    }`}));water.rotation.x=-Math.PI/2;water.position.set(0,0,-600);scene.add(water);
-    const lit=[KM.lit,KM.shop,M.stone,M.wood,M.brick],glow=M.glow;
-  return{U,sky,flags,lit,glow};
+    const lit=[KM.lit,KM.shop,M.far,M.stone,M.wood,M.brick],glow=M.glow;
+  return{U,sky,flags,lit,glow,KM};
 }
