@@ -17,7 +17,7 @@ Play: https://claude.ai/artifact/3yFsFxPLBxCnrvkDSSrRdQ (private link)
 | `city.js` | streets, houses, shops, churchyard, square, stairs, quay, water |
 | `life.js` | everything that moves by itself: tram, steamer, boats, birds, cats, smoke, washing, hanging signs, crane |
 | `mat.js` | surfaces: grime, wet stones, lit rooms and curtains with people behind them, wind |
-| `people.js` | faces that blink and speak |
+| `people.js` | faces that blink and speak, woven cloth, skirts, coats and head cloths that trail behind the body |
 
 Never raise a number that may be negative to a power in a surface formula: one broken pixel spreads through the glow and turns the whole picture black.
 
