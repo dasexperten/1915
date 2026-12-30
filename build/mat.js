@@ -45,7 +45,9 @@ export function wet(m){const o=m.onBeforeCompile;m.onBeforeCompile=s=>{o(s);s.fr
    normal=normalize(mix(normal,normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz),pud*.93));`)};m.customProgramCacheKey=()=>'wet';return m}
 const TL=new THREE.TextureLoader();let left=0,total=0,ping=()=>0;export const onTex=f=>ping=f;const wait=[];export const texReady=()=>Promise.all(wait);
 export function tex(u,srgb,rep=1){total++;const t=new THREE.Texture();t.colorSpace=srgb?THREE.SRGBColorSpace:THREE.NoColorSpace;if(rep)t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;
-  wait.push(new Promise(r=>TL.load(u,q=>{t.image=q.image;t.needsUpdate=true;left++;ping(left/total);r()},undefined,()=>{left++;r()})));return t}
+  const got=(i,r)=>{t.image=i;t.needsUpdate=true;left++;ping(left/total);r()};
+  // unpacked beside the main thread, already turned the way the graphics card wants it
+  wait.push(new Promise(r=>{const old=()=>TL.load(u,q=>got(q.image,r),undefined,()=>{left++;r()});if(!self.createImageBitmap)return old();fetch(u).then(q=>{if(!q.ok)throw 0;return q.blob()}).then(b=>createImageBitmap(b,{imageOrientation:'flipY',premultiplyAlpha:'none',colorSpaceConversion:'none'})).then(i=>got(i,r)).catch(old)}));return t}
 const set={};
 export function pbr(n,{s=1,c=0xffffff,b=1,grime=.8,rough=1,nrm=1,...o}={}){const T=set[n]||={d:tex(`tex/${n}_d.jpg`,1),n:tex(`tex/${n}_n.jpg`),a:tex(`tex/${n}_a.jpg`)};const r=x=>{if(s===1)return x;const y=x.clone();y.repeat.set(s,s);wait.push(texReady().then(()=>{y.image=x.image;y.needsUpdate=true}));return y};
   const a=r(T.a),m=new THREE.MeshStandardMaterial({map:r(T.d),normalMap:r(T.n),roughnessMap:a,vertexColors:true,roughness:rough,metalness:0,...o});m.normalScale.set(nrm,nrm);m.color.set(c).multiplyScalar(b);return patch(m,grime)}

@@ -238,9 +238,12 @@ def cake():
     k.at(-3.68,3.2,1);pic(k,0,2,1.1,.8,(.5,.3,.3));k.at(3.68,3.2,3);k.box('brass',-.6,.6,-.03,0,1.2,2.7,BR);mirror(k,-.53,.53,1.27,2.63,-.036);k.at(-2.2,0,2);win(k,0,1.3,.8,2.7,(.6,.35,.35));k.at(2.2,0,2);win(k,0,1.3,.8,2.7,(.6,.35,.35));k.at();pend(k,-1.7,3.6,shade=WH);pend(k,1.7,3.6,shade=WH);pend(k,0,5.8,shade=WH);k.keep=[.0,5.8,0];return k
 def foto():
     k=Room(7.6,8.6,4,(.55,.5,.5),dado=WD);k.at(0,8.6)
-    for j in range(8):   # a painted garden for a background
-        for i in range(12):x=-2+i*4/12;z=.05+j*3/8;f=j/7;c=(.34+.3*f,.38+.24*f,.3+.28*f);k.poly('plain',[(x,-.12,z),(x+4/12,-.12,z),(x+4/12,-.12,z+3/8),(x,-.12,z+3/8)],mul(c,rr(.93,1.06)))
-    for x,h in((-1.5,2.1),(1.6,2.4),(-1.1,1.5)):k.cyl('plain',x,-.13,.1,h,.05,.03,6,(.25,.2,.15));[k.box('plain',x+rr(-.45,.3),x+rr(.05,.5),-.14,-.13,h-rr(-.35,.5),h+rr(.1,.5),mul((.2,.28,.17),rr(.8,1.4))) for q in range(14)]
+    # a painted cloth with a view of the city, a little out of focus as they always were, on a roller
+    n=10
+    for i in range(n):
+        x0,x1=-2+4*i/n,-2+4*(i+1)/n;d0,d1=.03*math.sin(i*1.9),.03*math.sin((i+1)*1.9);u=lambda x:.006+.488*(.255+(x+2)/4*.485);v0,v1=.8125+.006,1-.006
+        k.p.append(('pics',[Vector(k.f(Vector(v))) for v in((x0,-.14+d0,.04),(x1,-.14+d1,.04),(x1,-.14,3.05),(x0,-.14,3.05))],(1.25,1.2,1.1),((u(x0),v1),(u(x1),v1),(u(x1),v0),(u(x0),v0))))
+    for q in range(8):a,b=q*pi/4,(q+1)*pi/4;k.poly('timber',[(-2.15,-.14+.05*math.cos(a),3.08+.05*math.sin(a)),(2.15,-.14+.05*math.cos(a),3.08+.05*math.sin(a)),(2.15,-.14+.05*math.cos(b),3.08+.05*math.sin(b)),(-2.15,-.14+.05*math.cos(b),3.08+.05*math.sin(b))],WD)
     for s in(-1,1):k.cyl('plain',s*1.05,-.6,0,.12,.2,.17,12,(.7,.67,.6));k.cyl('plain',s*1.05,-.6,.12,.85,.13,.1,12,(.72,.69,.62));k.cyl('plain',s*1.05,-.6,.85,.95,.12,.2,12,(.7,.67,.6));k.solid(s*1.05-.2,s*1.05+.2,-.8,-.4,1)
     pot(k,1.05,-.6,.95,.25);k.at(0,7.2);k.solid(-.35,.35,-.3,.35,.5);chair(k,0,0,0,(.3,.12,.08));k.at();rug(k,0,7.3,3,2,2)
     k.at(.4,4.3);k.solid(-.4,.4,-.4,.4,1.5);[rod(k,'timber',(.08*math.cos(a),.08*math.sin(a),1.2),(.42*math.cos(a),.42*math.sin(a),0),.022,WD) for a in(.5,2.6,4.7)];k.box('timber',-.2,.2,-.18,.14,1.2,1.58,mul(WD,1.2))   # the big camera and its cloth

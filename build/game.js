@@ -6,7 +6,7 @@ import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 import {FullScreenQuad} from 'three/addons/postprocessing/Pass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {G as HU,patch,texReady,onTex} from './mat.js';
-import {b64,loadCast,cast as CAST,makeRig,pose} from './people.js';
+import {b64,bytes,loadCast,cast as CAST,makeRig,pose} from './people.js';
 import {ground,steer,flinch,kick} from './motion.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {makeLife,stroke,handle} from './life.js';
@@ -34,7 +34,8 @@ addEventListener('resize',size);
 await Promise.race([document.fonts?.load("600 30px 'Noto Serif Armenian'",'Տ').then(()=>document.fonts.load('54px Federo')).catch(()=>0),new Promise(r=>setTimeout(r,2500))]);
 const LEAD=['levon','yusuf','polis','polis2','jandarma','komiser','anahit'],TOWN=['m_priest','c_julian','w_matron','w_seamstress','m_poet','polis3','jandarma2','c_jurgen','c_alfred','w_greek','w_carsaf','w_grandmother','w_sephardic','m_hamal','m_simit','m_grocer','m_clerk','m_levantine','m_sailor','polis4','jandarma3','hafiye','w_student','m_dervish','m_waiter','w_nurse','m_tram','w_flowers','m_printer','w_lady','m_coffee','w_widow','m_fisher'];
 if(touch)TOWN.length=18; // phones: fewer people in memory
-let kit,props,kit2,done=0;const bar=t=>{const e=$('load');if(e)e.textContent=t},tick=()=>bar(`Lighting the lamps of Pera  ${Math.round(++done/(LEAD.length+9)*100)}%`);
+$('pp').onclick=()=>{$('ppl').classList.add('on')};$('pb').onclick=()=>{$('ppl').classList.remove('on')};
+let kit,props,kit2,done=0;const bar=t=>{$('go').textContent=t}   /* the menu is there from the first moment; its button tells how far the city is */,tick=()=>bar(`Lighting the lamps  ${Math.round(++done/(LEAD.length+9)*100)}%`);
 try{[kit,props,kit2]=(await Promise.all([b64('./quarter-model.js'),b64('./props-model.js'),b64('./side-model.js')])).map(g=>g.scene);tick();tick();await loadCast(LEAD,tick)}catch(e){bar('The city could not be loaded. Please reload the page.');throw e}
 const W=buildCity(scene,kit,props,kit2);await texReady();
 const pm=new THREE.PMREMGenerator(R);let envK=-1;const relight=k=>{if(Math.abs(k-envK)<.14)return;envK=k;const s=new THREE.Scene();s.add(W.sky);const o=scene.environment;scene.environment=pm.fromScene(s,.02,.1,3000).texture;o?.dispose();scene.add(W.sky)};
@@ -68,9 +69,9 @@ function setTime(k){if(Math.abs(k-tod)<.002)return;tod=k;W.U.k.value=k;const h=G
 // ---------- sound: recordings in sfx.js, placed left and right and further away by where they happen
 let A,master;
 const snd={init(){if(A)return A.resume();try{A=new AudioContext()}catch{return}master=A.createGain();master.gain.value=.55;const c=A.createDynamicsCompressor();master.connect(c);c.connect(A.destination);
-    const de=async x=>A.decodeAudioData(Uint8Array.from(atob(x),c=>c.charCodeAt(0)).buffer);
+    const de=async x=>A.decodeAudioData(bytes(x).buffer);
     import('./sfx.js').then(async m=>{for(const k in m.default){const L=await Promise.all(m.default[k].map(de));if(k.startsWith('L_')){const q=A.createBufferSource(),g=A.createGain(),p=A.createStereoPanner(),D=Math.floor(L[0].duration-.45);q.buffer=L[0];q.loop=true;q.loopStart=.2;q.loopEnd=.2+D;g.gain.value=0;q.connect(g).connect(p).connect(master);q.start(0,.2+Math.random()*D*.9);this.L[k.slice(2)]={g,p}}else this.B[k]=L}}).catch(e=>console.warn('sounds',e.message));
-    (async()=>{for(const u of['./voice.js','./talk.js']){const m=await import(u).catch(()=>null);if(!m)continue;for(const k in m.default){const b=await A.decodeAudioData(Uint8Array.from(atob(m.default[k]),c=>c.charCodeAt(0)).buffer),d=b.getChannelData(0),n=Math.floor(b.sampleRate/60),e=[];let mx=0;for(let i=0;i<d.length;i+=n){let s=0;for(let j=i;j<i+n&&j<d.length;j+=3)s+=d[j]*d[j];s=Math.sqrt(s/n*3);e.push(s);mx=Math.max(mx,s)}this.V[k]={b,e:e.map(x=>cl((x/mx-.06)*1.55,0,1))}}}})()},V:{},
+    (async()=>{for(const u of['./voice.js','./talk.js']){const m=await import(u).catch(()=>null);if(!m)continue;for(const k in m.default){const b=await A.decodeAudioData(bytes(m.default[k]).buffer),d=b.getChannelData(0),n=Math.floor(b.sampleRate/60),e=[];let mx=0;for(let i=0;i<d.length;i+=n){let s=0;for(let j=i;j<i+n&&j<d.length;j+=3)s+=d[j]*d[j];s=Math.sqrt(s/n*3);e.push(s);mx=Math.max(mx,s)}this.V[k]={b,e:e.map(x=>cl((x/mx-.06)*1.55,0,1))}}}})()},V:{},
   voice(k,vol=1,text=''){const v=this.V[k],t0=time;if(!v||!A){const d=1.2+text.length*.055;return{d,env:()=>{const t=time-t0;return t<d-.4?Math.max(0,.5+.5*Math.sin(t*17))*(.5+.5*Math.sin(t*5.3)):0},stop(){}}}
     const s=A.createBufferSource(),g=A.createGain();s.buffer=v.b;g.gain.value=vol*1.5;s.connect(g).connect(master);s.start();return{d:v.b.duration,env:()=>v.e[Math.floor((time-t0)*60)]||0,stop(){try{s.stop()}catch{}}}},
   // somebody in the street says something: heard from where they stand
@@ -87,7 +88,7 @@ const snd={init(){if(A)return A.resume();try{A=new AudioContext()}catch{return}m
   at(x,y,z,R){const e=cam.position,dx=x-e.x,dz=z-e.z,d=Math.hypot(dx,(y-e.y)*1.5,dz);return[Math.max(0,1-d/R)**2,(dx*Math.cos(yaw)-dz*Math.sin(yaw))/Math.max(d,1)]},
   // the soundtrack: one track a place, crossfading; each goes on from where it stopped. It steps back when people speak.
   M:{},cur:null,heat:0,fk:'fight',song(){const m=mode;if(m==='menu'||m==='dead'||m==='end'||!S)return'menu';if(m==='sail'||S.boat)return'end';if(S.hold>0)return'quay';if(this.heat>0)return this.fk;return S.got&&P.z<-172?'stairs':'street'},
-  async track(k){const t=this.M[k]||={pos:0};if(t.b||t.w)return;t.w=1;try{t.b=await A.decodeAudioData(Uint8Array.from(atob((await import(`./m_${k}.js`)).default),c=>c.charCodeAt(0)).buffer)}catch(e){console.warn('music',k,e.message);t.bad=1}t.w=0},
+  async track(k){const t=this.M[k]||={pos:0};if(t.b||t.w)return;t.w=1;try{t.b=await A.decodeAudioData(bytes((await import(`./m_${k}.js`)).default).buffer)}catch(e){console.warn('music',k,e.message);t.bad=1}t.w=0},
   begin(k){const t=this.M[k],q=A.createBufferSource(),g=A.createGain(),n=A.currentTime;q.buffer=t.b;if(t.pos>t.b.duration-8)t.pos=0;g.gain.setValueAtTime(0,n);g.gain.linearRampToValueAtTime(1,n+(t.pos?1.8:.6));q.connect(g).connect(this.bus);q.start(n,t.pos);t.q=q;t.g=g;t.t0=n-t.pos},
   stop(k,d){const t=this.M[k];if(!t?.q)return;const n=A.currentTime;t.pos=n-t.t0;t.g.gain.cancelScheduledValues(n);t.g.gain.setValueAtTime(t.g.gain.value,n);t.g.gain.linearRampToValueAtTime(0,n+d);t.q.stop(n+d+.1);t.q=null},
   music(dt){if(!A)return;const lit=A.state==='running';if(lit!==this.lit){this.lit=lit;$('mu').hidden=lit}if(!this.bus){this.bus=A.createGain();this.bus.gain.value=0;this.bus.connect(master)}
@@ -657,9 +658,9 @@ function step(dt){
   if(self.__rs?.dry)return;comp?comp.render():R.render(scene,cam);
 }
 loadCast(TOWN).then(()=>{if(CAST.m_priest){const p=sexton.root.position.clone();sexton.root.removeFromParent();sexton=rig('m_priest',null);sexton.st=2;sexton.root.position.copy(p);sexton.root.rotation.y=-Math.PI/2}aboard();sitDown();self.__rs&&(self.__rs.town=1)}).catch(e=>console.warn('town',e.message));
-setTime(0);bar('Lighting the lamps of Pera  100%');if(comp)R.setRenderTarget(comp.renderTarget1);{const c=R.compileAsync(scene,cam).catch(()=>0);R.setRenderTarget(null);await Promise.race([c,new Promise(r=>setTimeout(r,20000))])}await new Promise(r=>setTimeout(r,30));cam.position.set(0,32,10);cam.lookAt(0,32,-60);cam.updateMatrixWorld();{const t=performance.now();comp?comp.render():R.render(scene,cam);R.getContext().finish();self.__warm=performance.now()-t}
-$('load').remove();S=fresh();save=JSON.stringify(S);show('menu');
-const hot=self.claude?.hot;hot?.snapshot?.(()=>({save:mode==='menu'||mode==='end'?null:save}));$('pp').onclick=()=>{$('ppl').classList.add('on')};$('pb').onclick=()=>{$('ppl').classList.remove('on')};
+setTime(0);bar('Lighting the lamps  100%');if(comp)R.setRenderTarget(comp.renderTarget1);{const c=R.compileAsync(scene,cam).catch(()=>0);R.setRenderTarget(null);await Promise.race([c,new Promise(r=>setTimeout(r,20000))])}await new Promise(r=>setTimeout(r,30));cam.position.set(0,32,10);cam.lookAt(0,32,-60);cam.updateMatrixWorld();{const t=performance.now();comp?comp.render():R.render(scene,cam);R.getContext().finish();self.__warm=performance.now()-t}
+$('go').disabled=false;$('mu').hidden=false;$('go').textContent='Go out into the street';S=fresh();save=JSON.stringify(S);show('menu');
+const hot=self.claude?.hot;hot?.snapshot?.(()=>({save:mode==='menu'||mode==='end'?null:save}));
 const boot=d=>{if(d?.save){reset(JSON.parse(d.save));show('pause')}};hot?.ready?hot.ready(boot):boot(hot?.data);
 self.__rs={goIn,goOut,rooms:()=>roomsG,ROOMS,keeper:()=>keeper,walk,NAV,route,clear,inside,lane,LANES,STREETS,near,hide,stab,dare,cover,squad,civHit,stray,tell,chatWith,conv:()=>conv,shout,cx,snd,audio:()=>A,mix:()=>master,cam,life:()=>life,ride:()=>ride,dress:dressUp,base,hero:()=>hero,comp:()=>comp,draw:(p,t,f=40)=>{cam.position.set(...p);cam.lookAt(...t);cam.fov=f;cam.updateProjectionMatrix();cam.updateMatrixWorld();cull();hero.root.visible=true;if(hero.gun)hero.gun.visible=true;comp?comp.render():R.render(scene,cam)},rig,pose,talk,THREE,kit,W,scene,get cast(){return CAST},sexton:()=>sexton,yusuf,step,swap,hurt,reset,start,show,spawn,get S(){return S},P,get foes(){return foes},keys:()=>keys,view:(y,p)=>{yaw=y;pit=p},shoot,get mode(){return mode},R,kill:()=>foes.forEach(f=>f.dead||hurtFoe(f,999)),crowd:()=>crowd.length,people:()=>crowd,sits:()=>sits,barks:BARK,snd,hushSay:()=>{sayT=0;barkT=-1}};
 requestAnimationFrame(frame);

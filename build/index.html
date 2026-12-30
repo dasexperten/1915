@@ -48,7 +48,7 @@ small{font-size:14px;opacity:.8;display:block;margin-top:16px}
 #dir{position:absolute;left:50%;top:50%;width:0;height:0;opacity:0}
 #dir::before{content:"";position:absolute;left:-34px;top:-130px;width:68px;height:12px;background:var(--red);clip-path:polygon(50% 0,100% 100%,0 100%)}
 #hud.talk>*:not(#say){display:none!important}#hud.talk::before,#hud.talk::after{content:"";position:absolute;left:0;right:0;height:11vh;background:#04060e}#hud.talk::before{top:0}#hud.talk::after{bottom:0}#hud.talk #say{bottom:13vh;z-index:1}.tch #hud.talk #say{width:88vw}
-#touch{display:none}.tch #touch{display:block}
+button:disabled{background:rgba(246,231,204,.14);color:var(--ink);cursor:progress}#touch{display:none}.tch #touch{display:block}
 #touch button{position:absolute;pointer-events:auto;width:66px;height:66px;min-height:0;padding:0;border-radius:50%;font-size:15px;background:rgba(13,20,48,.65);box-shadow:inset 0 0 0 2px var(--ink)}
 #touch #tf{right:22px;bottom:96px;width:86px;height:86px;background:rgba(216,65,47,.85)}#touch #tr{right:122px;bottom:92px}#touch #te{right:32px;bottom:196px}#touch #tw{right:118px;bottom:172px}#touch #tj{right:204px;bottom:128px}#touch #tk{right:204px;bottom:48px}#touch #th{right:118px;bottom:252px}#ammo b.txt{font-size:22px}
 #fade{position:fixed;inset:0;background:#04060e;opacity:0;pointer-events:none;transition:opacity .22s}#fade.on{opacity:1}#map{position:absolute;right:24px;top:22px;width:168px;height:168px}.tch #map{width:104px;height:104px;right:12px;top:12px}.tch #hp{bottom:auto;top:128px}.tch #ammo{bottom:12px}.tch #say{width:50vw;font-size:17px}.tch #ammo b{font-size:32px}
@@ -82,51 +82,51 @@ small{font-size:14px;opacity:.8;display:block;margin-top:16px}
 <link rel="modulepreload" href="c_anahit.js">
 <link rel="preload" as="fetch" crossorigin href="clips.json">
 <link rel="preload" as="fetch" crossorigin href="faces.json">
-<link rel="preload" as="image" crossorigin href="tex/f/levon.webp">
-<link rel="preload" as="image" crossorigin href="tex/f/yusuf.webp">
-<link rel="preload" as="image" crossorigin href="tex/f/polis.webp">
-<link rel="preload" as="image" crossorigin href="tex/f/polis2.webp">
-<link rel="preload" as="image" crossorigin href="tex/f/jandarma.webp">
-<link rel="preload" as="image" crossorigin href="tex/f/komiser.webp">
-<link rel="preload" as="image" crossorigin href="tex/f/anahit.webp">
-<link rel="preload" as="image" crossorigin href="tex/cob_a.jpg">
-<link rel="preload" as="image" crossorigin href="tex/cob_d.jpg">
-<link rel="preload" as="image" crossorigin href="tex/cob_n.jpg">
-<link rel="preload" as="image" crossorigin href="tex/pave_a.jpg">
-<link rel="preload" as="image" crossorigin href="tex/pave_d.jpg">
-<link rel="preload" as="image" crossorigin href="tex/pave_n.jpg">
-<link rel="preload" as="image" crossorigin href="tex/stone_a.jpg">
-<link rel="preload" as="image" crossorigin href="tex/stone_d.jpg">
-<link rel="preload" as="image" crossorigin href="tex/stone_n.jpg">
-<link rel="preload" as="image" crossorigin href="tex/wall_a.jpg">
-<link rel="preload" as="image" crossorigin href="tex/wall_d.jpg">
-<link rel="preload" as="image" crossorigin href="tex/wall_n.jpg">
-<link rel="preload" as="image" crossorigin href="tex/trim_a.jpg">
-<link rel="preload" as="image" crossorigin href="tex/trim_d.jpg">
-<link rel="preload" as="image" crossorigin href="tex/trim_n.jpg">
-<link rel="preload" as="image" crossorigin href="tex/plank_a.jpg">
-<link rel="preload" as="image" crossorigin href="tex/plank_d.jpg">
-<link rel="preload" as="image" crossorigin href="tex/plank_n.jpg">
-<link rel="preload" as="image" crossorigin href="tex/roof_a.jpg">
-<link rel="preload" as="image" crossorigin href="tex/roof_d.jpg">
-<link rel="preload" as="image" crossorigin href="tex/roof_n.jpg">
-<link rel="preload" as="image" crossorigin href="tex/boards_a.jpg">
-<link rel="preload" as="image" crossorigin href="tex/boards_d.jpg">
-<link rel="preload" as="image" crossorigin href="tex/boards_n.jpg">
-<link rel="preload" as="image" crossorigin href="tex/timber_a.jpg">
-<link rel="preload" as="image" crossorigin href="tex/timber_d.jpg">
-<link rel="preload" as="image" crossorigin href="tex/timber_n.jpg">
-<link rel="preload" as="image" crossorigin href="tex/cloth_a.jpg">
-<link rel="preload" as="image" crossorigin href="tex/cloth_d.jpg">
-<link rel="preload" as="image" crossorigin href="tex/cloth_n.jpg">
-<link rel="preload" as="image" crossorigin href="tex/far_d.jpg">
-<link rel="preload" as="image" crossorigin href="tex/far_e.jpg">
-<link rel="preload" as="image" crossorigin href="tex/sky0.jpg">
-<link rel="preload" as="image" crossorigin href="tex/sky1.jpg">
-<link rel="preload" as="image" crossorigin href="tex/rooms.jpg">
-<link rel="preload" as="image" crossorigin href="tex/posters.jpg">
-<link rel="preload" as="image" crossorigin href="tex/shops.jpg">
-<link rel="preload" as="image" crossorigin href="tex/leaf.png">
+<link rel="preload" as="fetch" crossorigin href="tex/f/levon.webp">
+<link rel="preload" as="fetch" crossorigin href="tex/f/yusuf.webp">
+<link rel="preload" as="fetch" crossorigin href="tex/f/polis.webp">
+<link rel="preload" as="fetch" crossorigin href="tex/f/polis2.webp">
+<link rel="preload" as="fetch" crossorigin href="tex/f/jandarma.webp">
+<link rel="preload" as="fetch" crossorigin href="tex/f/komiser.webp">
+<link rel="preload" as="fetch" crossorigin href="tex/f/anahit.webp">
+<link rel="preload" as="fetch" crossorigin href="tex/cob_a.jpg">
+<link rel="preload" as="fetch" crossorigin href="tex/cob_d.jpg">
+<link rel="preload" as="fetch" crossorigin href="tex/cob_n.jpg">
+<link rel="preload" as="fetch" crossorigin href="tex/pave_a.jpg">
+<link rel="preload" as="fetch" crossorigin href="tex/pave_d.jpg">
+<link rel="preload" as="fetch" crossorigin href="tex/pave_n.jpg">
+<link rel="preload" as="fetch" crossorigin href="tex/stone_a.jpg">
+<link rel="preload" as="fetch" crossorigin href="tex/stone_d.jpg">
+<link rel="preload" as="fetch" crossorigin href="tex/stone_n.jpg">
+<link rel="preload" as="fetch" crossorigin href="tex/wall_a.jpg">
+<link rel="preload" as="fetch" crossorigin href="tex/wall_d.jpg">
+<link rel="preload" as="fetch" crossorigin href="tex/wall_n.jpg">
+<link rel="preload" as="fetch" crossorigin href="tex/trim_a.jpg">
+<link rel="preload" as="fetch" crossorigin href="tex/trim_d.jpg">
+<link rel="preload" as="fetch" crossorigin href="tex/trim_n.jpg">
+<link rel="preload" as="fetch" crossorigin href="tex/plank_a.jpg">
+<link rel="preload" as="fetch" crossorigin href="tex/plank_d.jpg">
+<link rel="preload" as="fetch" crossorigin href="tex/plank_n.jpg">
+<link rel="preload" as="fetch" crossorigin href="tex/roof_a.jpg">
+<link rel="preload" as="fetch" crossorigin href="tex/roof_d.jpg">
+<link rel="preload" as="fetch" crossorigin href="tex/roof_n.jpg">
+<link rel="preload" as="fetch" crossorigin href="tex/boards_a.jpg">
+<link rel="preload" as="fetch" crossorigin href="tex/boards_d.jpg">
+<link rel="preload" as="fetch" crossorigin href="tex/boards_n.jpg">
+<link rel="preload" as="fetch" crossorigin href="tex/timber_a.jpg">
+<link rel="preload" as="fetch" crossorigin href="tex/timber_d.jpg">
+<link rel="preload" as="fetch" crossorigin href="tex/timber_n.jpg">
+<link rel="preload" as="fetch" crossorigin href="tex/cloth_a.jpg">
+<link rel="preload" as="fetch" crossorigin href="tex/cloth_d.jpg">
+<link rel="preload" as="fetch" crossorigin href="tex/cloth_n.jpg">
+<link rel="preload" as="fetch" crossorigin href="tex/far_d.jpg">
+<link rel="preload" as="fetch" crossorigin href="tex/far_e.jpg">
+<link rel="preload" as="fetch" crossorigin href="tex/sky0.jpg">
+<link rel="preload" as="fetch" crossorigin href="tex/sky1.jpg">
+<link rel="preload" as="fetch" crossorigin href="tex/rooms.jpg">
+<link rel="preload" as="fetch" crossorigin href="tex/posters.jpg">
+<link rel="preload" as="fetch" crossorigin href="tex/shops.jpg">
+<link rel="preload" as="fetch" crossorigin href="tex/leaf.png">
 </head><body>
 <canvas id="c"></canvas>
 <div class="lay" id="vig"></div><div class="lay" id="hurt"></div>
@@ -141,11 +141,11 @@ small{font-size:14px;opacity:.8;display:block;margin-top:16px}
 </div>
 <div id="fade"></div>
 <div id="card"><img id="ci" alt=""><div><h2 id="ct"></h2><p id="cp"></p><small>Click, tap or press any key</small></div></div>
-<section class="scr" id="menu"><img class="pic" src="tex/s_menu.jpg" alt=""><div>
+<section class="scr on" id="menu"><img class="pic" src="tex/s_menu.jpg" alt=""><div>
  <p class="arm" lang="hy">Կոստանդնուպոլիս</p><h1>1915</h1>
  <p>Constantinople, the evening of 24 April 1915. The police are going from door to door with a list of Armenian names. Yours is on it.</p>
  <p>You are Levon, a typesetter from Pera. Save the parish registers, warn the families you can, and reach the boat on the Golden Horn.</p>
- <button id="go">Go out into the street</button><button id="pp" class="two">People of the city</button> <button id="mu" class="two">Music on</button>
+ <button id="go" disabled>Lighting the lamps</button><button id="pp" class="two">People of the city</button> <button id="mu" class="two" hidden>Music on</button>
  <dl><dt>W A S D</dt><dd>Move</dd><dt>Mouse</dt><dd>Look, fire</dd><dt>Right button</dt><dd>Aim</dd><dt>Shift</dt><dd>Run</dd><dt>Space</dt><dd>Vault, dodge</dd><dt>C</dt><dd>Crouch</dd><dt>R</dt><dd>Reload</dd><dt>E, hold</dt><dd>Knock, take, talk</dd><dt>H</dt><dd>Hide the weapon</dd><dt>F</dt><dd>Knife</dd><dt>1, 2, 3</dt><dd>Revolver, rifle, knife</dd></dl>
  <small>Levon and the people he meets are fictional. The arrests and the landmarks are real; the street plan is condensed. Contains gun violence. Spoken in Armenian and Turkish, with English subtitles. Best with sound.</small>
 </div></section>
@@ -157,7 +157,6 @@ small{font-size:14px;opacity:.8;display:block;margin-top:16px}
  <p>It marked the beginning of the Armenian Genocide. Estimates of the dead commonly range from 600,000 to 1.5 million. Armenians remember them every year on 24 April.</p>
  <button id="rs">Play again</button></div></section>
 <section class="scr" id="ppl"><div><h2>People of the city</h2><button id="pb">Back</button><ul><li><img src="tex/p/levon.jpg" alt="" loading="lazy"><span>Levon, typesetter</span></li><li><img src="tex/p/w_matron.jpg" alt="" loading="lazy"><span>Mrs. Garabedian</span></li><li><img src="tex/p/c_julian.jpg" alt="" loading="lazy"><span>Dr. Nersesian</span></li><li><img src="tex/p/anahit.jpg" alt="" loading="lazy"><span>Miss Arshaluys</span></li><li><img src="tex/p/w_seamstress.jpg" alt="" loading="lazy"><span>Mrs. Manukian</span></li><li><img src="tex/p/m_poet.jpg" alt="" loading="lazy"><span>Old Mihran, poet</span></li><li><img src="tex/p/m_priest.jpg" alt="" loading="lazy"><span>Father Ghevont</span></li><li><img src="tex/p/yusuf.jpg" alt="" loading="lazy"><span>Yusuf, boatman</span></li><li><img src="tex/p/w_student.jpg" alt="" loading="lazy"><span>College graduate</span></li><li><img src="tex/p/m_printer.jpg" alt="" loading="lazy"><span>Master printer</span></li><li><img src="tex/p/w_grandmother.jpg" alt="" loading="lazy"><span>Grandmother</span></li><li><img src="tex/p/m_dervish.jpg" alt="" loading="lazy"><span>Dervish of the Galata lodge</span></li><li><img src="tex/p/m_coffee.jpg" alt="" loading="lazy"><span>Coffee seller</span></li><li><img src="tex/p/w_flowers.jpg" alt="" loading="lazy"><span>Flower seller</span></li><li><img src="tex/p/m_simit.jpg" alt="" loading="lazy"><span>Bread seller</span></li><li><img src="tex/p/m_fisher.jpg" alt="" loading="lazy"><span>Fisherman</span></li><li><img src="tex/p/w_nurse.jpg" alt="" loading="lazy"><span>Nurse</span></li><li><img src="tex/p/w_lady.jpg" alt="" loading="lazy"><span>Lady of Pera</span></li><li><img src="tex/p/w_widow.jpg" alt="" loading="lazy"><span>Widow of Galata</span></li><li><img src="tex/p/w_greek.jpg" alt="" loading="lazy"><span>Greek lady</span></li><li><img src="tex/p/w_carsaf.jpg" alt="" loading="lazy"><span>Turkish lady</span></li><li><img src="tex/p/w_sephardic.jpg" alt="" loading="lazy"><span>Woman of Galata</span></li><li><img src="tex/p/m_waiter.jpg" alt="" loading="lazy"><span>Waiter</span></li><li><img src="tex/p/m_grocer.jpg" alt="" loading="lazy"><span>Grocer</span></li><li><img src="tex/p/m_hamal.jpg" alt="" loading="lazy"><span>Porter</span></li><li><img src="tex/p/m_tram.jpg" alt="" loading="lazy"><span>Tram conductor</span></li><li><img src="tex/p/m_clerk.jpg" alt="" loading="lazy"><span>Civil servant</span></li><li><img src="tex/p/m_levantine.jpg" alt="" loading="lazy"><span>Merchant</span></li><li><img src="tex/p/m_sailor.jpg" alt="" loading="lazy"><span>Ferry sailor</span></li><li><img src="tex/p/c_jurgen.jpg" alt="" loading="lazy"><span>Railway engineer</span></li><li><img src="tex/p/c_alfred.jpg" alt="" loading="lazy"><span>Embassy lawyer</span></li><li><img src="tex/p/polis.jpg" alt="" loading="lazy"><span>Policeman</span></li><li><img src="tex/p/polis2.jpg" alt="" loading="lazy"><span>Policeman</span></li><li><img src="tex/p/polis3.jpg" alt="" loading="lazy"><span>Policeman</span></li><li><img src="tex/p/polis4.jpg" alt="" loading="lazy"><span>Policeman</span></li><li><img src="tex/p/jandarma.jpg" alt="" loading="lazy"><span>Gendarme</span></li><li><img src="tex/p/jandarma2.jpg" alt="" loading="lazy"><span>Gendarme</span></li><li><img src="tex/p/jandarma3.jpg" alt="" loading="lazy"><span>Gendarme sergeant</span></li><li><img src="tex/p/komiser.jpg" alt="" loading="lazy"><span>Commissioner</span></li><li><img src="tex/p/hafiye.jpg" alt="" loading="lazy"><span>Secret police</span></li></ul></div></section>
-<div id="load">Lighting the lamps of Pera</div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module" src="city.js"></script>
 <script type="module" src="game.js"></script>

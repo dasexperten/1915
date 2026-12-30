@@ -4,7 +4,9 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
 import {patch,tex,G} from './mat.js';
 const Q=THREE.Quaternion,V=THREE.Vector3,gl=new GLTFLoader();
-export const b64=async u=>gl.parseAsync(Uint8Array.from(atob((await import(u)).default),c=>c.charCodeAt(0)).buffer,'');
+// base64 to bytes: built in where the browser has it, otherwise a plain loop
+export const bytes=s=>{if(Uint8Array.fromBase64)return Uint8Array.fromBase64(s);const t=atob(s),n=t.length,u=new Uint8Array(n);for(let i=0;i<n;i++)u[i]=t.charCodeAt(i);return u};
+export const b64=async u=>gl.parseAsync(bytes((await import(u)).default).buffer,'');
 let RAW,SRC,FACE;
 const SKIRT=/^w_|anahit|m_priest|m_dervish|m_coffee/,COAT=/hafiye|komiser|jandarma2|polis3|polis4|m_clerk|c_jurgen|m_simit|m_waiter|m_tram/,VEIL=/w_grandmother|w_carsaf|w_nurse|w_widow|w_sephardic/;   // what hangs: a skirt or robe, a long coat, a head cloth
 // A living face: large portrait on the front of the head, jaw and lips that open, eyelids that close. Works in the rest pose, so it follows any skeleton.
