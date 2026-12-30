@@ -1,0 +1,7 @@
+// A real minute of fighting: how often they shout, what, in which voices, and that the music does not vanish under it
+import{g,b,w}from'./lib.mjs';await g.waitForFunction('window.__rs.town',{timeout:90000});await g.mouse.click(300,100);
+await g.waitForFunction("__rs.snd.V.s3_13&&__rs.snd.V.t_m_dervish_2",{timeout:30000});
+const r=await g.evaluate(async()=>{const r=__rs,w=ms=>new Promise(q=>setTimeout(q,ms));r.plain=1;r.start();r.show('play');for(let i=0;i<9;i++)r.S.done[i]=1;r.S.hold=-1;r.S.got=1;r.P.set(4,0,-184);const log=[],o=r.snd.from;r.snd.from=function(k,...a){const v=o.call(this,k,...a);log.push([k,performance.now()]);return v};
+ for(const q of[['polis',-204,8],['jandarma',-212,12],['komiser',-208,3],['polis',-214,-14]])r.spawn(...q);r.foes.forEach(f=>f.see=1);let hit=0,mus=[],lips=0;const t=performance.now();let k=0;while(performance.now()-t<45000){await w(50);r.S.hp=100;r.P.x=4;r.P.z=-184;if(k++%70===0&&r.foes.some(f=>!f.dead)){const f=r.foes.find(f=>!f.dead);f.hp=70}mus.push(r.snd.bus?.gain.value||0);for(const f of r.foes)if(f.vo)lips=Math.max(lips,f.r.face.uTalk.value)}
+ const S=log.filter(x=>/^s\d/.test(x[0]));return{shouts:S.length,abuse:S.filter(x=>+x[0].split('_')[1]<8).length,voices:new Set(S.map(x=>x[0][1])).size,different:new Set(S.map(x=>x[0])).size,lips:+lips.toFixed(2),music:+(mus.reduce((a,b)=>a+b)/mus.length).toFixed(2),others:log.filter(x=>!/^s\d/.test(x[0])).map(x=>x[0]).join(' ')}});
+console.log('45 seconds of fighting',JSON.stringify(r));await b.close();process.exit(r.shouts>8&&r.abuse>5?0:1)

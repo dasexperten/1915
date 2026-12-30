@@ -1,7 +1,9 @@
 # 1915
 Browser action game set in Constantinople on the evening of 24 April 1915.
 
-Play: https://claude.ai/artifact/3yFsFxPLBxCnrvkDSSrRdQ (private link)
+**Play: https://dasexperten.github.io/1915/** (desktop, with sound; about 90 MB)
+
+You are Levon, a typesetter from Pera. Save the parish registers, warn the families you can, and reach the boat on the Golden Horn. Spoken in Armenian and Turkish with English subtitles. Contains gun violence and the ethnic abuse of the time, shouted by the police.
 
 - `build/` is exactly what is served
 - `blender/` buildings, download and packing scripts. Characters: `pack.py`, `pad.py`, `../test/squeeze.mjs`, `tojs.py`, in that order
@@ -16,6 +18,8 @@ Play: https://claude.ai/artifact/3yFsFxPLBxCnrvkDSSrRdQ (private link)
 | `motion.js` | all body movement on top of the recorded clips: feet on the ground, aiming, reloading, each person's own walk |
 | `city.js` | streets, houses, shops, churchyard, square, stairs, quay, water |
 | `life.js` | everything that moves by itself: tram, steamer, boats, birds, cats, smoke, washing, hanging signs, crane |
+| `cover.js` | where a policeman can hide, shoot from, and how he gets there |
+| `lines.js` | everything people say, as subtitles; sound in `voice.js` (story) and `talk.js` (street, police) |
 | `mat.js` | surfaces: grime, wet stones, lit rooms and curtains with people behind them, wind |
 | `people.js` | faces that blink and speak, woven cloth, skirts, coats and head cloths that trail behind the body |
 
@@ -26,6 +30,7 @@ Never raise a number that may be negative to a power in a surface formula: one b
 - Story and play: `story`, `doors`, `talk`, `bark`, `cards`, `combat`, `phone`, `camera`, `sound`, `bot` (plays the whole game by itself)
 - `./bots.sh 14` plays the whole game 14 times and counts deaths. Run it before and after any change to the enemies; one play proves nothing
 - `posts` fires a shot beside everybody who has a task or a seat: they must run, and be back after a restart. `taken` checks the arrest and "Try again". `doubles` checks that nobody stands in the city twice
+- `minds` shows how the police behave and what bullets do to passers-by, `shouts` counts what they shout in a real minute of fighting, `music-check` follows the soundtrack. `VIEW=480x270` makes any check quicker on a slow graphics card
 - `perf` times a frame in five places, `cost` shows what the time is spent on. Run them alone, with no other check
 - `node film.mjs <folder> <scene> ...` films a movement as a strip of pictures; the scenes are in `film-scenes.mjs`. `node shot2.mjs <folder> '[["name",x,z,yaw,pitch]]'` takes single views
 - `BUILD=<folder>` tests another copy of the game, `LIMIT=<seconds>` stops a check that hangs
