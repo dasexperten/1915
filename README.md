@@ -1,7 +1,7 @@
 # 1915
 Browser action game set in Constantinople on the evening of 24 April 1915.
 
-**Play: https://dasexperten.github.io/1915/** (desktop, with sound; about 90 MB)
+**Play:** https://game-1915.dasexperten.workers.dev or https://dasexperten.github.io/1915/ (desktop, with sound; about 90 MB)
 
 You are Levon, a typesetter from Pera. Save the parish registers, warn the families you can, and reach the boat on the Golden Horn. Spoken in Armenian and Turkish with English subtitles. Contains gun violence and the ethnic abuse of the time, shouted by the police.
 
@@ -30,6 +30,7 @@ Never raise a number that may be negative to a power in a surface formula: one b
 - Story and play: `story`, `doors`, `talk`, `bark`, `cards`, `combat`, `phone`, `camera`, `sound`, `bot` (plays the whole game by itself)
 - `./bots.sh 14` plays the whole game 14 times and counts deaths. Run it before and after any change to the enemies; one play proves nothing
 - `posts` fires a shot beside everybody who has a task or a seat: they must run, and be back after a restart. `taken` checks the arrest and "Try again". `doubles` checks that nobody stands in the city twice
+- `knife` checks the hidden weapon and the blade, `net` lists what is downloaded before the menu
 - `minds` shows how the police behave and what bullets do to passers-by, `shouts` counts what they shout in a real minute of fighting, `music-check` follows the soundtrack. `VIEW=480x270` makes any check quicker on a slow graphics card
 - `perf` times a frame in five places, `cost` shows what the time is spent on. Run them alone, with no other check
 - `node film.mjs <folder> <scene> ...` films a movement as a strip of pictures; the scenes are in `film-scenes.mjs`. `node shot2.mjs <folder> '[["name",x,z,yaw,pitch]]'` takes single views
@@ -43,3 +44,7 @@ The scripts use fixed paths under `C:/Users/user/red-sunday-1915`.
 Sounds: recordings from ElevenLabs sound effects (originals in the release `sounds-1`); `art/sfx.py` trims and packs them into `build/sfx.js`. Music: six tracks the Owner picked from the Drive folder SOUNDTRACKS, packed by `art/music.py` into `build/m_*.js`; where each one plays is in `song()` in `game.js`, checked by `test/music-check.mjs`. `test/serve.mjs` plays the game on this PC, `test/music.mjs` is the page for choosing the soundtrack.
 
 Surfaces, skies and props: Poly Haven (CC0). Figures and motion: Meshy through Higgsfield, from our own drawings. Faces are invented, apart from the company characters Julian, Jurgen and Alfred.
+
+## Cloudflare
+
+`wrangler.jsonc` serves `build/` as it is. After a push to `main`: `npx wrangler deploy` from a clean tree. GitHub Pages updates itself.

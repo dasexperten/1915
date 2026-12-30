@@ -25,3 +25,7 @@ Eastern Armenian, ElevenLabs v4, native Turkish voices, each line starts with th
 | v_c_alfred | Alfred | Adilcan | Այս գիշեր դեսպանին կգրեմ։ Աստված գիտի՝ կօգնի՞ արդյոք։ |
 | v_w_student | Student | Derya | Լևո՞ն։ Ուսուցչիս տարան։ Հողաթափերով տարան։ |
 | v_w_nurse | Nurse | Nazlı | Եթե վիրավոր ես, հիվանդանոց արի, հետևի դարպասով։ |
+
+## Close fight
+
+- `L_9` Levon (voice Can Seckin, eleven_v4): Արի ստե՛ղ, ես քեզ ասե՛մ, բա՛։ / Come here, I will tell you something!

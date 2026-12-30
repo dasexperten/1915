@@ -50,7 +50,7 @@ small{font-size:14px;opacity:.8;display:block;margin-top:16px}
 #hud.talk>*:not(#say){display:none!important}#hud.talk::before,#hud.talk::after{content:"";position:absolute;left:0;right:0;height:11vh;background:#04060e}#hud.talk::before{top:0}#hud.talk::after{bottom:0}#hud.talk #say{bottom:13vh;z-index:1}.tch #hud.talk #say{width:88vw}
 #touch{display:none}.tch #touch{display:block}
 #touch button{position:absolute;pointer-events:auto;width:66px;height:66px;min-height:0;padding:0;border-radius:50%;font-size:15px;background:rgba(13,20,48,.65);box-shadow:inset 0 0 0 2px var(--ink)}
-#touch #tf{right:22px;bottom:96px;width:86px;height:86px;background:rgba(216,65,47,.85)}#touch #tr{right:122px;bottom:92px}#touch #te{right:32px;bottom:196px}#touch #tw{right:118px;bottom:172px}#touch #tj{right:204px;bottom:128px}
+#touch #tf{right:22px;bottom:96px;width:86px;height:86px;background:rgba(216,65,47,.85)}#touch #tr{right:122px;bottom:92px}#touch #te{right:32px;bottom:196px}#touch #tw{right:118px;bottom:172px}#touch #tj{right:204px;bottom:128px}#touch #tk{right:204px;bottom:48px}#touch #th{right:118px;bottom:252px}#ammo b.txt{font-size:22px}
 .tch #hp{bottom:auto;top:128px}.tch #ammo{bottom:12px}.tch #say{width:50vw;font-size:17px}.tch #ammo b{font-size:32px}
 #load{position:fixed;inset:0;display:grid;place-content:center;background:var(--night);font-size:20px;text-align:center}
 @media(max-width:560px){dl{grid-template-columns:auto auto}#say{font-size:18px}#obj b{font-size:20px}}
@@ -68,7 +68,65 @@ small{font-size:14px;opacity:.8;display:block;margin-top:16px}
 @media(max-width:700px){#menu::after,#end::after{background:rgba(6,9,24,.66)}.two{margin-left:0;margin-top:10px}#ppl ul{grid-template-columns:repeat(3,1fr)}}
 .tch dl{display:none}
 @media(prefers-reduced-motion:reduce){#card.on img{animation:none}}
-</style></head><body>
+</style>
+<!-- everything the menu waits for, asked for at once instead of one after another -->
+<link rel="modulepreload" href="quarter-model.js">
+<link rel="modulepreload" href="props-model.js">
+<link rel="modulepreload" href="c_levon.js">
+<link rel="modulepreload" href="c_yusuf.js">
+<link rel="modulepreload" href="c_polis.js">
+<link rel="modulepreload" href="c_polis2.js">
+<link rel="modulepreload" href="c_jandarma.js">
+<link rel="modulepreload" href="c_komiser.js">
+<link rel="modulepreload" href="c_anahit.js">
+<link rel="preload" as="fetch" crossorigin href="clips.json">
+<link rel="preload" as="fetch" crossorigin href="faces.json">
+<link rel="preload" as="image" crossorigin href="tex/f/levon.webp">
+<link rel="preload" as="image" crossorigin href="tex/f/yusuf.webp">
+<link rel="preload" as="image" crossorigin href="tex/f/polis.webp">
+<link rel="preload" as="image" crossorigin href="tex/f/polis2.webp">
+<link rel="preload" as="image" crossorigin href="tex/f/jandarma.webp">
+<link rel="preload" as="image" crossorigin href="tex/f/komiser.webp">
+<link rel="preload" as="image" crossorigin href="tex/f/anahit.webp">
+<link rel="preload" as="image" crossorigin href="tex/cob_a.jpg">
+<link rel="preload" as="image" crossorigin href="tex/cob_d.jpg">
+<link rel="preload" as="image" crossorigin href="tex/cob_n.jpg">
+<link rel="preload" as="image" crossorigin href="tex/pave_a.jpg">
+<link rel="preload" as="image" crossorigin href="tex/pave_d.jpg">
+<link rel="preload" as="image" crossorigin href="tex/pave_n.jpg">
+<link rel="preload" as="image" crossorigin href="tex/stone_a.jpg">
+<link rel="preload" as="image" crossorigin href="tex/stone_d.jpg">
+<link rel="preload" as="image" crossorigin href="tex/stone_n.jpg">
+<link rel="preload" as="image" crossorigin href="tex/wall_a.jpg">
+<link rel="preload" as="image" crossorigin href="tex/wall_d.jpg">
+<link rel="preload" as="image" crossorigin href="tex/wall_n.jpg">
+<link rel="preload" as="image" crossorigin href="tex/trim_a.jpg">
+<link rel="preload" as="image" crossorigin href="tex/trim_d.jpg">
+<link rel="preload" as="image" crossorigin href="tex/trim_n.jpg">
+<link rel="preload" as="image" crossorigin href="tex/plank_a.jpg">
+<link rel="preload" as="image" crossorigin href="tex/plank_d.jpg">
+<link rel="preload" as="image" crossorigin href="tex/plank_n.jpg">
+<link rel="preload" as="image" crossorigin href="tex/roof_a.jpg">
+<link rel="preload" as="image" crossorigin href="tex/roof_d.jpg">
+<link rel="preload" as="image" crossorigin href="tex/roof_n.jpg">
+<link rel="preload" as="image" crossorigin href="tex/boards_a.jpg">
+<link rel="preload" as="image" crossorigin href="tex/boards_d.jpg">
+<link rel="preload" as="image" crossorigin href="tex/boards_n.jpg">
+<link rel="preload" as="image" crossorigin href="tex/timber_a.jpg">
+<link rel="preload" as="image" crossorigin href="tex/timber_d.jpg">
+<link rel="preload" as="image" crossorigin href="tex/timber_n.jpg">
+<link rel="preload" as="image" crossorigin href="tex/cloth_a.jpg">
+<link rel="preload" as="image" crossorigin href="tex/cloth_d.jpg">
+<link rel="preload" as="image" crossorigin href="tex/cloth_n.jpg">
+<link rel="preload" as="image" crossorigin href="tex/far_d.jpg">
+<link rel="preload" as="image" crossorigin href="tex/far_e.jpg">
+<link rel="preload" as="image" crossorigin href="tex/sky0.jpg">
+<link rel="preload" as="image" crossorigin href="tex/sky1.jpg">
+<link rel="preload" as="image" crossorigin href="tex/rooms.jpg">
+<link rel="preload" as="image" crossorigin href="tex/posters.jpg">
+<link rel="preload" as="image" crossorigin href="tex/shops.jpg">
+<link rel="preload" as="image" crossorigin href="tex/leaf.png">
+</head><body>
 <canvas id="c"></canvas>
 <div class="lay" id="vig"></div><div class="lay" id="hurt"></div>
 <div class="lay" id="hud">
@@ -78,7 +136,7 @@ small{font-size:14px;opacity:.8;display:block;margin-top:16px}
  <div id="x"><i></i><i></i><i></i><i></i></div><div id="dir"></div>
  <div id="use"><span id="ut"></span><i id="ub"></i></div>
  <div id="mks"></div><div id="say" aria-live="polite"></div>
- <div id="touch"><button id="tf">Fire</button><button id="tr">Reload</button><button id="te">Use</button><button id="tw">Gun</button><button id="tj">Vault</button></div>
+ <div id="touch"><button id="tf">Fire</button><button id="tr">Reload</button><button id="te">Use</button><button id="tw">Gun</button><button id="tj">Vault</button><button id="tk">Knife</button><button id="th">Hide</button></div>
 </div>
 <div id="card"><img id="ci" alt=""><div><h2 id="ct"></h2><p id="cp"></p><small>Click, tap or press any key</small></div></div>
 <section class="scr" id="menu"><img class="pic" src="tex/s_menu.jpg" alt=""><div>
@@ -86,7 +144,7 @@ small{font-size:14px;opacity:.8;display:block;margin-top:16px}
  <p>Constantinople, the evening of 24 April 1915. The police are going from door to door with a list of Armenian names. Yours is on it.</p>
  <p>You are Levon, a typesetter from Pera. Save the parish registers, warn the families you can, and reach the boat on the Golden Horn.</p>
  <button id="go">Go out into the street</button><button id="pp" class="two">People of the city</button> <button id="mu" class="two">Music on</button>
- <dl><dt>W A S D</dt><dd>Move</dd><dt>Mouse</dt><dd>Look, fire</dd><dt>Right button</dt><dd>Aim</dd><dt>Shift</dt><dd>Run</dd><dt>Space</dt><dd>Vault, dodge</dd><dt>C</dt><dd>Crouch</dd><dt>R</dt><dd>Reload</dd><dt>E, hold</dt><dd>Knock, take</dd><dt>1, 2</dt><dd>Weapons</dd></dl>
+ <dl><dt>W A S D</dt><dd>Move</dd><dt>Mouse</dt><dd>Look, fire</dd><dt>Right button</dt><dd>Aim</dd><dt>Shift</dt><dd>Run</dd><dt>Space</dt><dd>Vault, dodge</dd><dt>C</dt><dd>Crouch</dd><dt>R</dt><dd>Reload</dd><dt>E, hold</dt><dd>Knock, take, talk</dd><dt>H</dt><dd>Hide the weapon</dd><dt>F</dt><dd>Knife</dd><dt>1, 2, 3</dt><dd>Revolver, rifle, knife</dd></dl>
  <small>Levon and the people he meets are fictional. The arrests and the landmarks are real; the street plan is condensed. Contains gun violence. Spoken in Armenian and Turkish, with English subtitles. Best with sound.</small>
 </div></section>
 <section class="scr" id="pause"><div><h1>Paused</h1><p>The whistles are getting closer.</p><button id="re">Continue</button></div></section>
