@@ -23,12 +23,21 @@ export const CHURCH={x:cx(-106)+19,z:-106};
 // Everything here is a rectangle one can walk in; they overlap where they meet.
 export const LANES=[
  {d:'A',x0:-32,x1:-26,z0:-56.9,z1:-18.6,st:1},{d:'A',x0:-32,x1:-5.8,z0:-27,z1:-19.2,way:1},{d:'A',x0:-32,x1:-5.8,z0:-43.45,z1:-39.35,way:1,low:1},{d:'A',x0:-35.3,x1:-31,z0:-50.2,z1:-33.8},
- {d:'B',x0:26,x1:32,z0:-77.8,z1:-31.7,st:1},{d:'B',x0:5.8,x1:32,z0:-38,z1:-33.55,way:1,low:1},{d:'B',x0:3,x1:32,z0:-69.3,z1:-63.1,way:1},
- {d:'C',x0:25,x1:31,z0:-189,z1:-128,st:1},{d:'C',x0:4.8,x1:31,z0:-161.3,z1:-157,way:1,low:1},{d:'C',x0:20.8,x1:31,z0:-188.9,z1:-178.8,way:1},
+ {d:'B',x0:26,x1:32,z0:-86.4,z1:-31.7,st:1},{d:'B',x0:5.8,x1:32,z0:-38,z1:-33.55,way:1,low:1},{d:'B',x0:3,x1:32,z0:-69.3,z1:-63.1,way:1},
+ {d:'C',x0:25,x1:31,z0:-189,z1:-120.7,st:1},{d:'C',x0:4.8,x1:31,z0:-161.3,z1:-157,way:1,low:1},{d:'C',x0:20.8,x1:31,z0:-188.9,z1:-178.8,way:1},
+ {d:'E',x0:40,x1:46,z0:-126.5,z1:-80.6,st:1},{d:'E',x0:-1.2,x1:27.4,z0:-84.5,z1:-80.8,way:1,low:1},{d:'E',x0:26,x1:46,z0:-86.4,z1:-80.6},{d:'E',x0:25,x1:46,z0:-126.5,z1:-120.7},
  {d:'D',x0:-21.9,x1:-17.1,z0:-319,z1:-226.8,st:1},{d:'D',x0:-21.9,x1:4.6,z0:-287.3,z1:-283.2,way:1},{d:'D',x0:-23.1,x1:-19.3,z0:-330.4,z1:-316,way:1,low:1}];
 export const lane=(x,z,r=0)=>{for(const L of LANES)if(x>L.x0+r&&x<L.x1-r&&z>L.z0+r&&z<L.z1-r)return L;return null};
 export const STREETS=Object.fromEntries(LANES.filter(L=>L.st).map(L=>[L.d,{x:(L.x0+L.x1)/2,h:(L.x1-L.x0)/2,z0:L.z0,z1:L.z1}]));
-export const CACHES=[{x:-30.9,z:-55.6},{x:30.9,z:-76.6},{x:29.9,z:-129.2},{x:-18.1,z:-300}];
+export const CACHES=[{x:-30.9,z:-55.6},{x:30.9,z:-76.6},{x:29.9,z:-129.2},{x:-18.1,z:-300},{x:44.9,z:-125.4}];
+// what a place is, in two languages: shown the first time one comes there. Dates and names are from the record; the plan of the streets is condensed.
+export const PLACES=[
+ [1,14,-121,-91,'Holy Trinity, the Armenian church of Pera. Consecrated on 18 June 1838.','Սուրբ Երրորդութիւն, Բերայի հայկական եկեղեցին։ Օծուել է 1838 թ. յունիսի 18-ին։'],
+ [40,46,-120,-87,'The Fish Market. The great doors of Holy Trinity open on to it.','Ձկան շուկան։ Այստեղ են բացւում Սուրբ Երրորդութեան մեծ դռները։'],
+ [2,26,-84.6,-80.6,'Cité de Péra, built in 1876 where the Naum Theatre burned in the fire of 1870.','Սիտէ դը Բերա, կառուցուած 1876-ին, 1870 թ. հրդեհից այրուած Նաում թատրոնի տեղում։'],
+ [-47,-36,-364,-341,'Getronagan, the Central Armenian School of Galata. Opened on 1 September 1886.','Կեդրոնական վարժարան, Ղալաթիա։ Բացուել է 1886 թ. սեպտեմբերի 1-ին։'],
+ [-20,20,-226,-184,'The Galata Tower. Its cone was lost in the storm of 1875 and is still missing in 1915.','Ղալաթիոյ աշտարակը։ Գմբէթը կորել է 1875 թ. փոթորկին, 1915-ին դեռ չկայ։'],
+ [-35,-26,-51,-33,'A parish school. In 1915 Armenian parishes of the city kept schools of their own.','Թաղային վարժարան։ 1915-ին քաղաքի հայ թաղերն ունէին իրենց դպրոցները։']];
 
 const cv=(w,h=w)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return[c,c.getContext('2d')]};
 const tex=(c,srgb=1,rep=1)=>{const t=new THREE.CanvasTexture(c);if(srgb)t.colorSpace=THREE.SRGBColorSpace;if(rep)t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;return t};
@@ -119,7 +128,7 @@ export function buildCity(scene,kit,props,kit2){
   let sn=0;const hangs=[];
   const pastel=[0xf2dfbd,0xe9c9a4,0xd9b8a8,0xc9cfc6,0xe6d6c6,0xf0e3cf,0xbfc4cf],timber=[0xd9ae7c,0xb98a66,0xe6cda0,0xa9b3a0,0xc98468,0xa8988a,0xeedcbc];
   // Buildings come from quarter.glb, modelled in Blender. One instance per lot, stretched slightly to fit.
-  const KW={stone1:9,stone2:10.5,stone3:9,stone4:11,wood1:7,wood2:7.5,wood3:7,wood4:8.4,church:1,tower:1,fountain:1,pass1:10,passw:7,stone5:7.5,stone6:9.5,wood5:7.5,wood6:6.5,school:17,han:19,hamam:15,masjid:10,gwall:6,flanks:8.7,flankw:7.8,bgs1:10,bgs2:8.5,bgw1:8,bgw2:7},put={};
+  const KW={stone1:9,stone2:10.5,stone3:9,stone4:11,wood1:7,wood2:7.5,wood3:7,wood4:8.4,church:1,tower:1,fountain:1,pass1:10,passw:7,stone5:7.5,stone6:9.5,wood5:7.5,wood6:6.5,school:17,han:19,hamam:15,masjid:10,gwall:6,arcade:5.5,flanks:8.7,flankw:7.8,bgs1:10,bgs2:8.5,bgw1:8,bgw2:7},put={};
   const place=(n,P,w,c=0xffffff,sh=5,hy=1)=>{const m=P.clone().multiply(new THREE.Matrix4().makeScale((w??KW[n])/KW[n],hy,1)),z=m.elements[14];(put[n+'|'+(zone||(z>-125?0:z>-229?1:2))]||=[]).push([m,c,sh])};
   const SHOPS=[2,2,0,4,3,1,2,4],posters=[];
   // every front door one can go in by: where it is on the plot, and what lies behind it
@@ -133,7 +142,7 @@ export function buildCity(scene,kit,props,kit2){
     {const pier={stone1:1.5,stone2:0,stone3:1.5,stone4:1.83}[n];if(pier!==undefined)for(const q of pier?[-1,1]:[0])if((hv*3+q+1)%4)posters.push([P.clone().multiply(T(q*pier*w/KW[n],1.85,.035)),(hv+q+6)%6])}
     if(sg){const m=new THREE.Mesh(new THREE.PlaneGeometry(Math.min(w-2,4.6),.62),patch(new THREE.MeshStandardMaterial({map:signTex[sn%8],roughness:.6}),.5));sn++;m.applyMatrix4(P.clone().multiply(T(0,3.74,.16)));signs.push(m);hangs.push([P.clone(),w,(sn-1)%8])}
   }
-  const MOUTH={'-1|-23.05':1,'-1|-41.41':'pass1','1|-35.78':'pass1','1|-64.86':1,'1|-159.17':'pass1','1|-183.60':1,'-1|-286.51':1};
+  const MOUTH={'-1|-23.05':1,'-1|-41.41':'pass1','1|-35.78':'pass1','1|-64.86':1,'1|-159.17':'pass1','1|-82.66':'pass1','1|-183.60':1,'-1|-286.51':1};
   const front=(z,s)=>{const k=(cx(z+.5)-cx(z-.5));return T(cx(z)+s*wid(z,s),gh(z),z,Math.atan2(-s,s*k))};
   const DOOR={'-30-1':1,'-721':1,'-146-1':1,'-2681':1,'-306-1':1};
   const wants=[[-30,-1,'The Garabedian family'],[-72,1,'Dr. Nersesian'],[-146,-1,'Miss Arshaluys, the teacher'],[-268,1,'The Manukian family'],[-306,-1,'Old Mihran, the poet']];
@@ -164,12 +173,12 @@ export function buildCity(scene,kit,props,kit2){
   house(T(0,gh(14),Z0+3,Math.PI),16,4,'stone',{sign:0});
   for(const s of[-1,1]){house(T(s*14.5,gh(-178),-178.42,Math.PI),15.6,4,'stone',{d:9});                 // north side of the tower square
     for(let i=0;i<4;i++){gap=s<0&&i===1?1:0;house(T(s*(10.2+i*11),1.9,-328.4,Math.PI),11,3,i%2?'brick':'stone',{d:9});if(gap)place('pass1',T(-21.2,1.9,-328.4,Math.PI),10,0xe9c9a4,5,1.22);gap=0}   // Karaköy front
-    for(let i=0;i<5;i++)house(T(s*48,1.8,-334-i*12,-s*Math.PI/2),11.8,3,i%2?'stone':'brick');
+    for(let i=0;i<5;i++){gap=kit2&&s<0&&(i===1||i===2)?1:0;house(T(s*48,1.8,-334-i*12,-s*Math.PI/2),11.8,3,i%2?'stone':'brick');gap=0}
     {const w=s<0?12:17,x=s<0?-10.9:13.3;box('ash',w,1.1,.5,x,25.9,-228,0xe8dcc8);solid(x,-228,w,.6,1.1,26)}}
   // hillside behind
   for(let x=-300;x<=300;x+=13)for(let z=-20;z>-386;z-=14){const X=x+R(-3,3),Zz=z+R(-3,3),a=Math.abs(X);
     if(a<(Zz<-322?66:Zz<-236?18:Zz<-170?40:34))continue;if(Zz>-236&&a<60&&Zz<-215)continue;
-    const y=gh(Zz),k=Zz<-236?pick(['wood','wood','wood','stone']):pick(['wood','stone','stone']);const nearby=kit2&&a<112,taken=X<-5&&X>-52&&Zz>-68&&Zz<-4||X>5&&X<53&&Zz<-18&&Zz>-90||X>5&&X<52&&Zz<-116&&Zz>-202||X<-5&&X>-39&&Zz<-216&&Zz>-334;mute=nearby||taken?1:0;far(k,X,y,Zz,pick(k==='wood'?timber:pastel),pick([0,0,1.57,-1.57,3.14])+R(-.12,.12));mute=0;if(taken){chim.pop();if(rnd()<.16){R(0,1);R(0,1);R(0,1);R(0,1)}continue}if(nearby)place((k==='wood'?['bgw1','bgw2']:['bgs1','bgs2'])[Math.abs(Math.round(X*7))%2],T(X,y,Zz,(Math.round(Zz)%2?Math.PI/2*(X<0?1:-1):0)+((X*13)%1)*.12),undefined,(k==='wood'?timber:pastel)[Math.abs(Math.round(X+Zz))%7]);if(rnd()<.16){const x2=X+R(5.5,7)*(X<0?-1:1);cyl('plain',.05,R(1,1.5),R(8,14),x2,y,Zz+R(-4,4),0x24382c,null,9)}}
+    const y=gh(Zz),k=Zz<-236?pick(['wood','wood','wood','stone']):pick(['wood','stone','stone']);const nearby=kit2&&a<112,taken=X<-5&&X>-52&&Zz>-68&&Zz<-4||X>5&&X<60&&Zz<-18&&Zz>-138||X>5&&X<52&&Zz<-116&&Zz>-202||X<-5&&X>-39&&Zz<-216&&Zz>-334;mute=nearby||taken?1:0;far(k,X,y,Zz,pick(k==='wood'?timber:pastel),pick([0,0,1.57,-1.57,3.14])+R(-.12,.12));mute=0;if(taken){chim.pop();if(rnd()<.16){R(0,1);R(0,1);R(0,1);R(0,1)}continue}if(nearby)place((k==='wood'?['bgw1','bgw2']:['bgs1','bgs2'])[Math.abs(Math.round(X*7))%2],T(X,y,Zz,(Math.round(Zz)%2?Math.PI/2*(X<0?1:-1):0)+((X*13)%1)*.12),undefined,(k==='wood'?timber:pastel)[Math.abs(Math.round(X+Zz))%7]);if(rnd()<.16){const x2=X+R(5.5,7)*(X<0?-1:1);cyl('plain',.05,R(1,1.5),R(8,14),x2,y,Zz+R(-4,4),0x24382c,null,9)}}
 
   // ---------- Galata Tower. The cone was lost in the storm of 1875 and only came back in the 1960s.
   {const{x,z}=TOWER,y=gh(z);place('tower',T(x,y,z,.9),1);
@@ -391,7 +400,7 @@ export function buildCity(scene,kit,props,kit2){
     // ---- B: the covered market
     zone='B';gutter(29,-31.7,-77.8);
     row(32,-31,-E,[['stone6',9.5],['han',19],['wood6',6.4],['wood6',6.4],['wood5',7.2]]);row(26,-38.15,E,[['wood6',6.2],['wood6',6.2],['stone5',6.2],['wood6',6.2]]);row(26,-69.5,E,[['wood4',8.6]]);
-    H('stone6',20.9,-33.4,Math.PI,10);H('stone5',29,-31.55,Math.PI,6.4);H('wood5',29,-77.95,0,6.4);
+    H('stone6',20.9,-33.4,Math.PI,10);H('stone5',29,-31.55,Math.PI,6.4);
     side('flankw',21.6,-38.12,0,8);side('flankw',21.6,-62.95,Math.PI,8);side('flankw',21.6,-69.5,0,8);box('ash',1.4,7,25,15.9,gh(-50)-.5,-50.4,0xb5aa98);
     for(const[z,c]of[[-41.5,0xb5482e],[-46.5,0xd9b26a],[-51.5,0x2f7f7a],[-56.5,0xd8c9a8],[-61.2,0xa8402c],[-72.5,0xc98f3a]])awning(29,6,z,c,4.7);
     for(const[z,c]of[[-44.2,0x9c3329],[-57.6,0x2f6a5c]])stall(27.5,z,c);stall(18.5,-67.9,0xc09a48);crate(31,-61.6,1);crate(31.1,-49.4,.95,2);barrel(26.9,-52.8);barrel(31.2,-64.6);crate(27,-75.6,1.1,2);cart(12.5,-68);
@@ -403,7 +412,7 @@ export function buildCity(scene,kit,props,kit2){
     // ---- C: the street of the bath house, out to the tower square
     zone='C';gutter(28,-128,-178);
     row(31,-127,-E,[['wood5',7.4],['hamam',15.2],['stone5',7.4],['wood2',7.4],['stone6',9],['wood5',7.4],['stone5',8.4]]);row(25,-127.8,E,[['wood4',7.25],['stone5',7.25],['wood3',7.25],['stone5',7.25]]);row(25,-161.45,E,[['wood2',7.9]]);
-    for(const z of[-172.4,-176.2])H('gwall',25,z,E,z<-175?4.4:6);H('gwall',23.5,-178.55,Math.PI,3.2);H('stone5',28,-127.9,Math.PI,6.4);
+    for(const z of[-172.4,-176.2])H('gwall',25,z,E,z<-175?4.4:6);H('gwall',23.5,-178.55,Math.PI,3.2);H('gwall',25,-124.2,E,7.3);
     side('flanks',20.6,-156.85,Math.PI,8.7);side('flankw',20.8,-161.42,0,8);side('flanks',26.4,-189.25,0,8.7);box('ash',1,7,28,15.6,gh(-142)-.5,-142.6,0xb5aa98);box('ash',1,7,8,15.6,gh(-165)-.5,-165.5,0xb5aa98);
     crown(22,gh(-173)+3.4,-173.5,1.9,1.3,70,0x9db27a,.9);cyl('plank',.12,.2,3,22,gh(-173),-173.5,0x7a6250);
     crate(26,-134,1.05);for(let r=0;r<4;r++)for(let i=0;i<9-r%2;i++){const g=new THREE.CylinderGeometry(.09,.09,R(.5,.6),9);g.rotateZ(E);add('plank',g,T(30.4,gh(-151)+.1+r*.165,-150.6-i*.2-(r%2)*.1,R(-.05,.05)),pick([0x8a6848,0x9c7a56,0x74563a]))}solid(30.4,-151.4,.7,1.9,.8);
@@ -411,6 +420,41 @@ export function buildCity(scene,kit,props,kit2){
     for(const[x,z]of[[25.6,-141],[30.5,-158.6],[25.6,-164],[25.7,-170.4],[30.5,-172.4]])pot(x,z,.36,0xf0e6d8);vine(25.1,-148.8,5.4,1);vine(24.9,-174.6,2.8,1);
     light(31,-134.5,-1,0);light(25,-142.2,1,0);light(31,-149.8,-1,0);light(25,-162.2,1,0);light(31,-172.8,-1,0);light(25,-170,1,0,2.4);light(20,-157,0,-1);light(24,-189.1,0,1);
     wash(25.1,30.9,-155,5.4,4);wash(25.1,30.9,-168.4,5,4);for(const[x,z]of[[24.5,-156.4],[24.5,-161.9]])post(x,z);
+
+    // ---- E: round the church of the Holy Trinity: the covered passage, the fish market, the church's great doors on to it
+    zone='E';gutter(43,-86.4,-126.5);
+    const board=(x,y,z,ry,w,h,bg,L)=>{const[c,g]=cv(1024,Math.round(1024*h/w));g.fillStyle=bg;g.fillRect(0,0,1024,c.height);g.strokeStyle='#d9b464';g.lineWidth=8;g.strokeRect(12,12,1000,c.height-24);g.fillStyle='#f0d79a';g.textAlign='center';g.textBaseline='middle';L.forEach(([t,f,k])=>{g.font=f;g.fillText(t,512,c.height*k,940)});const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),patch(new THREE.MeshStandardMaterial({map:tex(c,1,0),roughness:.6}),.4));m.position.set(x,y,z);m.rotation.y=ry;grp('E').add(m);box('plank',w+.12,h+.12,.05,0,-h/2-.06,-.04,0x4a3222,T(x,y,z,ry));return m};
+    const AF="700 92px 'Noto Serif Armenian',Sylfaen,serif",LF='84px Federo,serif';
+    for(let i=0;i<3;i++){const x=11.6+i*5.5;H('arcade',x,-80.55,Math.PI,5.5);H('arcade',x,-84.75,0,5.5);lamps.push([x,gh(-82.6)+5.6,-82.6])}
+    for(const z of[-80.4,-84.9])box('ash',1.6,7.2,.6,9.2,gh(z)-.2,z,0xb5aa98);ribbon('pave',-80.9,-84.4,()=>.6,()=>26,.015,0xd2c6b2,1.2);
+    for(const e of[-1,1]){box('gate',.7,5.2,.7,25.7,gh(-82)-.1,-82.65+e*2.45,0xd9d2c4);box('gate',.9,.3,.9,25.7,gh(-82)+5,-82.65+e*2.45,0xc6beb0)}box('gate',.7,.8,5.8,25.7,gh(-82)+5.3,-82.65,0xd9d2c4);
+    board(26.1,gh(-82)+5.72,-82.65,E,4.6,.72,'#17382f',[['PASSAGE  CITÉ DE PÉRA',LF,.52]]);
+    side('flankw',36.4,-79.62,Math.PI,8);H('wood6',43.7,-80.4,Math.PI,5.4);box('ash',1.2,6.5,2,25.4,gh(-79)-.4,-79.2,0xb5aa98);
+    for(const x of[29,35])H('gwall',x,-86.55,0,6);H('gwall',39,-86.55,0,2.2);
+    row(46,-80.4,-E,[['wood6',6.4],['stone6',9.4],['wood6',6.4],['stone5',7.4],['wood6',6.4],['stone1',9.4]]);row(40,-86.7,E,[['stone5',8.6]]);
+    for(const z of[-98.4,-113.6])H('gwall',40,z,E,6);H('gwall',40,-118.6,E,4);
+    {const y=gh(-106),G=T(40.05,y,-106,E),SC=0xd9d2c4,SD=0xc2baab;   // the great doors of Holy Trinity
+     for(const e of[-1,1]){box('gate',1.1,5.0,.9,e*2.7,-.1,0,SC,G);box('gate',1.35,.4,1.1,e*2.7,-.1,0,SD,G);box('gate',1.3,.26,1.1,e*2.7,4.7,0,SD,G);box('plank',2.05,4.0,.14,e*1.06,.05,-.1,0x5a3420,G);for(let q=0;q<3;q++)box('plank',1.6,.95,.05,e*1.06,.35+q*1.25,-.0,0x74492c,G);for(const h of[.9,2.4,3.5])box('iron',1.9,.08,.04,e*1.06,h,.03,0x25272c,G);cyl('iron',.07,.07,.05,e*.28,1.5,.05,0xb8924a,G,12)}
+     box('gate',6.7,.55,.95,0,4.95,0,SC,G);box('gate',7.1,.16,1.2,0,5.5,0,SD,G);{const q=new THREE.Shape();q.moveTo(-3.4,0);q.lineTo(3.4,0);q.lineTo(0,1.5);const g=new THREE.ExtrudeGeometry(q,{depth:.7,bevelEnabled:false});add('gate',g,G.clone().multiply(T(0,5.66,-.35)),SC)}
+     box('plain',.12,1.1,.12,0,7.0,0,0xb8a06a,G);box('plain',.62,.12,.12,0,7.55,0,0xb8a06a,G);
+     board(40.55,y+4.98+.02,-106,E,5.2,.5,'#3a2414',[['ՍՈՒՐԲ  ԵՐՐՈՐԴՈՒԹԻՒՆ  1838',"700 62px 'Noto Serif Armenian',Sylfaen,serif",.54]]);
+     for(const e of[-1,1]){const v=new THREE.Vector3(e*2.7,3.3,.75).applyMatrix4(G);lan(v.x,v.y,v.z,1.1);lamps.push([v.x+.3,v.y,v.z])}}
+    for(const x of[27.6,32.6,37.4])H('gwall',x,-120.6,Math.PI,5);side('flankw',35.6,-126.92,0,8);H('stone5',43,-126.75,0,6.2);
+    for(const[x,z,h]of[[36,-93,9],[37.2,-119,8.4],[34.5,-101.6,7.8]]){cyl('plank',.13,.24,2.2,x,gh(z),z,0x7a6250);crown(x,gh(z)+h*.42,z,.8,h*.32,60,0x567548,.8)}
+    // fish on wet boards under striped canvas
+    const fish=(x,y,z,a,L,c)=>{const g=new THREE.SphereGeometry(1,9,6);g.scale(.17*L,.05*L,.42*L);add('rail',g,T(x,y,z,a),c);const t=new THREE.ConeGeometry(.13*L,.2*L,4);t.rotateX(-E);t.scale(1,.25,1);add('rail',t,T(x-Math.sin(a)*.46*L,y,z-Math.cos(a)*.46*L,a),c)};
+    const fishStall=(x,z,s,c)=>{const y=gh(z);for(const j of[-1.2,1.2])for(const i of[-.5,.5])box('plank',.09,2.5,.09,x+i,y,z+j,0x5b4630);const P=T(x,y+.82,z,s>0?E:-E,.22);box('plank',2.7,.07,1.15,0,0,0,0x7d6a52,P);box('plain',2.55,.035,1.02,0,.07,0,0xc8d6da,P);for(let i=0;i<26;i++){const v=new THREE.Vector3(R(-1.15,1.15),.14,R(-.42,.42)).applyMatrix4(P),big=i<5;fish(v.x,v.y,v.z,R(-.35,.35)+(s>0?E:-E),big?R(.8,1.05):R(.38,.6),pick([0x9fb0ba,0x7f97a8,0xb9c3c4,0xa87f74]))}
+      for(let i=0;i<8;i++){const g=new THREE.PlaneGeometry(1.7,.34,6,1);g.rotateX(-E);g.rotateY(0);const p=g.attributes.position;for(let q=0;q<p.count;q++)p.setY(q,-.28*(p.getX(q)*s/1.7+.5));add('cloth',g,T(x-s*.0,y+2.62,z-1.2+i*.343),i%2?0xe6dcc4:c)}
+      lan(x,y+1.95,z,.85);lamps.push([x-s*.3,y+2,z]);solid(x,z,1.3,2.8,.95);prop('wooden_bucket_01',x-s*.9,y,z+1.6,rnd()*6);cyl('plank',.3,.26,.4,x-s*.75,y,z-1.75,0x8a6848,null,16);for(let i=0;i<7;i++)fish(x-s*.75+R(-.13,.13),y+.42,z-1.75+R(-.13,.13),rnd()*6,.4,0x9fb0ba)};
+    fishStall(44.6,-90.5,1,0x2f5f8a);fishStall(41.3,-94.5,-1,0x9c3329);fishStall(44.6,-99.6,1,0x2f6a5c);fishStall(44.6,-112.4,1,0xc09a48);fishStall(41.3,-117.6,-1,0x2f5f8a);stall(30.4,-84.9,0x9c3329);
+    for(const[z,c]of[[-89,0xd8c9a8],[-93.4,0x2f7f7a],[-97.8,0xb5482e],[-111.4,0xd9b26a],[-115.8,0xa8402c]])awning(43,6,z,c,4.9);
+    board(43,gh(-87)+4.9,-86.9,0,5.4,1.05,'#1b2c50',[['ՁԿԱՆ ՇՈՒԿԱՅ',AF,.34],['MARCHÉ AUX POISSONS',"60px Federo,serif",.74]]);for(const e of[-1,1])box('iron',.04,1.6,.04,43+e*2.5,gh(-87)+5.4,-86.95,0x1c1e23);
+    barrel(45.3,-104.4);barrel(45.3,-105.4);crate(45.2,-108.2,1,2);crate(26.6,-85.6,1);cart(33.6,-124.4);barrel(39,-121.6);for(const[x,z]of[[40.7,-90.2],[45.4,-122.4],[33.4,-85.8],[26.4,-121.4]])pot(x,z);
+    light(46,-88,-1,0);light(40,-101.8,1,0,2.6);light(46,-109.6,-1,0);light(40,-115.6,1,0,2.5);light(46,-121.4,-1,0);light(31,-120.7,0,-1,2.5);light(38,-86.4,0,1,2.5);
+    // ---- Galata: the Central Armenian School, near the quay
+    zone='';place('school',T(-48,1.8,-352,E),17,0xeee2cc,4);for(const z of[-341.8,-362.2])place('gwall',T(-48,1.8,z,E),3.6,0xd8c8a8);solid(-46.6,-352,2.6,6.6,.9);
+    {const q=board(-46.45,1.8+6.05,-352,E,7.6,.95,'#5c1c18',[['ԿԵԴՐՈՆԱԿԱՆ ՎԱՐԺԱՐԱՆ',"700 78px 'Noto Serif Armenian',Sylfaen,serif",.36],['ÉCOLE CENTRALE ARMÉNIENNE · 1886',"50px Federo,serif",.76]]);scene.add(q)}
+    {const P=front(-82.66,1),v=new THREE.Vector3(0,5.5,.24).applyMatrix4(P),q=board(v.x,v.y,v.z,Math.atan2(P.elements[8],P.elements[10]),4.4,.6,'#17382f',[['CITÉ  DE  PÉRA',LF,.54]]);scene.add(q)}
 
     // ---- D: the back steps, from the square past a little mosque down to the quay
     zone='D';for(let z=-230;z>-317;z-=1)box('pave',4.9,.5,.42,-19.5,gh(z)-.42,z,0xc6bba9,null,2);
@@ -523,13 +567,13 @@ export function buildCity(scene,kit,props,kit2){
   const KM={wall:pbr('wall',{s:.6,b:1.5,grime:.9}),tower:pbr('stone',{s:.7,c:0xe8e0d2,b:1.45,grime:.9}),boards:pbr('boards',{s:.9,c:0xd6e0e6,b:3.1,grime:.8,nrm:1.4}),trim:ashlar(pbr('trim',{b:1.4,grime:.85})),block:ashlar(pbr('stone',{s:.5,c:0xe9e0d0,b:1.5,grime:.9}),.52,1.1),roof:pbr('roof',{s:.8,b:1.1,grime:.7}),timber:pbr('timber',{c:0xc6c2ba,b:1.35,grime:.5}),door:pbr('timber',{s:1.3,c:0xb08a68,b:1,grime:.6}),
     lit:room(ptex('tex/rooms.jpg',1,0),2,2),shop:room(ptex('tex/shops.jpg',1,0),3,2,{shop:1}),shutter:pbr('timber',{s:1.6,b:2.2,grime:.8}),dark:patch(new THREE.MeshStandardMaterial({color:0x141a22,roughness:.08,metalness:.0,envMapIntensity:1.7})),iron:patch(new THREE.MeshStandardMaterial({color:0x25272e,vertexColors:true,roughness:.5,metalness:.4})),
     leaf:M.leafc,cloth:wind(pbr('cloth',{c:0xc4563c,b:1.25,side:2,grime:.5}),'awn')};
-  if(props){props.updateMatrixWorld(true);lampP.forEach(([x,y,z])=>prop('street_lamp_01',x,y,z,0,1));for(const n in pput)props.getObjectByName(n)?.traverse(q=>{if(!q.isMesh)return;if(!q.material.userData.p){patch(q.material,.3);q.material.userData.p=1;q.material.metalness=Math.min(q.material.metalness,1)}const by={};pput[n].forEach(m=>{const z=m.elements[14];(by[m.zone||(z>-125?0:z>-229?1:2)]||=[]).push(m)});for(const k in by){const im=new THREE.InstancedMesh(q.geometry,q.material,by[k].length);by[k].forEach((m,i)=>im.setMatrixAt(i,m));im.castShadow=im.receiveShadow=true;im.computeBoundingSphere();(/[A-D]/.test(k)?grp(k):scene).add(im)}})}
+  if(props){props.updateMatrixWorld(true);lampP.forEach(([x,y,z])=>prop('street_lamp_01',x,y,z,0,1));for(const n in pput)props.getObjectByName(n)?.traverse(q=>{if(!q.isMesh)return;if(!q.material.userData.p){patch(q.material,.3);q.material.userData.p=1;q.material.metalness=Math.min(q.material.metalness,1)}const by={};pput[n].forEach(m=>{const z=m.elements[14];(by[m.zone||(z>-125?0:z>-229?1:2)]||=[]).push(m)});for(const k in by){const im=new THREE.InstancedMesh(q.geometry,q.material,by[k].length);by[k].forEach((m,i)=>im.setMatrixAt(i,m));im.castShadow=im.receiveShadow=true;im.computeBoundingSphere();(/[A-E]/.test(k)?grp(k):scene).add(im)}})}
   M.pics=patch(new THREE.MeshStandardMaterial({map:ptex('tex/pics.jpg',1,0),vertexColors:true,roughness:.35}),.1);
   M.room=pbr('wall',{s:.5,b:2.6,grime:.12});
   const SHUT=[0x5f8a78,0x4f6f8c,0x7d8f5e,0x9a6a4c,0x6b7f86,0xa8a088];
   const leafD=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map:leafM.map,alphaTest:.35});
   for(const k in put){const[n,zn]=k.split('|'),root=kit.getObjectByName(n)||kit2?.getObjectByName(n),L=put[k];if(!root)continue;root.traverse(q=>{if(!q.isMesh)return;const mn=q.material.name,im=new THREE.InstancedMesh(q.geometry,mn==='wall'&&n==='tower'?KM.tower:mn==='wall'&&n==='church'?KM.block:KM[mn],L.length);
-    L.forEach(([m,c],i)=>{im.setMatrixAt(i,m);mn==='shop'?col.setRGB(L[i][2]/10,0,0):col.set(mn==='wall'||mn==='boards'?c:mn==='shutter'?SHUT[(i*7+k.length)%6]:0xffffff);im.setColorAt(i,col)});im.castShadow=!/lit|shop|dark|iron/.test(mn);if(mn==='leaf')im.customDepthMaterial=leafD;im.receiveShadow=true;im.computeBoundingSphere();(/[A-D]/.test(zn)?grp(zn):scene).add(im)})}
+    L.forEach(([m,c],i)=>{im.setMatrixAt(i,m);mn==='shop'?col.setRGB(L[i][2]/10,0,0):col.set(mn==='wall'||mn==='boards'?c:mn==='shutter'?SHUT[(i*7+k.length)%6]:0xffffff);im.setColorAt(i,col)});im.castShadow=!/lit|shop|dark|iron/.test(mn);if(mn==='leaf')im.customDepthMaterial=leafD;im.receiveShadow=true;im.computeBoundingSphere();(/[A-E]/.test(zn)?grp(zn):scene).add(im)})}
 
   for(const k in bat){const[m,gz]=k.split('|'),me=new THREE.Mesh(mergeGeometries(bat[k]),M[m]);me.name=k;me.castShadow=!/^(glow|cob|paper|rail)$/.test(m);if(m==='leafc')me.customDepthMaterial=leafD;if(m==='bloom')me.customDepthMaterial=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map:M.bloom.map,alphaTest:.45});me.receiveShadow=true;if(gz[0]==='@')grp(gz[1]).add(me);else if(gz[0]==='!'){const[,i,x,z]=gz.split('!').map(Number);let q=moor[i];if(!q){q=moor[i]=new THREE.Group();q.position.set(x,0,z);scene.add(q)}me.position.set(-x,0,-z);q.add(me)}else if(gz[0]==='~'){if(gz==='~tram')tram.add(me);else{let w=tramWheels.find(w=>w.name===gz);if(!w){w=new THREE.Group();w.name=gz;w.position.set(0,.4,+gz.slice(6));tram.add(w);tramWheels.push(w)}w.add(me)}}else scene.add(me);bat[k]=0}
   signs.forEach(s=>scene.add(s));

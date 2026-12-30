@@ -323,7 +323,29 @@ def bg(m,w,d,g,fh,fl,n,h):   # plain houses for the rows behind: true roofs and 
     else:A,B=(cx,y0+mm,z+h),(cx,y1-mm,z+h);F=[[(x0,y0,z),(x1,y0,z),A],[(x1,y1,z),(x0,y1,z),B],[(x1,y0,z),(x1,y1,z),B,A],[(x0,y1,z),(x0,y0,z),A,B]]
     for f in F:k.poly('roof',f)
     k.box('timber' if m!='wall' else 'trim',x0,x1,y0,y1,z-.16,z);k.box('wall',w*.2,w*.2+.6,d*.4,d*.4+.6,z+.4,z+h+1.2,(.75,.5,.42));return k
-L=[('pass1',pass1),('passw',passw),('stone5',stone5),('stone6',stone6),('wood5',wood5),('wood6',wood6),('school',school),('han',han),('hamam',hamam),('masjid',masjid),('gwall',gwall),
+def arcade():   # one bay of a covered passage in the Paris manner: shop front below, tall window above, half of the glass roof on iron ribs
+    k=K();w=5.5;H=7.4
+    k.poly('wall',[(-w/2,.25,0),(w/2,.25,0),(w/2,.25,H),(-w/2,.25,H)]);k.box('trim',-w/2,w/2,.0,.25,0,.3,(.8,.77,.72))
+    for s in(-1,1):
+        x=s*(w/2-.22);k.box('trim',x-.2,x+.2,-.08,.25,.0,.5);k.box('trim',x-.15,x+.15,-.03,.25,.5,3.7);k.box('trim',x-.21,x+.21,-.1,.25,3.7,3.95)
+    k.box('door',-w/2+.45,w/2-.45,.06,.2,.3,.85);k.poly('shop',[(-w/2+.5,.12,.85),(w/2-.5,.12,.85),(w/2-.5,.12,3.0),(-w/2+.5,.12,3.0)])
+    for u in(-w/2+.45,-.75,.68,w/2-.52):k.box('door',u,u+.07,.04,.16,.85,3.05)
+    k.box('door',-w/2+.45,w/2-.45,.0,.2,3.0,3.5);k.box('trim',-w/2,w/2,-.14,.25,3.95,4.2)
+    for x in(-1.25,1.25):
+        a,b=x-.6,x+.6;N=8;k.poly('lit' if x<0 else 'dark',[(a,.2,4.7),(b,.2,4.7)]+[(x+.6*math.cos(math.pi*i/N),.2,6.0+.5*math.sin(math.pi*i/N)) for i in range(N+1)])
+        k.box('trim',a-.12,b+.12,.08,.25,4.55,4.7);k.box('trim',x-.03,x+.03,.12,.2,4.7,6.45);k.box('trim',a,b,.12,.2,5.55,5.62)
+        for u in(a-.12,b):k.box('trim',u,u+.12,.1,.25,4.7,6.0)
+    k.box('trim',-w/2,w/2,-.2,.25,H-.25,H)
+    R=2.25   # the roof: a quarter circle up to the middle of the passage
+    for j in range(6):
+        a0=j*math.pi/12;a1=(j+1)*math.pi/12;p0=(-R+R*math.cos(a0),H+R*.62*math.sin(a0));p1=(-R+R*math.cos(a1),H+R*.62*math.sin(a1))
+        for i in range(6):
+            x=-w/2+i*w/5
+            if i<5:k.poly('lit',[(x+.03,p0[0],p0[1]),(x+w/5-.03,p0[0],p0[1]),(x+w/5-.03,p1[0],p1[1]),(x+.03,p1[0],p1[1])][::-1],(.35,.4,.55)) if False else None
+            k.poly('iron',[(x-.03,p0[0],p0[1]),(x+.03,p0[0],p0[1]),(x+.03,p1[0],p1[1]),(x-.03,p1[0],p1[1])],(3,3.4,3.2));k.poly('iron',[(x-.03,p0[0],p0[1]),(x-.03,p1[0],p1[1]),(x+.03,p1[0],p1[1]),(x+.03,p0[0],p0[1])],(3,3.4,3.2))
+        k.box('iron',-w/2,w/2,p1[0]-.02,p1[0]+.02,p1[1]-.02,p1[1]+.02,(3,3.4,3.2))
+    k.cyl('iron',0,-R+.05,H-1.3,H+R*.6,.012,.012,5);k.cyl('lit',0,-R+.05,H-1.7,H-1.35,.16,.2,8);k.cyl('iron',0,-R+.05,H-1.35,H-1.2,.24,.04,8);return k
+L=[('arcade',arcade),('pass1',pass1),('passw',passw),('stone5',stone5),('stone6',stone6),('wood5',wood5),('wood6',wood6),('school',school),('han',han),('hamam',hamam),('masjid',masjid),('gwall',gwall),
 ('flanks',lambda:flank('wall',8.7,4,4.1,3.3,14)),('flankw',lambda:flank('boards',7.8,2,3.1,2.9,6)),('bgs1',lambda:bg('wall',10,9,4,3.4,3,3,2.2)),('bgs2',lambda:bg('wall',8.5,9.5,4,3.4,2,3,2.4)),('bgw1',lambda:bg('boards',8,8.5,3.1,3,2,3,2.4)),('bgw2',lambda:bg('boards',7,8,3.1,3,1,2,2.1))]
 x=0
 for n,fn in L:

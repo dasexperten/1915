@@ -32,6 +32,7 @@ Never raise a number that may be negative to a power in a surface formula: one b
 - `./bots.sh 14` plays the whole game 14 times and counts deaths. Run it before and after any change to the enemies; one play proves nothing
 - `posts` fires a shot beside everybody who has a task or a seat: they must run, and be back after a restart. `taken` checks the arrest and "Try again". `doubles` checks that nobody stands in the city twice
 - `knife` checks the hidden weapon and the blade, `net` lists what is downloaded before the menu
+- `walk` measures the step, `bodies` checks that the fallen lie on the stones, `blades` runs the prologue, the parry, the block and the map
 - `side` walks every side street, `rooms` goes through every kind of door and out again
 - `minds` shows how the police behave and what bullets do to passers-by, `shouts` counts what they shout in a real minute of fighting, `music-check` follows the soundtrack. `VIEW=480x270` makes any check quicker on a slow graphics card
 - `perf` times a frame in five places, `cost` shows what the time is spent on. Run them alone, with no other check
@@ -54,6 +55,10 @@ Surfaces, skies and props: Poly Haven (CC0). Figures and motion: Meshy through H
 ## Side streets and rooms
 
 Four quarters (A school lane, B covered market, C bath house street, D back steps) are rectangles in `LANES` in `city.js`; the police find their way with the `NAV` graph in `game.js`. Doors are collected in `W.ways`; rooms stand at x 600 and beyond, one per kind.
+
+## History
+
+Holy Trinity (Surp Yerrortutyun), consecrated 18 June 1838, stands by the Fish Market; Cité de Péra was built in 1876 on the site of the Naum Theatre; Getronagan opened on 1 September 1886; the arrests of 24 April 1915 began at 8 p.m., 235 to 270 people, by way of the central prison and the steamer to Haydarpaşa. Sources: Wikipedia (Surp Yerrortutyun Armenian Church, Çiçek Pasajı, Getronagan Armenian High School, Deportation of Armenian intellectuals on 24 April 1915). Levon, the families and the shopkeepers are invented, and the street plan is condensed: E quarter lies behind the church, Getronagan stands closer to the quay than it did. Captions are in `PLACES` in `city.js`, Armenian subtitles in `hy.js`.
 
 ## Money
 

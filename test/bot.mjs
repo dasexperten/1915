@@ -9,6 +9,6 @@ console.log((await g.evaluate(()=>{const r=__rs;r.start();r.show('play');r.dry=1
   if(Math.abs(P.z-tz)>14){tz=P.z+(tz<P.z?-9:9);let a=pts[0];for(let q=1;q<pts.length;q++){const c=pts[q];if(tz>=c[0]){const u=Math.max(0,(tz-a[0])/(c[0]-a[0]));tx=a[1]+(c[1]-a[1])*u;break}a=c}}
   if(i%45===0){side=Math.hypot(P.x-lx,P.z-lz)<.4?(side?-side:1):0;lx=P.x;lz=P.z}
   if(e&&D<45){r.view(Math.atan2(-(e.p.x-P.x),-(e.p.z-P.z))+.62/D+(Math.random()-.5)*.05,Math.atan2(e.p.y+1.2-(P.y+1.62),D));K.ads=1;if(i%4===0)r.shoot();if(D<6)K.KeyS=1;else if(i%60<30)K.KeyA=1;else K.KeyD=1}
-  else{r.view(Math.atan2(-(tx-P.x),-(tz-P.z)),0);const U=document.getElementById('use'),q=document.getElementById('ut').textContent;if(U.style.display==='block'&&!/Go into|Talk|cartridges/.test(q))K.KeyE=1;else if(Math.hypot(tx-P.x,tz-P.z)>1.2)K.KeyW=1;if(side)K[side>0?'KeyD':'KeyA']=1}
+  else{r.view(Math.atan2(-(tx-P.x),-(tz-P.z)),0);const U=document.getElementById('use'),q=document.getElementById('ut').textContent;if(U.style.display==='block'&&!/Go into|Talk|cartridges/.test(q))K.KeyE=1;else if(Math.hypot(tx-P.x,tz-P.z)>1.2){K.KeyW=1;K.ShiftLeft=1}if(side)K[side>0?'KeyD':'KeyA']=1}
   r.step(step);if(i%1500===0)log.push(`t${t.toFixed(0)} z${P.z.toFixed(0)} hp${S.hp.toFixed(0)} got${S.got} hold${S.hold.toFixed(0)} foes${r.foes.length}`)}
  r.dry=0;return log})).join('\n'));await w(2500);await g.screenshot({path:'e1.png'});await b.close();process.exit(0);

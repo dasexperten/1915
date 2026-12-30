@@ -40,18 +40,23 @@ const BL=r=>r.weapon==='sabre'||r.weapon==='knife',X=new V,Y=new V,M=new THREE.M
 const basis=(o,dir,roll=0)=>{X.crossVectors(UP,dir).normalize();Y.crossVectors(dir,X).normalize();M.makeBasis(X,Y,dir);o.quaternion.setFromRotationMatrix(M);if(roll)o.rotateZ(roll)}; // +z of the weapon follows dir
 const NAT={walkw:.9,walk:.69,run:5.76,crouch:1.35};             // metres per second the clips were recorded at
 const an=[new V,new V],aq=[new Q,new Q],R=new V,f=new V,fh=new V,g1=new V,g2=new V,pol=new V,n0=new V,hw=new V;
+// a fallen body gives way to the street under it: hips down, then back, head, knees, heels and hands, each until it rests on stone or step
+const DOWN=new V(0,-1,0);function rest1(b,e,rad,w,lim,sink){if(!b||!e)return;wp(b,A);wp(e,B);C.copy(B).sub(A);const L=C.length();if(L<.03)return;const x=B.y-(ground.floor(B.x,B.z)-sink)-rad;t3.crossVectors(C,DOWN);if(t3.lengthSq()<1e-6)return;turn(b,t3.clone().normalize(),cl(Math.asin(cl(x/L,-1,1)),-.7,lim)*w)}
+function lie(r){const b=r.b,H=b.Hips,p=r.root.position,g0=ground.floor(p.x,p.z),sink=p.y<g0-.16?g0-p.y-.08:0;wp(H,hw);const fl=ground.floor(hw.x,hw.z)-sink,h=hw.y-fl,w=1-ss(.36,.72,h);if(w<.01)return;hw.y-=(h-.115)*w;H.parent.worldToLocal(hw);H.position.copy(hw);H.updateMatrixWorld(true);
+  rest1(b.Spine02,b.neck,.13,w,1.1,sink);rest1(b.Spine01,b.neck,.12,w*.6,.6,sink);rest1(b.neck,b.Head,.10,w*.8,.7,sink);for(const s of SIDES){rest1(b[s+'UpLeg'],b[s+'Leg'],.075,w,1.3,sink);rest1(b[s+'Leg'],b[s+'Foot'],.075,w,1.3,sink);rest1(b[s+'Arm'],b[s+'ForeArm'],.06,w*.9,1.2,sink);rest1(b[s+'ForeArm'],b[s+'Hand'],.045,w*.95,1.3,sink)}}
+const idle0=i=>i>.95;
 export function pose(r,dt,sp,aim,pitch=0,crouch=0,rel=1){
   const b=r.b,W=r.w,root=r.root,H=b.Hips;r.cl=(r.cl??Math.random()*9)+dt;r.a+=(aim-r.a)*Math.min(1,dt*11);
   if(!r.hk){const s=r.name;r.hk=cl((H.getWorldPosition(tp).y-root.position.y)/.985,.8,1.1);r.st??=0;void s}
   back(r);let warp=1;
   if(!r.busy){let sd='idle';if(!r.gun&&!r.carry&&!r.hold&&!r.jug&&!r.close&&!r.lod&&!(r.cw>.1)){if(r.tn&&(r.say||r.chat))sd='talk';else if(r.ls&&r.tn)sd='listen';if(sd!=='idle'&&!r.act[sd])r.extra(sd,sd==='talk'?r.tn:'listen')}
     const t=crouch>.5?'crouch':sp<.15?sd:sp<2.7?'walk':'run';let s=0;for(const n in r.act){W[n]=(W[n]||0)+((n===t?1:0)-(W[n]||0))*Math.min(1,dt*9);s+=W[n]}warp=0;
-    for(const n in r.act){const w=W[n]/s;r.act[n].setEffectiveWeight(w);if(n==='idle'||n==='talk'||n==='listen'){warp+=w;continue}const want=Math.max(sp,.12)/((n==='walk'&&NAT[r.wn]||NAT[n])*r.hk),ts=cl(want**.58,n==='run'?.62:.35,n==='run'?1.3:2.1);r.act[n].timeScale=n==='crouch'&&sp<.15?0:ts*(rel<0?-1:1);warp+=w*cl(want/ts,.35,1.85)}
+    for(const n in r.act){const w=W[n]/s;r.act[n].setEffectiveWeight(w);if(n==='idle'||n==='talk'||n==='listen'){warp+=w;continue}const want=Math.max(sp,.12)/((n==='walk'&&NAT[r.wn]||NAT[n])*r.hk),CY=n==='walk'?r.wn==='walkw'?.967:1.39:0,ts=CY?cl(CY/cl(1.18-.10*sp,.8,1.15),.7,1.75)*Math.min(1,.45+sp*.9):cl(want**.58,n==='run'?.62:.35,n==='run'?1.3:2.1);r.act[n].timeScale=n==='crouch'&&sp<.15?0:ts*(rel<0?-1:1);warp+=w*cl(want/ts,.35,CY?1.95:1.85)}
     r.act_idle=W.idle/s;r.act.idle.timeScale=0;r.act.idle.time=3.83+.1*Math.sin(r.cl*.8)}
   else r.act_idle=0;
   r.mx.update(dt);keep(r);
   if(r.dead){ // the body settles onto the slope of the street
-    r.sl=Math.min(1,(r.sl||0)+dt*.9);r.face?.uLag?.value.multiplyScalar(Math.max(0,1-dt*5));q1.setFromAxisAngle(UP,root.rotation.y);n0.set(0,1,-ground.slope(root.position.x,root.position.z)).normalize();q2.setFromUnitVectors(UP,n0);q3.identity().slerp(q2,r.sl);root.quaternion.copy(q3.multiply(q1));face01(r,dt);root.updateMatrixWorld(true);return}
+    r.sl=Math.min(1,(r.sl||0)+dt*.9);r.face?.uLag?.value.multiplyScalar(Math.max(0,1-dt*5));q1.setFromAxisAngle(UP,root.rotation.y);n0.set(0,1,-ground.slope(root.position.x,root.position.z)).normalize();q2.setFromUnitVectors(UP,n0);q3.identity().slerp(q2,r.sl);root.quaternion.copy(q3.multiply(q1));face01(r,dt);root.updateMatrixWorld(true);if(!r.lod)lie(r);return}
   root.updateMatrixWorld(true);
   const near=!r.lod,sit=/^(sit|sitf|drink|roll)$/.test(r.busy||''),idle=r.act_idle||0,ry=root.rotation.y,yw=ry+(r.tw||0),px=root.position.x,py=root.position.y,pz=root.position.z;
   R.set(-Math.cos(yw),0,Math.sin(yw));fh.set(Math.sin(yw),0,Math.cos(yw));f.set(fh.x*Math.cos(pitch),Math.sin(pitch),fh.z*Math.cos(pitch));
@@ -82,6 +87,7 @@ export function pose(r,dt,sp,aim,pitch=0,crouch=0,rel=1){
       const dn=lift<.165*r.hk;if(dn&&!p['d'+0]&&r['up'+i]&&spd>.5)r.onStep?.(i,p,spd);r['up'+i]=!dn&&lift>.18*r.hk||(!dn&&r['up'+i])}
     const drop=Math.min(0,d0)+idle*Math.max(0,Math.min(d0,.2));r.pd=lerp(r.pd||0,drop,Math.min(1,dt*14));
     H.getWorldPosition(hw);const cr=(r.cw||0);hw.y+=r.pd+idle*(1-cr)*(r.gun&&!r.calm?.02:.045)-idle*.014*Math.abs(Math.sin(swayT))-cr*.34;hw.x+=c0*sw;hw.z-=s0*sw;
+    if(!V0&&!idle0(idle)&&crouch<.5&&r.act.walk&&W.walk>.3){const sx=an[0].x-an[1].x,sz=an[0].z-an[1].z,s2=Math.min(.95,Math.hypot(sx,sz))/2,L=.9*r.hk;hw.y-=(L-Math.sqrt(Math.max(.01,L*L-s2*s2)))*.62*W.walk/(W.walk+(W.idle||0)+(W.run||0)+.001)}   // the body sinks a little at the full stride and rises over the standing leg
     if(V0){const k=Math.sin(Math.PI*V0.p);hw.y+=k*.06}
     r.lm=lerp(r.lm||0,cl((an[1].lift-an[0].lift)/.16,-1,1)*(1-idle),Math.min(1,dt*13));   /* hurt: he sinks when the weight comes on the left leg */
     if(r.ill>.01&&!V0){const q=r.ill,m=Math.max(0,r.lm);hw.y-=q*(.012+.05*m);hw.x+=c0*.022*q*r.lm;hw.z-=s0*.022*q*r.lm}
@@ -108,7 +114,8 @@ export function pose(r,dt,sp,aim,pitch=0,crouch=0,rel=1){
     if(r.cw>.01){turn(b.Spine01,R,-r.cw*.32);turn(b.Spine,R,-r.cw*.2);turn(b.neck,R,-r.cw*.35)}
     if(r.stoop>.01){turn(b.Spine02,R,-r.stoop*.4);turn(b.Spine01,R,-r.stoop*.35)}
     const fx=r.fx||0,fz=r.fz||0,fm=Math.hypot(fx,fz);if(fm>.004){t3.set(fz/fm,0,-fx/fm);const a=cl(fm,0,.7);turn(b.Spine02,t3,a*.45);turn(b.Spine01,t3,a*.5);turn(b.neck,t3,-a*.35)}
-    if((r.kk||0)>.01)turn(b.Spine,R,r.kk*.06)}
+    if((r.kk||0)>.01)turn(b.Spine,R,r.kk*.06);
+    if(r.cut>0){const e=Math.sin(Math.PI*Math.min(1,(1-r.cut)*1.5))*(r.cut>.33?1:r.cut*3);turn(b.Spine02,fh,.22*e);turn(b.Spine01,fh,.26*e);turn(b.Spine01,R,-.24*e);turn(b.neck,fh,.2*e)}   /* cut: he folds over the wounded side */}
   else if(b.Spine01){const br=Math.sin(r.cl*1.7)*.012;turn(b.Spine01,R,br)}
   // everybody walks in a way of their own: how far they bend, how the shoulders roll, what the arms do
   const G=r.gait,wk=G&&near&&!sit&&!r.busy&&r.act.walk?(1-idle)*(1-ss(1.9,2.9,sp))*(1-(r.cw||0))*(r.fear?0:1):0;r.wk=lerp(r.wk||0,wk,Math.min(1,dt*5));
@@ -169,7 +176,8 @@ export function pose(r,dt,sp,aim,pitch=0,crouch=0,rel=1){
     if(rw){const n=S?2:3,c=(r.rl*n)%1,u=ss(.12,.45,c)*(1-ss(.72,.98,c));at(E,-.2,.02,.12);C.set(hx,hy,hz).addScaledVector(R,-.07).addScaledVector(UP,.055).addScaledVector(fh,S?.12:.05);E.lerp(C,u);g1.lerp(E,rw)}
     F.copy(g1);pol.set(0,-1,0).addScaledVector(R,-.7);reach(b.LeftArm,b.LeftForeArm,b.LeftHand,g2.copy(F),pol,r.lamp?rw:w)}
   if(near&&r.weapon==='knife'&&!r.busy&&!(r.sw>0)){const p=1-(r.stab||0),q=r.stab>0?ss(0,.16,p)*(1-ss(.72,1,p)):0,u=ss(.14,.38,p)*(1-ss(.58,.95,p))*(r.stab>0?1:0),w=Math.max(q,(r.guard||0)*.85);   /* held low in front; the thrust goes from the hip */
-    turn(b.Spine01,UP,(u*.55-q*(1-u)*.35));turn(b.Spine02,R,u*.12);wp(b.RightArm,g2).addScaledVector(R,.06-u*.12).addScaledVector(UP,-.30+u*.16-q*(1-u)*.04).addScaledVector(fh,lerp(.20-q*.24,.60,u));arm('Right',g2,.8,-.8,-.5,w);if(q>.02)arm('Left',wp(b.LeftArm,g1).addScaledVector(R,-.10).addScaledVector(UP,-.22).addScaledVector(fh,.26),-.8,-.8,-.3,q*.8)}
+    turn(b.Spine01,UP,(u*.55-q*(1-u)*.35));turn(b.Spine02,R,u*.12);wp(b.RightArm,g2).addScaledVector(R,.06-u*.12).addScaledVector(UP,-.30+u*.16-q*(1-u)*.04).addScaledVector(fh,lerp(.20-q*.24,.60,u));arm('Right',g2,.8,-.8,-.5,w);if(r.par>0){const e=Math.sin(Math.PI*cl(1-r.par,0,1));arm('Right',wp(b.RightArm,g2).addScaledVector(R,-.02).addScaledVector(UP,.10+.16*e).addScaledVector(fh,.42),.7,-.3,-.4,e);arm('Left',wp(b.LeftArm,g1).addScaledVector(R,.05).addScaledVector(UP,-.12).addScaledVector(fh,.3),-.8,-.7,-.3,e*.8);turn(b.Spine01,UP,-.35*e);turn(b.Spine02,R,.10*e)}   /* the blade goes up across the sabre */
+    if(r.grab&&q>.02){arm('Left',wp(b.LeftArm,g1).addScaledVector(R,.10).addScaledVector(UP,.04).addScaledVector(fh,.50),-.6,-.7,-.2,q);turn(b.Spine02,R,-.16*u)}else if(q>.02)arm('Left',wp(b.LeftArm,g1).addScaledVector(R,-.10).addScaledVector(UP,-.22).addScaledVector(fh,.26),-.8,-.8,-.3,q*.8)}
   if(near&&r.lamp&&!r.busy&&rw<.95){const q=(1-rw)*(1-(r.pt||0));arm('Left',at(g1,-.36,.10+a*.16,.27+a*.05),-.7,-1,-.4,q)}   /* a lantern held out to the side */
 
   if(near&&r.sw>0&&!r.busy){const p=1-r.sw,w=ss(0,.30,p)*(1-ss(.70,1,p)),u=ss(.40,.62,p),k6=r.swTo==='rifle'?u:1-u;   /* one weapon away, the other out: the hand goes to the hip and over the shoulder */

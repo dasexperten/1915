@@ -51,6 +51,15 @@ small{font-size:14px;opacity:.8;display:block;margin-top:16px}
 button:disabled{background:rgba(246,231,204,.14);color:var(--ink);cursor:progress}#touch{display:none}.tch #touch{display:block}
 #touch button{position:absolute;pointer-events:auto;width:66px;height:66px;min-height:0;padding:0;border-radius:50%;font-size:15px;background:rgba(13,20,48,.65);box-shadow:inset 0 0 0 2px var(--ink)}
 #touch #tf{right:22px;bottom:96px;width:86px;height:86px;background:rgba(216,65,47,.85)}#touch #tr{right:122px;bottom:92px}#touch #te{right:32px;bottom:196px}#touch #tw{right:118px;bottom:172px}#touch #tj{right:204px;bottom:128px}#touch #tk{right:204px;bottom:48px}#touch #th{right:118px;bottom:252px}#ammo b.txt{font-size:22px}
+#say .hy{display:block;color:#f3d79a;font-family:"Noto Serif Armenian",Sylfaen,serif;font-weight:600;font-size:.9em;line-height:1.4;margin-bottom:3px}
+#pro{position:fixed;inset:0;display:none;background:#04060e;overflow:hidden;z-index:4;cursor:pointer}#pro.on{display:block}
+#pro .sky{position:absolute;inset:0;background:radial-gradient(1.4px 1.4px at 12% 18%,#fff,transparent),radial-gradient(1px 1px at 27% 44%,#cdd7ff,transparent),radial-gradient(1.6px 1.6px at 41% 9%,#fff,transparent),radial-gradient(1px 1px at 58% 31%,#fff,transparent),radial-gradient(1.3px 1.3px at 73% 14%,#ffe9c0,transparent),radial-gradient(1px 1px at 86% 39%,#fff,transparent),radial-gradient(1.2px 1.2px at 6% 63%,#fff,transparent),radial-gradient(1px 1px at 92% 71%,#cdd7ff,transparent),radial-gradient(120% 70% at 50% 115%,#33203a,transparent 70%)}
+#pro .deep{position:absolute;inset:0;perspective:min(60vh,520px);perspective-origin:50% 30%;-webkit-mask-image:linear-gradient(transparent 6%,#000 38%,#000 74%,transparent 84%);mask-image:linear-gradient(transparent 6%,#000 38%,#000 74%,transparent 84%)}
+#proT{position:absolute;left:50%;top:0;width:min(700px,62vw);margin-left:calc(min(700px,62vw)/-2);transform-origin:50% 40vh;color:#efc25c;font:600 clamp(21px,2.7vw,34px)/1.5 "Noto Serif Armenian",Sylfaen,serif;text-align:center;will-change:transform}#proT p{margin:0 0 1.1em;max-width:none}
+#proE{position:absolute;left:50%;bottom:7vh;transform:translateX(-50%);width:min(760px,88vw);margin:0;text-align:center;font-size:clamp(16px,1.6vw,20px);line-height:1.4;color:#e9e2d2}#pro small{position:absolute;right:22px;top:18px;opacity:.7}
+#par{position:absolute;left:50%;top:38%;width:54px;height:54px;margin:-27px;display:grid;place-content:center;border:3px solid #f3d79a;border-radius:50%;font:700 28px "Alegreya Sans",sans-serif;color:#f3d79a;background:rgba(6,9,24,.55);opacity:0;transform:scale(1.7);transition:opacity .06s}#par.on{opacity:1;transform:scale(1);transition:opacity .06s,transform .42s cubic-bezier(.2,.7,.3,1)}
+#place{position:absolute;left:50%;top:24px;transform:translateX(-50%);width:min(560px,50vw);text-align:center;font-size:17px;line-height:1.35;text-shadow:0 1px 5px #000,0 0 14px #000;opacity:0;transition:opacity .8s}#place.on{opacity:1}#place b{display:block;font:600 17px/1.45 "Noto Serif Armenian",Sylfaen,serif;color:#f3d79a}.tch #place{font-size:14px;width:46vw}
+#mapx{position:fixed;inset:0;display:none;background:rgba(6,9,24,.94);z-index:4;padding:2.5vh 3vw;gap:2vw;align-items:center;justify-content:center;cursor:pointer}#mapx.on{display:flex}#cmap{max-height:92vh;max-width:70vw;border-radius:3px;box-shadow:0 10px 50px #000}#cnote{max-width:300px;font-size:16px;line-height:1.4}#cnote p{margin:0 0 9px}#cnote b{color:#f3d79a}#mapx small{position:absolute;right:20px;top:14px}@media(max-width:900px){#mapx.on{flex-direction:column}#cmap{max-width:94vw}#cnote{font-size:13px;max-width:92vw}}
 #fade{position:fixed;inset:0;background:#04060e;opacity:0;pointer-events:none;transition:opacity .22s}#fade.on{opacity:1}#map{position:absolute;right:24px;top:22px;width:168px;height:168px}.tch #map{width:104px;height:104px;right:12px;top:12px}.tch #hp{bottom:auto;top:128px}.tch #ammo{bottom:12px}.tch #say{width:50vw;font-size:17px}.tch #ammo b{font-size:32px}
 #load{position:fixed;inset:0;display:grid;place-content:center;background:var(--night);font-size:20px;text-align:center}
 @media(max-width:560px){dl{grid-template-columns:auto auto}#say{font-size:18px}#obj b{font-size:20px}}
@@ -136,17 +145,19 @@ button:disabled{background:rgba(246,231,204,.14);color:var(--ink);cursor:progres
  <div id="ammo"><b id="am"></b><br><span id="wn"></span></div>
  <div id="x"><i></i><i></i><i></i><i></i></div><div id="dir"></div>
  <div id="use"><span id="ut"></span><i id="ub"></i></div>
- <canvas id="map" width="168" height="168"></canvas><div id="mks"></div><div id="say" aria-live="polite"></div>
+ <canvas id="map" width="168" height="168"></canvas><div id="mks"></div><div id="par">F</div><div id="place"></div><div id="say" aria-live="polite"></div>
  <div id="touch"><button id="tf">Fire</button><button id="tr">Reload</button><button id="te">Use</button><button id="tw">Gun</button><button id="tj">Vault</button><button id="tk">Knife</button><button id="th">Hide</button></div>
 </div>
 <div id="fade"></div>
+<section id="mapx" aria-label="Map of the city"><canvas id="cmap"></canvas><div id="cnote"></div><small>M or Space: back to the street</small></section>
+<section id="pro" aria-label="Prologue"><div class="sky"></div><div class="deep"><div id="proT" lang="hy"></div></div><p id="proE" aria-live="polite"></p><small>Space: skip</small></section>
 <div id="card"><img id="ci" alt=""><div><h2 id="ct"></h2><p id="cp"></p><small>Click, tap or press any key</small></div></div>
 <section class="scr on" id="menu"><img class="pic" src="tex/s_menu.jpg" alt=""><div>
  <p class="arm" lang="hy">Կոստանդնուպոլիս</p><h1>1915</h1>
  <p>Constantinople, the evening of 24 April 1915. The police are going from door to door with a list of Armenian names. Yours is on it.</p>
  <p>You are Levon, a typesetter from Pera. Save the parish registers, warn the families you can, and reach the boat on the Golden Horn.</p>
  <button id="go" disabled>Lighting the lamps</button><button id="pp" class="two">People of the city</button> <button id="mu" class="two" hidden>Music on</button>
- <dl><dt>W A S D</dt><dd>Move</dd><dt>Mouse</dt><dd>Look, fire</dd><dt>Right button</dt><dd>Aim</dd><dt>Shift</dt><dd>Run</dd><dt>Space</dt><dd>Vault, dodge</dd><dt>C</dt><dd>Crouch</dd><dt>R</dt><dd>Reload</dd><dt>E, hold</dt><dd>Knock, take, talk</dd><dt>H</dt><dd>Hide the weapon</dd><dt>F</dt><dd>Knife</dd><dt>1, 2, 3</dt><dd>Revolver, rifle, knife</dd></dl>
+ <dl><dt>W A S D</dt><dd>Move</dd><dt>Mouse</dt><dd>Look, fire</dd><dt>Right button</dt><dd>Aim</dd><dt>Shift</dt><dd>Run</dd><dt>Space</dt><dd>Vault, dodge</dd><dt>C</dt><dd>Crouch</dd><dt>R</dt><dd>Reload</dd><dt>E, hold</dt><dd>Knock, take, talk</dd><dt>H</dt><dd>Hide the weapon</dd><dt>F</dt><dd>Knife</dd><dt>M</dt><dd>Map of the city</dd><dt>1, 2, 3</dt><dd>Revolver, rifle, knife</dd></dl>
  <small>Levon and the people he meets are fictional. The arrests and the landmarks are real; the street plan is condensed. Contains gun violence. Spoken in Armenian and Turkish, with English subtitles. Best with sound.</small>
 </div></section>
 <section class="scr" id="pause"><div><h1>Paused</h1><p>The whistles are getting closer.</p><button id="re">Continue</button></div></section>
