@@ -18,7 +18,8 @@ def put(x,ct,ty,norm=False,target=34962,mm=None):
 for m in j['meshes']:
     for p in m['primitives']:
         A=p['attributes'];P=get(A['POSITION']);N=get(A['NORMAL']);U=get(A['TEXCOORD_0']);K=get(A['COLOR_0']).astype(np.float32)/65535
-        p['attributes']={'POSITION':put(P.astype(np.float32),5126,'VEC3',mm=(P.min(0).tolist(),P.max(0).tolist())),'NORMAL':put(np.round(N*32767).astype(np.int16),5122,'VEC3',True),'TEXCOORD_0':put(U.astype(np.float32),5126,'VEC2'),'COLOR_0':put(np.round(np.clip(K,0,1)*255).astype(np.uint8),5121,'VEC4',True)}
+        p['attributes']={'POSITION':put(P.astype(np.float32),5126,'VEC3',mm=(P.min(0).tolist(),P.max(0).tolist())),'NORMAL':put(np.round(N*32767).astype(np.int16),5122,'VEC3',True),'COLOR_0':put(np.round(np.clip(K,0,1)*255).astype(np.uint8),5121,'VEC4',True)}
+        if j['materials'][p['material']]['name'] not in('plain','glow','brass'):p['attributes']['TEXCOORD_0']=put(U.astype(np.float32),5126,'VEC2')   # one plain colour needs no picture coordinates
         I=get(p['indices']);p['indices']=put(I,j['accessors'][p['indices']]['componentType'],'SCALAR',target=34963)
 j['accessors']=acc;j['bufferViews']=views;j['buffers']=[{'byteLength':len(out)}]
 t=json.dumps(j,separators=(',',':')).encode();t+=b' '*(-len(t)%4)

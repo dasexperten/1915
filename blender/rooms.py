@@ -44,8 +44,8 @@ def books(k,x0,x1,y,z,h=.27,dp=.18,full=.93):
     x=x0
     while x<x1-.02:
         if random.random()>full:x+=rr(.03,.12);continue
-        t=rr(.02,.055);q=h*rr(.68,.97);c=pk([(.35,.10,.07),(.12,.2,.14),(.1,.14,.26),(.33,.22,.11),(.2,.1,.07),(.55,.45,.3),(.09,.09,.1),(.42,.28,.12)]);c=mul(c,rr(.7,1.3));t=min(t,x1-x);yy=y+rr(0,.03);k.box('plain',x,x+t-.002,yy,yy+dp,z,z+q,c)
-        if random.random()<.6:k.box('plain',x+.002,x+t-.004,yy-.002,yy,z+q*.72,z+q*.8,(.65,.5,.22))
+        t=rr(.02,.055);q=h*rr(.68,.97);c=pk([(.35,.10,.07),(.12,.2,.14),(.1,.14,.26),(.33,.22,.11),(.2,.1,.07),(.55,.45,.3),(.09,.09,.1),(.42,.28,.12)]);c=mul(c,rr(.7,1.3));t=min(t,x1-x);yy=y+rr(0,.03);u=x+t-.003;k.poly('plain',[(x,yy,z),(u,yy,z),(u,yy,z+q),(x,yy,z+q)],c);k.poly('plain',[(x,yy,z+q),(u,yy,z+q),(u,yy+dp,z+q),(x,yy+dp,z+q)],(.62,.56,.44))
+        if random.random()<.6:k.poly('plain',[(x+.002,yy-.002,z+q*.72),(u-.001,yy-.002,z+q*.72),(u-.001,yy-.002,z+q*.8),(x+.002,yy-.002,z+q*.8)],(.65,.5,.22))
         x+=t
 def jars(k,x0,x1,y,z,h=.26,kind='jar'):
     n=int((x1-x0)/.15)

@@ -7,6 +7,22 @@ export const SHOUT=[
 ['You infidel!','Scoundrel!','Stop, infidel!','Shameless!','I will have your life!','Armenian rebel!','Son of an unbeliever!','Come here, infidel!','Heads down!','He hit me!','My rifle is empty, cover me!','Go around the side!','Where is he?','Do not stop, fire!']];
 // people pointing Levon out
 export const TELL={im:['An Armenian! There is an Armenian here!','Police! The Armenians are here!','He is running! He went that way!','There he is, the Armenian!'],if:['An Armenian! There is an Armenian here!','Police! Come here!','He is running! There, there!']};
+// what is behind the doors: name in the prompt, who keeps it, what they say first (sound k_...), what Levon can do there
+export const ROOM={
+press:['the printing house','m_printer','The press is still warm, Levon. We hid the type under the floor.','Look under the loose floorboard'],
+book:['the bookshop','m_poet','Come in, my son. The forbidden books are on the third shelf.','Open a book from the third shelf'],
+farm:['the pharmacy','c_julian','Are you hurt? Sit down, I have bandages.','Let him dress the wound'],
+cafe:['the coffee house','m_waiter','Sit at the back, sir. There is no window there.','Drink a coffee at the back'],
+tail:['the tailor','c_jurgen','Put this coat on. The police will not know you.','Put on the other coat'],
+cake:['the pastry shop','w_matron','Take a piece, my child. The road is long.','Take something for the road'],
+foto:['the photographer','m_levantine','Welcome, sir. Tonight I take nobody\'s picture.','Look at the portraits'],
+hotel:['the hotel','m_clerk','We have no rooms. But the back door is open.','Leave by the back door'],
+groc:['the grocer','m_grocer','Come in, brother. Take what you need, pay later.','Take bread and olives'],
+home:['the house','w_seamstress','Quick, come inside. The curtains are drawn.','Rest for a moment'],
+sofa:['the wooden house','w_carsaf','Take off your shoes, my child. Nobody will look for you here.','Drink a glass of tea'],
+school:['the school','w_student','The classrooms are empty. Nobody came today.','Read what is on the blackboard'],
+bath:['the bath house','m_hamal','The bath is closed, but the door is open. Warm yourself.','Wash at the marble basin'],
+masj:['the mosque','m_dervish','This is the house of God. Here nobody hunts anybody.','Sit down for a moment']};
 export const HELP={hw:['Help!','My God.','Do not leave me.'],hm:['Help!','I am wounded.','Mother.']};
 // two neighbours: question and answer
 export const CHAT={m:[['Peace be upon you!','And upon you peace!'],['Hello, hello! How are you?','Thank God, I am well. And you?'],['Did you hear? They are rounding up the Armenians tonight.','I heard. Quiet, the walls have ears.'],['Bread has gone up again.','It is war, brother. Everything is dear.'],['My son is at Gallipoli. No word.','God protect him.'],['My neighbour is Armenian. A good man.','Leave your door open tonight.'],['Who are these police looking for?','Whoever is on the list.'],['Why has the tram stopped?','There are soldiers on the square.']],

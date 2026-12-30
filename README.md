@@ -19,6 +19,7 @@ You are Levon, a typesetter from Pera. Save the parish registers, warn the famil
 | `city.js` | streets, houses, shops, churchyard, square, stairs, quay, water |
 | `life.js` | everything that moves by itself: tram, steamer, boats, birds, cats, smoke, washing, hanging signs, crane |
 | `cover.js` | where a policeman can hide, shoot from, and how he gets there |
+| `side-model.js`, `rooms-model.js`, `rooms.js` | the side streets and the rooms behind the doors, made in Blender by `blender/side.py` and `blender/rooms.py`, packed by `blender/slim.py` |
 | `lines.js` | everything people say, as subtitles; sound in `voice.js` (story) and `talk.js` (street, police) |
 | `mat.js` | surfaces: grime, wet stones, lit rooms and curtains with people behind them, wind |
 | `people.js` | faces that blink and speak, woven cloth, skirts, coats and head cloths that trail behind the body |
@@ -31,6 +32,7 @@ Never raise a number that may be negative to a power in a surface formula: one b
 - `./bots.sh 14` plays the whole game 14 times and counts deaths. Run it before and after any change to the enemies; one play proves nothing
 - `posts` fires a shot beside everybody who has a task or a seat: they must run, and be back after a restart. `taken` checks the arrest and "Try again". `doubles` checks that nobody stands in the city twice
 - `knife` checks the hidden weapon and the blade, `net` lists what is downloaded before the menu
+- `side` walks every side street, `rooms` goes through every kind of door and out again
 - `minds` shows how the police behave and what bullets do to passers-by, `shouts` counts what they shout in a real minute of fighting, `music-check` follows the soundtrack. `VIEW=480x270` makes any check quicker on a slow graphics card
 - `perf` times a frame in five places, `cost` shows what the time is spent on. Run them alone, with no other check
 - `node film.mjs <folder> <scene> ...` films a movement as a strip of pictures; the scenes are in `film-scenes.mjs`. `node shot2.mjs <folder> '[["name",x,z,yaw,pitch]]'` takes single views
@@ -48,3 +50,11 @@ Surfaces, skies and props: Poly Haven (CC0). Figures and motion: Meshy through H
 ## Cloudflare
 
 `wrangler.jsonc` serves `build/` as it is. After a push to `main`: `npx wrangler deploy` from a clean tree. GitHub Pages updates itself.
+
+## Side streets and rooms
+
+Four quarters (A school lane, B covered market, C bath house street, D back steps) are rectangles in `LANES` in `city.js`; the police find their way with the `NAV` graph in `game.js`. Doors are collected in `W.ways`; rooms stand at x 600 and beyond, one per kind.
+
+## Money
+
+No new characters, movements or voices for credits without a price and the Owner's yes. Variety comes from the 40 existing people: `uDye` (upper clothes), `uDye2` (lower clothes), height.

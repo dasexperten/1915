@@ -25,7 +25,7 @@ export const LANES=[
  {d:'A',x0:-32,x1:-26,z0:-56.9,z1:-18.6,st:1},{d:'A',x0:-32,x1:-5.8,z0:-27,z1:-19.2,way:1},{d:'A',x0:-32,x1:-5.8,z0:-43.45,z1:-39.35,way:1,low:1},{d:'A',x0:-35.3,x1:-31,z0:-50.2,z1:-33.8},
  {d:'B',x0:26,x1:32,z0:-77.8,z1:-31.7,st:1},{d:'B',x0:5.8,x1:32,z0:-38,z1:-33.55,way:1,low:1},{d:'B',x0:3,x1:32,z0:-69.3,z1:-63.1,way:1},
  {d:'C',x0:25,x1:31,z0:-189,z1:-128,st:1},{d:'C',x0:4.8,x1:31,z0:-161.3,z1:-157,way:1,low:1},{d:'C',x0:20.8,x1:31,z0:-188.9,z1:-178.8,way:1},
- {d:'D',x0:-21.9,x1:-17.1,z0:-319,z1:-226.8,st:1},{d:'D',x0:-21.9,x1:3.4,z0:-287.3,z1:-283.2,way:1},{d:'D',x0:-23.1,x1:-19.3,z0:-330.4,z1:-316,way:1,low:1}];
+ {d:'D',x0:-21.9,x1:-17.1,z0:-319,z1:-226.8,st:1},{d:'D',x0:-21.9,x1:4.6,z0:-287.3,z1:-283.2,way:1},{d:'D',x0:-23.1,x1:-19.3,z0:-330.4,z1:-316,way:1,low:1}];
 export const lane=(x,z,r=0)=>{for(const L of LANES)if(x>L.x0+r&&x<L.x1-r&&z>L.z0+r&&z<L.z1-r)return L;return null};
 export const STREETS=Object.fromEntries(LANES.filter(L=>L.st).map(L=>[L.d,{x:(L.x0+L.x1)/2,h:(L.x1-L.x0)/2,z0:L.z0,z1:L.z1}]));
 export const CACHES=[{x:-30.9,z:-55.6},{x:30.9,z:-76.6},{x:29.9,z:-129.2},{x:-18.1,z:-300}];
@@ -122,11 +122,14 @@ export function buildCity(scene,kit,props,kit2){
   const KW={stone1:9,stone2:10.5,stone3:9,stone4:11,wood1:7,wood2:7.5,wood3:7,wood4:8.4,church:1,tower:1,fountain:1,pass1:10,passw:7,stone5:7.5,stone6:9.5,wood5:7.5,wood6:6.5,school:17,han:19,hamam:15,masjid:10,gwall:6,flanks:8.7,flankw:7.8,bgs1:10,bgs2:8.5,bgw1:8,bgw2:7},put={};
   const place=(n,P,w,c=0xffffff,sh=5,hy=1)=>{const m=P.clone().multiply(new THREE.Matrix4().makeScale((w??KW[n])/KW[n],hy,1)),z=m.elements[14];(put[n+'|'+(zone||(z>-125?0:z>-229?1:2))]||=[]).push([m,c,sh])};
   const SHOPS=[2,2,0,4,3,1,2,4],posters=[];
+  // every front door one can go in by: where it is on the plot, and what lies behind it
+  const DX={stone1:1/3,stone2:-.375,stone3:-1/3,stone4:1/3,wood1:-1/3,wood2:-1/3,wood3:-.25,wood4:-1/3,stone5:0,stone6:0,wood5:1/3,wood6:0,school:0,hamam:0,masjid:-.125,han:0},SIGNS=['press','book','farm','cafe','tail','cake','foto','hotel'],ways=[];let wn=0;
+  const way=(n,P,w,k)=>{const v=new THREE.Vector3(DX[n]*w,0,1).applyMatrix4(P),d=new THREE.Vector3(0,0,1).transformDirection(P);wn++;ways.push({x:v.x,z:v.z,nx:d.x,nz:d.z,k:k??({wood6:'groc',han:'groc',stone6:'groc',school:'school',hamam:'bath',masjid:'masj'}[n]||(n[0]==='w'?['sofa','home'][wn%2]:['home','groc'][wn%2]))})};
   let hv=0,gap=0;   // gap: a plot left open for a side street
   function house(P,w,fl,kind,o={}){
     hv++;const n=kind==='wood'?(fl<2?'wood1':['wood2','wood3','wood4'][hv%3]):fl>=4?['stone2','stone3'][hv%2]:['stone1','stone4'][hv%2];
     const sg=kind!=='wood'&&o.sign!==0&&rnd()<.75;
-    const hc=pick(kind==='wood'?timber:kind==='brick'?[0xc98a70,0xb8786a]:pastel);if(gap){if(sg)sn++;if(gap!==1)place(gap,P,w,hc);return}place(n,P,w,hc,sg?SHOPS[sn%8]:5);
+    const hc=pick(kind==='wood'?timber:kind==='brick'?[0xc98a70,0xb8786a]:pastel);if(gap){if(sg)sn++;if(gap!==1)place(gap,P,w,hc);return}place(n,P,w,hc,sg?SHOPS[sn%8]:5);way(n,P,w,sg?SIGNS[sn%8]:undefined);
     {const pier={stone1:1.5,stone2:0,stone3:1.5,stone4:1.83}[n];if(pier!==undefined)for(const q of pier?[-1,1]:[0])if((hv*3+q+1)%4)posters.push([P.clone().multiply(T(q*pier*w/KW[n],1.85,.035)),(hv+q+6)%6])}
     if(sg){const m=new THREE.Mesh(new THREE.PlaneGeometry(Math.min(w-2,4.6),.62),patch(new THREE.MeshStandardMaterial({map:signTex[sn%8],roughness:.6}),.5));sn++;m.applyMatrix4(P.clone().multiply(T(0,3.74,.16)));signs.push(m);hangs.push([P.clone(),w,(sn-1)%8])}
   }
@@ -360,7 +363,7 @@ export function buildCity(scene,kit,props,kit2){
   const sack=(x,y,z,a)=>{const g=new THREE.SphereGeometry(.42,26,16);g.rotateZ(Math.PI/2);const p=g.attributes.position,u=g.attributes.uv,sd=rnd()*9;for(let i=0;i<p.count;i++){let v=p.getX(i),h=p.getY(i),q=p.getZ(i);const sq=t=>Math.sign(t)*Math.pow(Math.abs(t)/.42,.62)*.42,e=Math.abs(v)/.42;v=sq(v)*1.3+(e>.93?Math.sign(v)*.07:0);h=sq(h)*.5;q=sq(q)*.8;const w=1+.05*Math.sin(v*17+q*11+sd)+.04*Math.sin(q*23-v*9)-(e>.75?.12:0);p.setXYZ(i,v,h*w-(1-e)*.02,q*w);u.setXY(i,u.getX(i)*3.2,u.getY(i)*2)}g.computeVertexNormals();add('sackc',g,T(x,y+.19,z,a),pick([0xa58a60,0x947a52,0xb39c74]))};
   if(kit2){const keep=seed;seed=77123;QUARTERS();seed=keep}
   function QUARTERS(){const E=Math.PI/2,ws=[0xe9d2ab,0xdcb996,0xcfa894,0xb9c4bb,0xe3d0bd,0xeedfc8,0xb4bccb,0xd8a27c],wt=[0xd0a270,0xb07f5b,0xdcc294,0x9caa98,0xbf7d62,0x9c8c7e,0xe6d2ae];let hc=3;
-    const H=(n,x,z,ry,w,dy=0)=>{const c=/^(wood|bgw|passw|flankw)/.test(n)?wt[hc++%7]:/school|hamam|masjid/.test(n)?0xeee2cc:ws[hc++%8];place(n,T(x,gh(z)+dy,z,ry),w,c,[0,2,4,3,1][hc%5])};
+    const H=(n,x,z,ry,w,dy=0)=>{const c=/^(wood|bgw|passw|flankw)/.test(n)?wt[hc++%7]:/school|hamam|masjid/.test(n)?0xeee2cc:ws[hc++%8];place(n,T(x,gh(z)+dy,z,ry),w,c,[0,2,4,3,1][hc%5]);if(n in DX)way(n,T(x,0,z,ry),w)};
     // a row of houses along a street: x of the fronts, first z, which way they face, [model,width]...
     const row=(x,z,ry,L,dy=0)=>{for(const[n,w,set=0]of L){if(n)H(n,x-Math.sin(ry)*set,z-w/2,ry,w+.06,dy);z-=w}};
     const side=(n,x,z,ry,w)=>H(n,x,z,ry,w);
@@ -391,7 +394,7 @@ export function buildCity(scene,kit,props,kit2){
     H('stone6',20.9,-33.4,Math.PI,10);H('stone5',29,-31.55,Math.PI,6.4);H('wood5',29,-77.95,0,6.4);
     side('flankw',21.6,-38.12,0,8);side('flankw',21.6,-62.95,Math.PI,8);side('flankw',21.6,-69.5,0,8);box('ash',1.4,7,25,15.9,gh(-50)-.5,-50.4,0xb5aa98);
     for(const[z,c]of[[-41.5,0xb5482e],[-46.5,0xd9b26a],[-51.5,0x2f7f7a],[-56.5,0xd8c9a8],[-61.2,0xa8402c],[-72.5,0xc98f3a]])awning(29,6,z,c,4.7);
-    for(const[z,c]of[[-44.2,0x9c3329],[-57.6,0x2f6a5c]])stall(27.5,z,c);stall(18.5,-67.9,0xc09a48);crate(31,-61.6,1);crate(31.1,-49.4,.95,2);barrel(26.9,-52.8);barrel(27,-64);crate(27,-75.6,1.1,2);cart(12.5,-68);
+    for(const[z,c]of[[-44.2,0x9c3329],[-57.6,0x2f6a5c]])stall(27.5,z,c);stall(18.5,-67.9,0xc09a48);crate(31,-61.6,1);crate(31.1,-49.4,.95,2);barrel(26.9,-52.8);barrel(31.2,-64.6);crate(27,-75.6,1.1,2);cart(12.5,-68);
     for(const[x,z]of[[26.6,-48.3],[31.4,-67.4],[31.4,-72.7]])pot(x,z);
     for(let i=0;i<7;i++){const x=31.3-(i%2)*.45,z=-54.6-i*.42,y=gh(z);sack(x,y,z,R(-.3,.3)+E)}
     light(32,-40.6,-1,0);light(26,-50.6,1,0);light(32,-59.6,-1,0);light(26,-62.4,1,0);light(32,-72.4,-1,0);light(16,-33.5,0,-1);light(14.5,-63,0,-1);
@@ -521,6 +524,7 @@ export function buildCity(scene,kit,props,kit2){
     lit:room(ptex('tex/rooms.jpg',1,0),2,2),shop:room(ptex('tex/shops.jpg',1,0),3,2,{shop:1}),shutter:pbr('timber',{s:1.6,b:2.2,grime:.8}),dark:patch(new THREE.MeshStandardMaterial({color:0x141a22,roughness:.08,metalness:.0,envMapIntensity:1.7})),iron:patch(new THREE.MeshStandardMaterial({color:0x25272e,vertexColors:true,roughness:.5,metalness:.4})),
     leaf:M.leafc,cloth:wind(pbr('cloth',{c:0xc4563c,b:1.25,side:2,grime:.5}),'awn')};
   if(props){props.updateMatrixWorld(true);lampP.forEach(([x,y,z])=>prop('street_lamp_01',x,y,z,0,1));for(const n in pput)props.getObjectByName(n)?.traverse(q=>{if(!q.isMesh)return;if(!q.material.userData.p){patch(q.material,.3);q.material.userData.p=1;q.material.metalness=Math.min(q.material.metalness,1)}const by={};pput[n].forEach(m=>{const z=m.elements[14];(by[m.zone||(z>-125?0:z>-229?1:2)]||=[]).push(m)});for(const k in by){const im=new THREE.InstancedMesh(q.geometry,q.material,by[k].length);by[k].forEach((m,i)=>im.setMatrixAt(i,m));im.castShadow=im.receiveShadow=true;im.computeBoundingSphere();(/[A-D]/.test(k)?grp(k):scene).add(im)}})}
+  M.room=pbr('wall',{s:.5,b:2.6,grime:.12});
   const SHUT=[0x5f8a78,0x4f6f8c,0x7d8f5e,0x9a6a4c,0x6b7f86,0xa8a088];
   const leafD=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map:leafM.map,alphaTest:.35});
   for(const k in put){const[n,zn]=k.split('|'),root=kit.getObjectByName(n)||kit2?.getObjectByName(n),L=put[k];if(!root)continue;root.traverse(q=>{if(!q.isMesh)return;const mn=q.material.name,im=new THREE.InstancedMesh(q.geometry,mn==='wall'&&n==='tower'?KM.tower:mn==='wall'&&n==='church'?KM.block:KM[mn],L.length);
@@ -585,5 +589,5 @@ export function buildCity(scene,kit,props,kit2){
   // chimneys that smoke: a few near the street, the ferry and two steamers
   const ch=chim.filter(p=>p.z>-420).filter((_,i)=>i%2===0).slice(0,34).map((p,i)=>[p.x,p.y,p.z,.8+(i*7%5)*.12,(i*3%4)/5]);chim.filter(p=>p.z<-780&&p.z>-880).filter((_,i)=>i%60===0).forEach(p=>ch.push([p.x,p.y,p.z,3.2,.5]));{const f=new THREE.Vector3(0,12.6,-1.6).applyMatrix4(T(-34,.1,-416,1.45));ch.push([f.x,f.y,f.z,2.6,1])}
   for(const k in quarters)scene.add(quarters[k]);
-  return{quarters,U,sky,flags,lit,glow,KM,tram,tramWheels,chim:ch,bloom,seats,fires,spouts,flames,crane,hang,moor:Object.values(moor),horses,hullG,hullM:M.hull};
+  return{ways,M,quarters,U,sky,flags,lit,glow,KM,tram,tramWheels,chim:ch,bloom,seats,fires,spouts,flames,crane,hang,moor:Object.values(moor),horses,hullG,hullM:M.hull};
 }

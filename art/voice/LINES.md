@@ -29,3 +29,7 @@ Eastern Armenian, ElevenLabs v4, native Turkish voices, each line starts with th
 ## Close fight
 
 - `L_9` Levon (voice Can Seckin, eleven_v4): Արի ստե՛ղ, ես քեզ ասե՛մ, բա՛։ / Come here, I will tell you something!
+
+## Side streets and rooms (30.12.2026)
+
+Subtitles are in `build/lines.js` (ROOM) and `build/game.js` (LINES 5 to 8). Sound: `d5` to `d8`, `k_press`, `k_book`, `k_farm`, `k_cafe`, `k_tail`, `k_cake`, `k_foto`, `k_hotel`, `k_groc`, `k_home`, `k_sofa`, `k_school`, `k_bath`, `k_masj`.
