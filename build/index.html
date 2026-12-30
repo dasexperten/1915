@@ -51,7 +51,7 @@ small{font-size:14px;opacity:.8;display:block;margin-top:16px}
 #touch{display:none}.tch #touch{display:block}
 #touch button{position:absolute;pointer-events:auto;width:66px;height:66px;min-height:0;padding:0;border-radius:50%;font-size:15px;background:rgba(13,20,48,.65);box-shadow:inset 0 0 0 2px var(--ink)}
 #touch #tf{right:22px;bottom:96px;width:86px;height:86px;background:rgba(216,65,47,.85)}#touch #tr{right:122px;bottom:92px}#touch #te{right:32px;bottom:196px}#touch #tw{right:118px;bottom:172px}#touch #tj{right:204px;bottom:128px}#touch #tk{right:204px;bottom:48px}#touch #th{right:118px;bottom:252px}#ammo b.txt{font-size:22px}
-.tch #hp{bottom:auto;top:128px}.tch #ammo{bottom:12px}.tch #say{width:50vw;font-size:17px}.tch #ammo b{font-size:32px}
+#map{position:absolute;right:24px;top:22px;width:168px;height:168px}.tch #map{width:104px;height:104px;right:12px;top:12px}.tch #hp{bottom:auto;top:128px}.tch #ammo{bottom:12px}.tch #say{width:50vw;font-size:17px}.tch #ammo b{font-size:32px}
 #load{position:fixed;inset:0;display:grid;place-content:center;background:var(--night);font-size:20px;text-align:center}
 @media(max-width:560px){dl{grid-template-columns:auto auto}#say{font-size:18px}#obj b{font-size:20px}}
 #card{position:fixed;inset:0;display:none;background:#05070f;cursor:pointer}#card.on{display:block}
@@ -72,6 +72,7 @@ small{font-size:14px;opacity:.8;display:block;margin-top:16px}
 <!-- everything the menu waits for, asked for at once instead of one after another -->
 <link rel="modulepreload" href="quarter-model.js">
 <link rel="modulepreload" href="props-model.js">
+<link rel="modulepreload" href="side-model.js">
 <link rel="modulepreload" href="c_levon.js">
 <link rel="modulepreload" href="c_yusuf.js">
 <link rel="modulepreload" href="c_polis.js">
@@ -135,7 +136,7 @@ small{font-size:14px;opacity:.8;display:block;margin-top:16px}
  <div id="ammo"><b id="am"></b><br><span id="wn"></span></div>
  <div id="x"><i></i><i></i><i></i><i></i></div><div id="dir"></div>
  <div id="use"><span id="ut"></span><i id="ub"></i></div>
- <div id="mks"></div><div id="say" aria-live="polite"></div>
+ <canvas id="map" width="168" height="168"></canvas><div id="mks"></div><div id="say" aria-live="polite"></div>
  <div id="touch"><button id="tf">Fire</button><button id="tr">Reload</button><button id="te">Use</button><button id="tw">Gun</button><button id="tj">Vault</button><button id="tk">Knife</button><button id="th">Hide</button></div>
 </div>
 <div id="card"><img id="ci" alt=""><div><h2 id="ct"></h2><p id="cp"></p><small>Click, tap or press any key</small></div></div>

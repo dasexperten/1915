@@ -12,13 +12,23 @@ export const Z0=14,QUAY=-396;
 export const wid=(z,s)=>z>-90?7:z>-122?(s>0?20.4:7):z>-178?6:z>-228?22:z>-328?4.6:48;
 // where a sole really lands: the pavement is 14 cm up, the stepped street has raised treads
 const kerb=(x,z)=>{if(!(z<20&&z>-90||z<-122&&z>-178))return 0;const d=x-cx(z),e=Math.abs(d)-(wid(z,Math.sign(d)||1)-1.84);return e};
-export const floor=(x,z)=>{const y=gh(z);if(z<-229.7&&z>-325.8&&Math.abs(x-cx(z))<4.8){const c=Math.round(z);return Math.abs(z-c)<.21?Math.max(y,gh(c)+.08):y}return kerb(x,z)>0?y+.14:y};
-export const base=(x,z)=>{const e=kerb(x,z);return gh(z)+(e>-.3&&(z<20&&z>-90||z<-122&&z>-178)?.14*Math.min(1,(e+.3)/.45):0)};
+export const floor=(x,z)=>{const y=gh(z);if(x<-17&&x>-22&&z<-229.2&&z>-317){const c=Math.round(z);return Math.abs(z-c)<.21?Math.max(y,gh(c)+.08):y}if(z<-229.7&&z>-325.8&&Math.abs(x-cx(z))<4.8){const c=Math.round(z);return Math.abs(z-c)<.21?Math.max(y,gh(c)+.08):y}const e=kerb(x,z);return e>0&&e<2.05?y+.14:y};
+export const base=(x,z)=>{const e=kerb(x,z);return gh(z)+(e>-.3&&(z<20&&z>-90||z<-122&&z>-178)?.14*Math.min(1,(e+.3)/.45)*Math.min(1,Math.max(0,(2.35-e)/.45)):0)};
 export const slope=(x,z)=>(gh(z+.35)-gh(z-.35))/.7;
 export const obst=[];           // {x,z,hx,hz,y0,y1} or {x,z,r,y0,y1}
 export const lamps=[],doors=[],flags=[];
 export const TOWER={x:-8,z:-202};
 export const CHURCH={x:cx(-106)+19,z:-106};
+// ---------- the streets behind the main one. Four quarters, each with a street alongside and two or more ways in.
+// Everything here is a rectangle one can walk in; they overlap where they meet.
+export const LANES=[
+ {d:'A',x0:-32,x1:-26,z0:-56.9,z1:-18.6,st:1},{d:'A',x0:-32,x1:-5.8,z0:-27,z1:-19.2,way:1},{d:'A',x0:-32,x1:-5.8,z0:-43.45,z1:-39.35,way:1,low:1},{d:'A',x0:-35.3,x1:-31,z0:-50.2,z1:-33.8},
+ {d:'B',x0:26,x1:32,z0:-77.8,z1:-31.7,st:1},{d:'B',x0:5.8,x1:32,z0:-38,z1:-33.55,way:1,low:1},{d:'B',x0:3,x1:32,z0:-69.3,z1:-63.1,way:1},
+ {d:'C',x0:25,x1:31,z0:-189,z1:-128,st:1},{d:'C',x0:4.8,x1:31,z0:-161.3,z1:-157,way:1,low:1},{d:'C',x0:20.8,x1:31,z0:-188.9,z1:-178.8,way:1},
+ {d:'D',x0:-21.9,x1:-17.1,z0:-319,z1:-226.8,st:1},{d:'D',x0:-21.9,x1:3.4,z0:-287.3,z1:-283.2,way:1},{d:'D',x0:-23.1,x1:-19.3,z0:-330.4,z1:-316,way:1,low:1}];
+export const lane=(x,z,r=0)=>{for(const L of LANES)if(x>L.x0+r&&x<L.x1-r&&z>L.z0+r&&z<L.z1-r)return L;return null};
+export const STREETS=Object.fromEntries(LANES.filter(L=>L.st).map(L=>[L.d,{x:(L.x0+L.x1)/2,h:(L.x1-L.x0)/2,z0:L.z0,z1:L.z1}]));
+export const CACHES=[{x:-30.9,z:-55.6},{x:30.9,z:-76.6},{x:29.9,z:-129.2},{x:-18.1,z:-300}];
 
 const cv=(w,h=w)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return[c,c.getContext('2d')]};
 const tex=(c,srgb=1,rep=1)=>{const t=new THREE.CanvasTexture(c);if(srgb)t.colorSpace=THREE.SRGBColorSpace;if(rep)t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;return t};
@@ -49,7 +59,7 @@ function facade(kind){
 }
 function flat(S,base,fn,o={}){const[c,g]=cv(S);g.fillStyle=base;g.fillRect(0,0,S,S);fn(g,S);return new THREE.MeshStandardMaterial({map:tex(c),bumpMap:tex(c,0),bumpScale:3,roughness:.85,vertexColors:true,...o})}
 
-export function buildCity(scene,kit,props){
+export function buildCity(scene,kit,props,kit2){
   const M={
     stone:facade('stone'),wood:facade('wood'),brick:facade('brick'),
     cob:wet(pbr('cob',{b:1.1,grime:.9,rough:.85,nrm:1.4})),ash:pbr('stone',{b:1.3,grime:.7,c:0xd2d8e6}),pave:pbr('pave',{b:1.05,grime:.8}),
@@ -61,14 +71,14 @@ export function buildCity(scene,kit,props){
   for(const k of['stone','wood','brick'])patch(M[k],.6);
   const leafM=new THREE.MeshStandardMaterial({map:ptex('tex/leaf.png',1,0),alphaTest:.35,side:2,vertexColors:true,roughness:.8});leafM.color.setRGB(2.1,2.15,1.35);M.leafc=wind(patch(leafM),'leaf');
   {const[c,g]=cv(256);g.strokeStyle='#cfc3a0';g.lineWidth=3;for(let i=-256;i<512;i+=16){g.beginPath();g.moveTo(i,0);g.lineTo(i+256,256);g.moveTo(i+256,0);g.lineTo(i,256);g.stroke()}M.net=patch(new THREE.MeshStandardMaterial({map:tex(c),alphaTest:.4,side:2,vertexColors:true,roughness:1}))}
-  const bat={},chim=[],bloom=[],fires=[],spouts=[],flames=[],crane=[],hang=[],side0=pbr('stone',{s:.8,c:0x9c8876,b:1.1,grime:.6});let hullG;let into='';
+  const bat={},chim=[],bloom=[],fires=[],spouts=[],flames=[],crane=[],hang=[],side0=pbr('stone',{s:.8,c:0x9c8876,b:1.1,grime:.6});let hullG;let into='',zone='',mute=0;const quarters={},grp=z=>quarters[z]||=Object.assign(new THREE.Group(),{name:'quarter '+z});
   const col=new THREE.Color();
   let XF=null; // when set, everything added is carried along by this transform
-  function add(m,geo,mat,color=0xffffff,mul=1){if(XF)mat=mat?XF.clone().multiply(mat):XF;
+  function add(m,geo,mat,color=0xffffff,mul=1){if(mute)return;if(XF)mat=mat?XF.clone().multiply(mat):XF;
     if(geo.index)geo=geo.toNonIndexed();if(mat)geo.applyMatrix4(mat);
     col.set(color).multiplyScalar(mul);const n=geo.attributes.position.count,a=new Float32Array(n*3);for(let i=0;i<n;i++)a.set([col.r,col.g,col.b],i*3);
     geo.setAttribute('color',new THREE.BufferAttribute(a,3));geo.computeBoundingBox();
-    const k=m+'|'+(into||Math.floor(geo.boundingBox.min.z/70));(bat[k]||=[]).push(geo);
+    const k=m+'|'+(into||(zone?'@'+zone:0)||Math.floor(geo.boundingBox.min.z/70));(bat[k]||=[]).push(geo);
   }
   const T=(x,y,z,ry=0,rx=0,rz=0)=>new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx,ry,rz,'YXZ')).setPosition(x,y,z);
   const scaleUV=(geo,w,h,d,s)=>{const u=geo.attributes.uv,f=[[d,h],[d,h],[w,d],[w,d],[w,h],[w,h]];for(let i=0;i<24;i++){const q=f[i>>2];u.setXY(i,u.getX(i)*q[0]/s,u.getY(i)*q[1]/s)}};
@@ -91,7 +101,7 @@ export function buildCity(scene,kit,props){
   const plane=(x,z,h=7)=>{const y=gh(z);cyl('plank',.2,.34,h*.62,x,y-.2,z,0xcfc6b0,null,10);for(let i=0;i<4;i++){const a=i*1.6+rnd(),g=new THREE.CylinderGeometry(.05,.12,h*.42,6);g.translate(0,h*.21,0);add('plank',g,T(x,y+h*.5,z,a,.7),0xcfc6b0)}crown(x,y+h*.86,z,h*.42,h*.3,150,0xffffff,1.15)};
   const solid=(x,z,w,d,h,y=gh(z))=>obst.push({x,z,hx:w/2,hz:d/2,y0:y-1,y1:y+h});
 
-  const lampP=[],pput={};const prop=(n,x,y,z,ry=0,s=1)=>(pput[n]||=[]).push(T(x,y,z,ry).multiply(new THREE.Matrix4().makeScale(...(Array.isArray(s)?s:[s,s,s]))));
+  const lampP=[],pput={};const prop=(n,x,y,z,ry=0,s=1)=>{const m=T(x,y,z,ry).multiply(new THREE.Matrix4().makeScale(...(Array.isArray(s)?s:[s,s,s])));m.zone=zone;(pput[n]||=[]).push(m)};
   // ---------- ground
   ribbon('cob',30,QUAY,()=>-310,()=>-60,0,0x8d8a86,3,4);ribbon('cob',30,QUAY,()=>60,()=>310,0,0x8d8a86,3,4);
   for(let x=-60;x<60;x+=20)ribbon('cob',30,QUAY,()=>x,()=>x+20,0,0xffffff,2.4,2);
@@ -109,34 +119,35 @@ export function buildCity(scene,kit,props){
   let sn=0;const hangs=[];
   const pastel=[0xf2dfbd,0xe9c9a4,0xd9b8a8,0xc9cfc6,0xe6d6c6,0xf0e3cf,0xbfc4cf],timber=[0xd9ae7c,0xb98a66,0xe6cda0,0xa9b3a0,0xc98468,0xa8988a,0xeedcbc];
   // Buildings come from quarter.glb, modelled in Blender. One instance per lot, stretched slightly to fit.
-  const KW={stone1:9,stone2:10.5,stone3:9,stone4:11,wood1:7,wood2:7.5,wood3:7,wood4:8.4,church:1,tower:1,fountain:1},put={};
-  const place=(n,P,w=1,c=0xffffff,sh=5)=>{const m=P.clone().multiply(new THREE.Matrix4().makeScale(w/KW[n],1,1)),z=m.elements[14];(put[n+'|'+(z>-125?0:z>-229?1:2)]||=[]).push([m,c,sh])};
+  const KW={stone1:9,stone2:10.5,stone3:9,stone4:11,wood1:7,wood2:7.5,wood3:7,wood4:8.4,church:1,tower:1,fountain:1,pass1:10,passw:7,stone5:7.5,stone6:9.5,wood5:7.5,wood6:6.5,school:17,han:19,hamam:15,masjid:10,gwall:6,flanks:8.7,flankw:7.8,bgs1:10,bgs2:8.5,bgw1:8,bgw2:7},put={};
+  const place=(n,P,w,c=0xffffff,sh=5,hy=1)=>{const m=P.clone().multiply(new THREE.Matrix4().makeScale((w??KW[n])/KW[n],hy,1)),z=m.elements[14];(put[n+'|'+(zone||(z>-125?0:z>-229?1:2))]||=[]).push([m,c,sh])};
   const SHOPS=[2,2,0,4,3,1,2,4],posters=[];
-  let hv=0;
+  let hv=0,gap=0;   // gap: a plot left open for a side street
   function house(P,w,fl,kind,o={}){
     hv++;const n=kind==='wood'?(fl<2?'wood1':['wood2','wood3','wood4'][hv%3]):fl>=4?['stone2','stone3'][hv%2]:['stone1','stone4'][hv%2];
     const sg=kind!=='wood'&&o.sign!==0&&rnd()<.75;
-    place(n,P,w,pick(kind==='wood'?timber:kind==='brick'?[0xc98a70,0xb8786a]:pastel),sg?SHOPS[sn%8]:5);
+    const hc=pick(kind==='wood'?timber:kind==='brick'?[0xc98a70,0xb8786a]:pastel);if(gap){if(sg)sn++;if(gap!==1)place(gap,P,w,hc);return}place(n,P,w,hc,sg?SHOPS[sn%8]:5);
     {const pier={stone1:1.5,stone2:0,stone3:1.5,stone4:1.83}[n];if(pier!==undefined)for(const q of pier?[-1,1]:[0])if((hv*3+q+1)%4)posters.push([P.clone().multiply(T(q*pier*w/KW[n],1.85,.035)),(hv+q+6)%6])}
     if(sg){const m=new THREE.Mesh(new THREE.PlaneGeometry(Math.min(w-2,4.6),.62),patch(new THREE.MeshStandardMaterial({map:signTex[sn%8],roughness:.6}),.5));sn++;m.applyMatrix4(P.clone().multiply(T(0,3.74,.16)));signs.push(m);hangs.push([P.clone(),w,(sn-1)%8])}
   }
+  const MOUTH={'-1|-23.05':1,'-1|-41.41':'pass1','1|-35.78':'pass1','1|-64.86':1,'1|-159.17':'pass1','1|-183.60':1,'-1|-286.51':1};
   const front=(z,s)=>{const k=(cx(z+.5)-cx(z-.5));return T(cx(z)+s*wid(z,s),gh(z),z,Math.atan2(-s,s*k))};
   const DOOR={'-30-1':1,'-721':1,'-146-1':1,'-2681':1,'-306-1':1};
   const wants=[[-30,-1,'The Garabedian family'],[-72,1,'Dr. Nersesian'],[-146,-1,'Miss Arshaluys, the teacher'],[-268,1,'The Manukian family'],[-306,-1,'Old Mihran, the poet']];
   for(const s of[-1,1]){let z=16;while(z>-326){
     if(s>0&&z<=-90&&z>-122){z=-122;continue}
-    if(z<=-178&&z>-228){z-=11.2;const zc=z+5.6;if(zc>-226)house(front(zc,s),11,pick([3,4]),'stone');continue}
+    if(z<=-178&&z>-228){z-=11.2;const zc=z+5.6;gap=MOUTH[s+'|'+zc.toFixed(2)]||0;if(zc>-226)house(front(zc,s),11,pick([3,4]),'stone');gap=0;continue}
     if(z<=-228&&z>-247){z=-247;continue}
     const low=z<-228,w=low?R(6,8.4):R(8,11.5);let end=z-w;for(const q of[-90,-178,-328])if(z>q&&end<q)end=q;if(s>0&&z>-90&&end<-90)end=-90;
-    const W=z-end,zc=(z+end)/2;if(z===-247)corner[s]=[zc,W/2+.125];if(W>3.4)house(front(zc,s),W+.25,low?(z>-275?1:2):pick(z>-122?[3,4,4]:[2,3,3]),low?'wood':z>-122?'stone':pick(['stone','brick','wood']),{bay:W-1.6});
-    z=end}}
+    const W=z-end,zc=(z+end)/2;if(z===-247)corner[s]=[zc,W/2+.125];gap=MOUTH[s+'|'+zc.toFixed(2)]||0;if(W>3.4)house(front(zc,s),W+.25,low?(z>-275?1:2):pick(z>-122?[3,4,4]:[2,3,3]),low?'wood':z>-122?'stone':pick(['stone','brick','wood']),{bay:W-1.6});
+    gap=0;z=end}}
   // hanging trade signs: a scrolled iron bracket out over the pavement; the board itself swings (life.js)
   hangs.forEach(([P,w,k])=>{const X=-(w/2-.42),Y=4.72,I=0x1d1f24;box('iron',.09,.62,.03,X,Y-.44,.12,I,P);box('iron',.035,.035,1.12,X,Y,.66,I,P);ball('iron',.035,...new THREE.Vector3(X,Y+.018,1.23).applyMatrix4(P).toArray(),0xb8924a);
     const curve=(pts,r)=>add('iron',new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(q=>new THREE.Vector3(X,Y+q[0],q[1]))),18,r,5),P,I);
     curve([[-.38,.12],[-.34,.4],[-.18,.66],[-.02,.82]],.013);curve([[-.17,.2],[-.1,.27],[-.13,.36],[-.21,.36],[-.24,.28],[-.2,.24]],.009);
     const v=new THREE.Vector3(X,Y,.80).applyMatrix4(P),d=new THREE.Vector3(0,0,1).transformDirection(P);hang.push([v.x,v.y,v.z,Math.atan2(d.x,d.z),k])});
   void DOOR;const doorSpots=[];
-  for(const[z,s,name]of wants){const P=front(z,s);
+  const doorway=(z,name,P)=>{
     // dressed stone doorway: pilasters on bases, lintel with a keystone, cornice, two worn steps
     const SC=0xd9d2c4,SD=0xc6beb0;box('gate',2.3,3.1,.5,0,-.1,.1,SD,P);doorSpots.push(P);box('gate',2.6,.2,1.15,0,-.12,.62,SD,P);box('gate',2.3,.12,.8,0,-.12,.5,SC,P);
     for(const e of[-1,1]){box('gate',.34,2.3,.2,e*.95,.2,.42,SC,P);box('gate',.4,.24,.27,e*.95,0,.44,SD,P);box('gate',.4,.1,.26,e*.95,2.42,.44,SD,P);box('gate',.05,2.46,.12,e*.755,.02,.4,SD,P)}
@@ -145,26 +156,27 @@ export function buildCity(scene,kit,props){
     for(const e of[-1,1])box('iron',.02,.2,.02,1.02+e*.09,.08,.85,0x1c1e22,P);box('iron',.2,.02,.05,1.02,.17,.85,0x1c1e22,P);   // boot scraper
     if(Math.abs(z+30)<1||z<-140)for(const e of[-1,1]){const q=new THREE.Vector3(e*1.34,0,.62).applyMatrix4(P);cyl('plain',.17,.115,.3,e*1.34,-.06,.62,0xb8704a,P,16);cyl('plain',.185,.185,.05,e*1.34,.2,.62,0xc27a52,P,16);crown(q.x,q.y+.46,q.z,.2,.24,9,0x9db27a,.3);crownB(q.x,q.y+.5,q.z,.19,5,e>0?0xf4efe6:0xe9a0b0)}
     box('iron',.05,.05,.62,0,3.32,.5,0x222222,P);cyl('iron',.012,.012,.1,0,3.23,.74,0x222222,P,6);cyl('iron',.02,.17,.13,0,3.12,.74,0x1f2126,P,6);cyl('glow',.125,.085,.27,0,2.85,.74,0x6fa4f0,P,6);cyl('iron',.1,.07,.04,0,2.81,.74,0x1f2126,P,6);for(let i=0;i<6;i++){const a2=i*Math.PI/3+Math.PI/6;box('iron',.014,.28,.014,Math.sin(a2)*.118,2.85,.74+Math.cos(a2)*.118,0x1f2126,P)}
-    const v=new THREE.Vector3(0,1.5,.9).applyMatrix4(P);doors.push({x:v.x,y:v.y,z:v.z,name,done:0,nx:P.elements[8],nz:P.elements[10]})}
+    const v=new THREE.Vector3(0,1.5,.9).applyMatrix4(P);doors.push({x:v.x,y:v.y,z:v.z,name,done:0,nx:P.elements[8],nz:P.elements[10]})};
+  for(const[z,s,name]of wants)doorway(z,name,front(z,s));
   house(T(0,gh(14),Z0+3,Math.PI),16,4,'stone',{sign:0});
   for(const s of[-1,1]){house(T(s*14.5,gh(-178),-178.42,Math.PI),15.6,4,'stone',{d:9});                 // north side of the tower square
-    for(let i=0;i<4;i++)house(T(s*(10.2+i*11),1.9,-328.4,Math.PI),11,3,i%2?'brick':'stone',{d:9});   // Karaköy front
+    for(let i=0;i<4;i++){gap=s<0&&i===1?1:0;house(T(s*(10.2+i*11),1.9,-328.4,Math.PI),11,3,i%2?'brick':'stone',{d:9});if(gap)place('pass1',T(-21.2,1.9,-328.4,Math.PI),10,0xe9c9a4,5,1.22);gap=0}   // Karaköy front
     for(let i=0;i<5;i++)house(T(s*48,1.8,-334-i*12,-s*Math.PI/2),11.8,3,i%2?'stone':'brick');
-    box('ash',17,1.1,.5,s*13.3,25.9,-228,0xe8dcc8);solid(s*13.3,-228,17,.6,1.1,26)}
+    {const w=s<0?12:17,x=s<0?-10.9:13.3;box('ash',w,1.1,.5,x,25.9,-228,0xe8dcc8);solid(x,-228,w,.6,1.1,26)}}
   // hillside behind
   for(let x=-300;x<=300;x+=13)for(let z=-20;z>-386;z-=14){const X=x+R(-3,3),Zz=z+R(-3,3),a=Math.abs(X);
     if(a<(Zz<-322?66:Zz<-236?18:Zz<-170?40:34))continue;if(Zz>-236&&a<60&&Zz<-215)continue;
-    const y=gh(Zz),k=Zz<-236?pick(['wood','wood','wood','stone']):pick(['wood','stone','stone']);far(k,X,y,Zz,pick(k==='wood'?timber:pastel),pick([0,0,1.57,-1.57,3.14])+R(-.12,.12));if(rnd()<.16){const x2=X+R(5.5,7)*(X<0?-1:1);cyl('plain',.05,R(1,1.5),R(8,14),x2,y,Zz+R(-4,4),0x24382c,null,9)}}
+    const y=gh(Zz),k=Zz<-236?pick(['wood','wood','wood','stone']):pick(['wood','stone','stone']);const nearby=kit2&&a<112,taken=X<-5&&X>-52&&Zz>-68&&Zz<-4||X>5&&X<53&&Zz<-18&&Zz>-90||X>5&&X<52&&Zz<-116&&Zz>-202||X<-5&&X>-39&&Zz<-216&&Zz>-334;mute=nearby||taken?1:0;far(k,X,y,Zz,pick(k==='wood'?timber:pastel),pick([0,0,1.57,-1.57,3.14])+R(-.12,.12));mute=0;if(taken){chim.pop();if(rnd()<.16){R(0,1);R(0,1);R(0,1);R(0,1)}continue}if(nearby)place((k==='wood'?['bgw1','bgw2']:['bgs1','bgs2'])[Math.abs(Math.round(X*7))%2],T(X,y,Zz,(Math.round(Zz)%2?Math.PI/2*(X<0?1:-1):0)+((X*13)%1)*.12),undefined,(k==='wood'?timber:pastel)[Math.abs(Math.round(X+Zz))%7]);if(rnd()<.16){const x2=X+R(5.5,7)*(X<0?-1:1);cyl('plain',.05,R(1,1.5),R(8,14),x2,y,Zz+R(-4,4),0x24382c,null,9)}}
 
   // ---------- Galata Tower. The cone was lost in the storm of 1875 and only came back in the 1960s.
-  {const{x,z}=TOWER,y=gh(z);place('tower',T(x,y,z,.9));
+  {const{x,z}=TOWER,y=gh(z);place('tower',T(x,y,z,.9),1);
    obst.push({x,z,r:9.2,y0:y-2,y1:y+50});flags.push([x,y+56.4,z,4.4])}
 
   const lan=(x,y,z,S=1,c=0xffc06a,far0=0)=>{cyl('glow',.15*S,.1*S,.32*S,x,y,z,c,null,6);cyl('iron',.03*S,.21*S,.17*S,x,y+.32*S,z,0x1c1e23,null,6);cyl('iron',.12*S,.09*S,.05*S,x,y-.04*S,z,0x1c1e23,null,6);if(far0)return;ball('iron',.03*S,x,y+.52*S,z,0x1c1e23);for(let i=0;i<6;i++){const a=i*Math.PI/3+Math.PI/6;add('iron',new THREE.BoxGeometry(.016*S,.33*S,.016*S),T(x+Math.sin(a)*.128*S,y+.16*S,z+Math.cos(a)*.128*S,a,.15),0x1c1e23)}};
 
   // ---------- Holy Trinity Armenian church courtyard
   {const x0=cx(-106),y=gh(-106),P=T(x0+24.2,y,-106,-Math.PI/2);
-   place('church',P);
+   place('church',P,1);
    for(const[a,b]of[[-90.4,-101],[-111,-121.6]]){const m=(a+b)/2,L=a-b;box('ash',.6,1.1,L,x0+7,y,m,0xf0e2ca);solid(x0+7,m,.7,L,1.1,y);for(let z=a-.3;z>b;z-=.35)box('iron',.05,1.6,.05,x0+7,y+1.1,z,0x191a20);box('iron',.07,.07,L,x0+7,y+2.6,m,0x191a20)}
    {const G=T(x0+7,y,-106,-Math.PI/2),SC=0xd9d2c4,SD=0xc2baab;   // the gate: dressed piers, a round arch with a cross, two iron leaves standing open
     for(const e of[-1,1]){const X=e*4.5,z=-106+X;box('gate',1.1,3.5,1.1,X,0,0,SC,G);box('gate',1.3,.4,1.3,X,0,0,SD,G);box('gate',1.34,.16,1.34,X,3.5,0,SD,G);box('gate',1.0,.5,1.0,X,3.66,0,SC,G);box('gate',1.24,.12,1.24,X,4.16,0,SD,G);solid(x0+7,z,1.2,1.2,4.4,y);for(const f of[-1,1]){box('iron',.36,.04,.04,x0+7+f*.72,y+3.26,z,0x1c1e23);lan(x0+7+f*.86,y+2.68,z)}lamps.push([x0+5.9,y+2.8,z]);
@@ -206,7 +218,7 @@ export function buildCity(scene,kit,props){
     for(const[u,h]of[[7.9,.5],[8.4,.34]]){cyl('plain',h*.5,h*.34,h,X(u),y,z+.6,0xc27a52,null,16);crown(X(u),y+h*1.7,z+.6,h*.7,h*.75,16,0x9db27a,.5)};XF=null}
 
   // ---------- props
-  const lamp=(x,z)=>{const y=gh(z);lampP.push([x,y,z]);box('glow',.13,.24,.13,x,y+3.42,z,0xffc873);lamps.push([x,y+3.5,z])};
+  const lamp=(x,z)=>{if(z===-41)z=-46.3;const y=gh(z);lampP.push([x,y,z]);box('glow',.13,.24,.13,x,y+3.42,z,0xffc873);lamps.push([x,y+3.5,z])};
   for(let z=4,s=1;z>-176;z-=15,s=-s)if(!(s>0&&z<-86&&z>-124))lamp(cx(z)+s*(wid(z,s)-1.5),z);
   for(const[x,z]of[[16,-186],[16,-216],[-19,-222],[5.4,-226.5],[-5.4,-226.5]])lamp(x,z);
   for(let z=-252,s=1;z>-322;z-=17,s=-s){const x=cx(z)+s*(wid(z,s)-.5),y=gh(z)+3.2;box('iron',.7,.06,.06,x,y+.5,z,0x222222);lan(x-s*.3,y,z);lamps.push([x-s*.3,y+.1,z])}
@@ -308,10 +320,10 @@ export function buildCity(scene,kit,props){
   crate(4.6,-14);crate(-4.4,-22,1,2);team(3.6,-58,1,0);barrel(-5,-64);crate(cx(-80)+3.6,-80,1.2);stall(cx(-84)-4,-84,0x9c3329);barrel(cx(-98)-4,-98);cart(cx(-116)-2.8,-116);
   crate(cx(-104)+12,-104,1.1);crate(cx(-112)+11.5,-111,1.1,2);stall(cx(-134)+3.4,-134,0x2f6a5c);barrel(cx(-142)-3,-142);crate(cx(-152)+2.6,-153,1.2);cart(-2.6,-165);
   stall(10,-190,0x9c3329);stall(14,-207,0xc09a48);crate(5,-199,1.2);crate(6.3,-199,1.2,2);team(15,-219,1,1);barrel(1,-221);barrel(2,-221.4);crate(-17,-186,1.2,2);
-  crate(cx(-258)-2.6,-258);barrel(cx(-272)+2.6,-272);crate(cx(-284)-2.5,-284,1.1,2);barrel(cx(-298)+2.5,-298);barrel(cx(-314)-2.4,-314);
+  crate(cx(-258)-2.6,-258);barrel(cx(-272)+2.6,-272);crate(cx(-281)-3.2,-281,1.1,2);barrel(cx(-298)+2.5,-298);barrel(cx(-314)-2.4,-314);
   for(const[x,z,n]of[[-6,-346,1],[-7.2,-346,2],[8,-352,2],[9.2,-352,1],[-14,-362,2],[-14,-363.2,1],[3,-368,1],[4.2,-368,1],[18,-366,2],[-3,-381,1],[-4.2,-381,2],[10,-382,1],[11.2,-382,1],[-26,-350,2],[28,-354,1]])crate(x,z,1.2,n);
   cart(-20,-376);team(22,-344,-1,2);for(const x of[-8,-7,16,17])barrel(x,-388);
-  {const x=12.5,z=-197,y=gh(z);void x;place('fountain',T(18.6,y,z));solid(18.6,z,3.6,3.6,3.6)} // street fountain
+  {const x=12.5,z=-197,y=gh(z);void x;place('fountain',T(18.6,y,z),1);solid(18.6,z,3.6,3.6,3.6)} // street fountain
   for(const[x,z,h]of[[17,-181,8.5],[-18.5,-214,9],[-30,-340,8],[34,-368,8.5],[-42,-372,8]]){plane(x,z,h);solid(x,z,.8,.8,4)}
   const judas=(x,z,h,dy=0)=>{const y=gh(z)+dy,B=(a,t,l,r,px,py,pz)=>{const g=new THREE.CylinderGeometry(r*.5,r,l,7);g.translate(0,l/2,0);add('plank',g,T(px,py,pz,a,t),0xb3a294);return[px+Math.sin(a)*Math.sin(t)*l,py+Math.cos(t)*l,pz+Math.cos(a)*Math.sin(t)*l]};   // Judas trees flower along the Bosphorus in late April, before the leaves
     const q=B(rnd()*6,.12,h*.36,.13,x,y-.1,z);for(let i=0;i<5;i++){const a=i*1.26+rnd()*.5,p=B(a,.55+rnd()*.3,h*.36,.06,...q);for(let j=0;j<2;j++){const e=B(a+(j?.8:-.7),.35+rnd()*.75,h*.26,.035,...p);for(let k=0;k<34;k++){const S=R(.4,.85),t=k<12?rnd():1,w=k<12?.05:.14,g=new THREE.PlaneGeometry(S,S);add('bloom',g,T(p[0]+(e[0]-p[0])*t+R(-1,1)*h*w,p[1]+(e[1]-p[1])*t+R(-.7,1)*h*w,p[2]+(e[2]-p[2])*t+R(-1,1)*h*w,rnd()*6.28,R(-1,1),R(-3,3)),pick([0xffffff,0xf2dcec,0xffe9f4,0xdcb4cc]),R(.72,1.08))}}}
@@ -346,6 +358,70 @@ export function buildCity(scene,kit,props){
   // the working quay: bollards, coiled rope, sacks, nets on poles and moored rowing boats
   for(let x=-44;x<=44;x+=8){if(Math.abs(x+6)<3)continue;cyl('iron',.17,.24,.62,x,1.75,QUAY+1.7,0x2c2e34,null,14);ball('iron',.24,x,2.42,QUAY+1.7,0x2c2e34,.5);for(let i=0;i<5;i++){const g=new THREE.TorusGeometry(.42-i*.035,.035,6,22);g.rotateX(Math.PI/2);add('cloth',g,T(x+1.1,1.86+i*.055,QUAY+2.3,rnd()*6),0xb59a6a)}}
   const sack=(x,y,z,a)=>{const g=new THREE.SphereGeometry(.42,26,16);g.rotateZ(Math.PI/2);const p=g.attributes.position,u=g.attributes.uv,sd=rnd()*9;for(let i=0;i<p.count;i++){let v=p.getX(i),h=p.getY(i),q=p.getZ(i);const sq=t=>Math.sign(t)*Math.pow(Math.abs(t)/.42,.62)*.42,e=Math.abs(v)/.42;v=sq(v)*1.3+(e>.93?Math.sign(v)*.07:0);h=sq(h)*.5;q=sq(q)*.8;const w=1+.05*Math.sin(v*17+q*11+sd)+.04*Math.sin(q*23-v*9)-(e>.75?.12:0);p.setXYZ(i,v,h*w-(1-e)*.02,q*w);u.setXY(i,u.getX(i)*3.2,u.getY(i)*2)}g.computeVertexNormals();add('sackc',g,T(x,y+.19,z,a),pick([0xa58a60,0x947a52,0xb39c74]))};
+  if(kit2){const keep=seed;seed=77123;QUARTERS();seed=keep}
+  function QUARTERS(){const E=Math.PI/2,ws=[0xe9d2ab,0xdcb996,0xcfa894,0xb9c4bb,0xe3d0bd,0xeedfc8,0xb4bccb,0xd8a27c],wt=[0xd0a270,0xb07f5b,0xdcc294,0x9caa98,0xbf7d62,0x9c8c7e,0xe6d2ae];let hc=3;
+    const H=(n,x,z,ry,w,dy=0)=>{const c=/^(wood|bgw|passw|flankw)/.test(n)?wt[hc++%7]:/school|hamam|masjid/.test(n)?0xeee2cc:ws[hc++%8];place(n,T(x,gh(z)+dy,z,ry),w,c,[0,2,4,3,1][hc%5])};
+    // a row of houses along a street: x of the fronts, first z, which way they face, [model,width]...
+    const row=(x,z,ry,L,dy=0)=>{for(const[n,w,set=0]of L){if(n)H(n,x-Math.sin(ry)*set,z-w/2,ry,w+.06,dy);z-=w}};
+    const side=(n,x,z,ry,w)=>H(n,x,z,ry,w);
+    const light=(x,z,ox,oz,h=3.1,S=.95)=>{const y=gh(z)+h;box('iron',Math.abs(ox)>0?.62:.05,.05,Math.abs(oz)>0?.62:.05,x+ox*.31,y+.52,z+oz*.31,0x1c1e23);lan(x+ox*.6,y,z+oz*.6,S);lamps.push([x+ox*.9,y+.1,z+oz*.9])};
+    const pot=(x,z,h=.32,fl=0xd8465a)=>{const y=gh(z);cyl('plain',h*.52,h*.36,h,x,y,z,pick([0xb8704a,0xa35c3c,0x4f7f86,0xc98f5a]),null,14);crown(x,y+h*1.6,z,h*.7,h*.8,8,0x9db27a,.3);crownB(x,y+h*1.8,z,h*.6,4,fl)};
+    const wash=(x0,x1,z,h,n)=>{const y=gh(z)+h;box('iron',x1-x0,.02,.02,(x0+x1)/2,y,z,0xcccccc);for(let i=0;i<n;i++)garment(x0+(i+.6)*(x1-x0)/(n+.2),y-.01,z,pick([0xe9e2d2,0xd8dde0,0xb0574a,0xcdb37c,0x6f8794,0xe4d9c4]))};
+    const awning=(x,w,z,c,h)=>{const g=new THREE.PlaneGeometry(w,3,14,5);g.rotateX(-E);const p=g.attributes.position;for(let i=0;i<p.count;i++){const a=p.getX(i)/w*2,q=p.getZ(i);p.setY(i,-(1-a*a)*.8+Math.sin(q*3+a*4)*.07)}g.computeVertexNormals();add('cloth',g,T(x,gh(z)+h,z),c)};
+    const post=(x,z)=>solid(x,z,1,1,6);                       // the corner of a house, so that men can lean out from behind it
+    const vine=(x,z,h,ry=0)=>{for(let i=0;i<h*9;i++){const t=rnd(),g=new THREE.PlaneGeometry(.7,.7);add('leafc',g,T(x+R(-.5,.5)*(ry?.25:1.2),gh(z)+t*h,z+R(-.5,.5)*(ry?1.2:.25),ry+R(-.5,.5),R(-.5,.2),R(-3,3)),0x86a06a,R(.6,1.05))}};
+    const gutter=(x,za,zb)=>{ribbon('pave',za,zb,()=>x-.28,()=>x+.28,.012,0xa9a196,1.1);for(const e of[-1,1])ribbon('pave',za,zb,()=>x+e*2.95-.42,()=>x+e*2.95+.42,.02,0xcfc5b6,1.6)};
+
+    // ---- A: the lane of the Armenian school
+    zone='A';gutter(-29,-18.6,-56.9);
+    row(-32,-17,E,[['stone5',7.6],['wood5',9],['school',17,3.4],['stone5',8]]);row(-26,-27.15,-E,[['wood2',6.1],['stone5',6.1]]);row(-26,-43.6,-E,[['wood5',7],['stone5',7]]);
+    H('stone4',-20.9,-19.05,Math.PI,10.2);H('wood5',-29.3,-18.45,Math.PI,6.6);H('stone5',-29,-57,0,6.6);
+    side('flanks',-11.6,-18.75,Math.PI,8.7);side('flanks',-11.6,-27.38,0,8.7);side('flankw',-21.6,-27.12,0,8);
+    for(const z of[-39.3,-43.55])side('flanks',-21.4,z,z>-41?Math.PI:0,8.8);for(const z of[-33,-51])box('ash',1.2,7,z<-50?12.6:11.6,-16.5,gh(z)-.5,z-(z<-50?-0.4:.1),0xb5aa98);
+    for(const e of[-1,1]){box('gate',.5,1.1,.5,-32.3,gh(-42)-.02,-42+e*7.9,0xcfc8ba);ball('gate',.24,-32.3,gh(-42)+1.3,-42+e*7.9,0xd9d2c4)}
+    judas(-33.9,-35.8,5.2);prop('painted_wooden_bench',-34.6,gh(-47.6),-47.6,E,1.1);solid(-34.6,-47.6,.7,1.7,.9);
+    crate(-27,-31.5,1,2);barrel(-31.2,-26.6);crate(-30.9,-52.4,1.1);cart(-22,-21.2);
+    for(const[x,z]of[[-31.4,-19.6],[-26.6,-46],[-26.6,-52.3],[-8.4,-26.5],[-14,-19.7]])pot(x,z);vine(-26.1,-36.6,5,1);
+    light(-26,-28.1,-1,0);light(-32,-32.6,1,0);light(-26,-44.8,-1,0);light(-32,-52,1,0);light(-15,-27.1,0,1);light(-20,-39.4,0,-1);light(-8.2,-18.9,0,-1);
+    wash(-31.9,-26.1,-30.2,5.2,4);wash(-31.9,-26.1,-53.8,5.6,4);for(const[x,z]of[[-25.6,-27.5],[-25.6,-38.9],[-25.6,-44],[-6.6,-27.8]])post(x+(x>-10?-.9:.15),z+(z===-38.9?-.1:-.1));
+
+    // ---- B: the covered market
+    zone='B';gutter(29,-31.7,-77.8);
+    row(32,-31,-E,[['stone6',9.5],['han',19],['wood6',6.4],['wood6',6.4],['wood5',7.2]]);row(26,-38.15,E,[['wood6',6.2],['wood6',6.2],['stone5',6.2],['wood6',6.2]]);row(26,-69.5,E,[['wood4',8.6]]);
+    H('stone6',20.9,-33.4,Math.PI,10);H('stone5',29,-31.55,Math.PI,6.4);H('wood5',29,-77.95,0,6.4);
+    side('flankw',21.6,-38.12,0,8);side('flankw',21.6,-62.95,Math.PI,8);side('flankw',21.6,-69.5,0,8);box('ash',1.4,7,25,15.9,gh(-50)-.5,-50.4,0xb5aa98);
+    for(const[z,c]of[[-41.5,0xb5482e],[-46.5,0xd9b26a],[-51.5,0x2f7f7a],[-56.5,0xd8c9a8],[-61.2,0xa8402c],[-72.5,0xc98f3a]])awning(29,6,z,c,4.7);
+    for(const[z,c]of[[-44.2,0x9c3329],[-57.6,0x2f6a5c]])stall(27.5,z,c);stall(18.5,-67.9,0xc09a48);crate(31,-61.6,1);crate(31.1,-49.4,.95,2);barrel(26.9,-52.8);barrel(27,-64);crate(27,-75.6,1.1,2);cart(12.5,-68);
+    for(const[x,z]of[[26.6,-48.3],[31.4,-67.4],[31.4,-72.7]])pot(x,z);
+    for(let i=0;i<7;i++){const x=31.3-(i%2)*.45,z=-54.6-i*.42,y=gh(z);sack(x,y,z,R(-.3,.3)+E)}
+    light(32,-40.6,-1,0);light(26,-50.6,1,0);light(32,-59.6,-1,0);light(26,-62.4,1,0);light(32,-72.4,-1,0);light(16,-33.5,0,-1);light(14.5,-63,0,-1);
+    for(const[x,z]of[[25.5,-38.6],[25.5,-62.5],[25.5,-70]])post(x,z);
+
+    // ---- C: the street of the bath house, out to the tower square
+    zone='C';gutter(28,-128,-178);
+    row(31,-127,-E,[['wood5',7.4],['hamam',15.2],['stone5',7.4],['wood2',7.4],['stone6',9],['wood5',7.4],['stone5',8.4]]);row(25,-127.8,E,[['wood4',7.25],['stone5',7.25],['wood3',7.25],['stone5',7.25]]);row(25,-161.45,E,[['wood2',7.9]]);
+    for(const z of[-172.4,-176.2])H('gwall',25,z,E,z<-175?4.4:6);H('gwall',23.5,-178.55,Math.PI,3.2);H('stone5',28,-127.9,Math.PI,6.4);
+    side('flanks',20.6,-156.85,Math.PI,8.7);side('flankw',20.8,-161.42,0,8);side('flanks',26.4,-189.25,0,8.7);box('ash',1,7,28,15.6,gh(-142)-.5,-142.6,0xb5aa98);box('ash',1,7,8,15.6,gh(-165)-.5,-165.5,0xb5aa98);
+    crown(22,gh(-173)+3.4,-173.5,1.9,1.3,70,0x9db27a,.9);cyl('plank',.12,.2,3,22,gh(-173),-173.5,0x7a6250);
+    crate(26,-134,1.05);for(let r=0;r<4;r++)for(let i=0;i<9-r%2;i++){const g=new THREE.CylinderGeometry(.09,.09,R(.5,.6),9);g.rotateZ(E);add('plank',g,T(30.4,gh(-151)+.1+r*.165,-150.6-i*.2-(r%2)*.1,R(-.05,.05)),pick([0x8a6848,0x9c7a56,0x74563a]))}solid(30.4,-151.4,.7,1.9,.8);
+    barrel(26,-153.6);crate(30.2,-166,1.1,2);cart(27.8,-184.8);barrel(30.2,-176);prop('painted_wooden_bench',30.3,gh(-136.4),-136.4,-E,1.1);solid(30.3,-136.4,.7,1.7,.9);
+    for(const[x,z]of[[25.6,-141],[30.5,-158.6],[25.6,-164],[25.7,-170.4],[30.5,-172.4]])pot(x,z,.36,0xf0e6d8);vine(25.1,-148.8,5.4,1);vine(24.9,-174.6,2.8,1);
+    light(31,-134.5,-1,0);light(25,-142.2,1,0);light(31,-149.8,-1,0);light(25,-162.2,1,0);light(31,-172.8,-1,0);light(25,-170,1,0,2.4);light(20,-157,0,-1);light(24,-189.1,0,1);
+    wash(25.1,30.9,-155,5.4,4);wash(25.1,30.9,-168.4,5,4);for(const[x,z]of[[24.5,-156.4],[24.5,-161.9]])post(x,z);
+
+    // ---- D: the back steps, from the square past a little mosque down to the quay
+    zone='D';for(let z=-230;z>-317;z-=1)box('pave',4.9,.5,.42,-19.5,gh(z)-.42,z,0xc6bba9,null,2);
+    row(-21.9,-223.5,E,[['wood5',7.2],['wood1',6.8],['wood2',7.2],['wood6',6.4],['masjid',10],['wood3',7],['wood5',7.2],['wood1',6.6],['wood4',8],['wood2',7],['wood6',6.4],['wood5',7.2],['wood3',7]],.45);
+    {const seg=(a,b)=>{const n=Math.max(1,Math.round((a-b)/5.6)),w=(a-b)/n;for(let i=0;i<n;i++)H('gwall',-17.1,a-(i+.5)*w,-E,w+.04,.9)};seg(-228.3,-283.1);seg(-287.4,-319.3)}
+    for(const[z,q]of[[-283.1,Math.PI],[-287.45,0]])for(const x of[-14.2,-8.4])H('gwall',x,z,q,5.9,.35);
+    for(let z=-232;z>-318;z-=6.5){if(Math.abs(z+285)<4)continue;const x=-14.6+R(-.5,.6),y=gh(z);cyl('plank',.09,.16,2.6,x,y,z,0x7a6250);crown(x,y+3.6,z,1.7,1.25,46,pick([0x9db27a,0x86a06a,0xaab86a]),.85)}
+    for(const[z,s]of[[-233,1],[-241.5,-1],[-250,1],[-268.6,-1],[-278,1],[-291,-1],[-299,1],[-308,-1],[-315,1]])light(s>0?-17.1:-21.9,z,-s,0,2.75,.9);
+    barrel(-21.2,-238);crate(-17.9,-246,1);barrel(-17.9,-262);crate(-21.1,-272.6,1,2);barrel(-21.2,-281);crate(-17.9,-294,1.05);barrel(-21.2,-302.6);crate(-17.9,-310,1,2);
+    for(const[x,z]of[[-21.3,-229.4],[-21.3,-245.2],[-17.6,-254],[-21.3,-267.3],[-17.6,-275.4],[-21.3,-288.6],[-21.3,-296.4],[-17.6,-304.6],[-21.3,-314.6]])pot(x,z);
+    for(const z of[-236.5,-248,-274.5,-292.5,-306])wash(-21.8,-17.2,z,5,3);for(const z of[-282.6,-287.9])post(-16.6,z);
+    zone=''}
+  // families in the side streets: more blue doors
+  if(kit2){const keep=seed;seed=5150;for(const[z,name,x,ry,q]of[[-30.2,'Miss Siranush, the teacher',-26,-1,'A'],[-53.6,'Hagop the baker',26,1,'B'],[-145.9,'The Terzian family',25,1,'C'],[-276.1,'Sister Takuhi',-21.9,1,'D']]){zone=q;doorway(z,name,T(x,gh(z)+(q==='D'?.45:0),z,ry*Math.PI/2))}zone='';seed=keep}
   crate(-14,-391.6,1.2,1);crate(-12.7,-391.8,1.2,2);
   // the working quay: flagstone bands, a narrow cargo track with loaded wagons, goods under tarpaulins, nets of rope
   {const y=1.8,Z=-383.6,I=0x24262b,RU=0x4a3428,WD=0x7d5f42;
@@ -444,13 +520,13 @@ export function buildCity(scene,kit,props){
   const KM={wall:pbr('wall',{s:.6,b:1.5,grime:.9}),tower:pbr('stone',{s:.7,c:0xe8e0d2,b:1.45,grime:.9}),boards:pbr('boards',{s:.9,c:0xd6e0e6,b:3.1,grime:.8,nrm:1.4}),trim:ashlar(pbr('trim',{b:1.4,grime:.85})),block:ashlar(pbr('stone',{s:.5,c:0xe9e0d0,b:1.5,grime:.9}),.52,1.1),roof:pbr('roof',{s:.8,b:1.1,grime:.7}),timber:pbr('timber',{c:0xc6c2ba,b:1.35,grime:.5}),door:pbr('timber',{s:1.3,c:0xb08a68,b:1,grime:.6}),
     lit:room(ptex('tex/rooms.jpg',1,0),2,2),shop:room(ptex('tex/shops.jpg',1,0),3,2,{shop:1}),shutter:pbr('timber',{s:1.6,b:2.2,grime:.8}),dark:patch(new THREE.MeshStandardMaterial({color:0x141a22,roughness:.08,metalness:.0,envMapIntensity:1.7})),iron:patch(new THREE.MeshStandardMaterial({color:0x25272e,vertexColors:true,roughness:.5,metalness:.4})),
     leaf:M.leafc,cloth:wind(pbr('cloth',{c:0xc4563c,b:1.25,side:2,grime:.5}),'awn')};
-  if(props){props.updateMatrixWorld(true);lampP.forEach(([x,y,z])=>prop('street_lamp_01',x,y,z,0,1));for(const n in pput)props.getObjectByName(n)?.traverse(q=>{if(!q.isMesh)return;if(!q.material.userData.p){patch(q.material,.3);q.material.userData.p=1;q.material.metalness=Math.min(q.material.metalness,1)}const by={};pput[n].forEach(m=>{const z=m.elements[14];(by[z>-125?0:z>-229?1:2]||=[]).push(m)});for(const k in by){const im=new THREE.InstancedMesh(q.geometry,q.material,by[k].length);by[k].forEach((m,i)=>im.setMatrixAt(i,m));im.castShadow=im.receiveShadow=true;im.computeBoundingSphere();scene.add(im)}})}
+  if(props){props.updateMatrixWorld(true);lampP.forEach(([x,y,z])=>prop('street_lamp_01',x,y,z,0,1));for(const n in pput)props.getObjectByName(n)?.traverse(q=>{if(!q.isMesh)return;if(!q.material.userData.p){patch(q.material,.3);q.material.userData.p=1;q.material.metalness=Math.min(q.material.metalness,1)}const by={};pput[n].forEach(m=>{const z=m.elements[14];(by[m.zone||(z>-125?0:z>-229?1:2)]||=[]).push(m)});for(const k in by){const im=new THREE.InstancedMesh(q.geometry,q.material,by[k].length);by[k].forEach((m,i)=>im.setMatrixAt(i,m));im.castShadow=im.receiveShadow=true;im.computeBoundingSphere();(/[A-D]/.test(k)?grp(k):scene).add(im)}})}
   const SHUT=[0x5f8a78,0x4f6f8c,0x7d8f5e,0x9a6a4c,0x6b7f86,0xa8a088];
   const leafD=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map:leafM.map,alphaTest:.35});
-  for(const k in put){const n=k.split('|')[0],root=kit.getObjectByName(n),L=put[k];root.traverse(q=>{if(!q.isMesh)return;const mn=q.material.name,im=new THREE.InstancedMesh(q.geometry,mn==='wall'&&n==='tower'?KM.tower:mn==='wall'&&n==='church'?KM.block:KM[mn],L.length);
-    L.forEach(([m,c],i)=>{im.setMatrixAt(i,m);mn==='shop'?col.setRGB(L[i][2]/10,0,0):col.set(mn==='wall'||mn==='boards'?c:mn==='shutter'?SHUT[(i*7+k.length)%6]:0xffffff);im.setColorAt(i,col)});im.castShadow=!/lit|shop|dark|iron/.test(mn);if(mn==='leaf')im.customDepthMaterial=leafD;im.receiveShadow=true;im.computeBoundingSphere();scene.add(im)})}
+  for(const k in put){const[n,zn]=k.split('|'),root=kit.getObjectByName(n)||kit2?.getObjectByName(n),L=put[k];if(!root)continue;root.traverse(q=>{if(!q.isMesh)return;const mn=q.material.name,im=new THREE.InstancedMesh(q.geometry,mn==='wall'&&n==='tower'?KM.tower:mn==='wall'&&n==='church'?KM.block:KM[mn],L.length);
+    L.forEach(([m,c],i)=>{im.setMatrixAt(i,m);mn==='shop'?col.setRGB(L[i][2]/10,0,0):col.set(mn==='wall'||mn==='boards'?c:mn==='shutter'?SHUT[(i*7+k.length)%6]:0xffffff);im.setColorAt(i,col)});im.castShadow=!/lit|shop|dark|iron/.test(mn);if(mn==='leaf')im.customDepthMaterial=leafD;im.receiveShadow=true;im.computeBoundingSphere();(/[A-D]/.test(zn)?grp(zn):scene).add(im)})}
 
-  for(const k in bat){const[m,grp]=k.split('|'),me=new THREE.Mesh(mergeGeometries(bat[k]),M[m]);me.name=k;me.castShadow=!/^(glow|cob|paper|rail)$/.test(m);if(m==='leafc')me.customDepthMaterial=leafD;if(m==='bloom')me.customDepthMaterial=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map:M.bloom.map,alphaTest:.45});me.receiveShadow=true;if(grp[0]==='!'){const[,i,x,z]=grp.split('!').map(Number);let q=moor[i];if(!q){q=moor[i]=new THREE.Group();q.position.set(x,0,z);scene.add(q)}me.position.set(-x,0,-z);q.add(me)}else if(grp[0]==='~'){if(grp==='~tram')tram.add(me);else{let w=tramWheels.find(w=>w.name===grp);if(!w){w=new THREE.Group();w.name=grp;w.position.set(0,.4,+grp.slice(6));tram.add(w);tramWheels.push(w)}w.add(me)}}else scene.add(me);bat[k]=0}
+  for(const k in bat){const[m,gz]=k.split('|'),me=new THREE.Mesh(mergeGeometries(bat[k]),M[m]);me.name=k;me.castShadow=!/^(glow|cob|paper|rail)$/.test(m);if(m==='leafc')me.customDepthMaterial=leafD;if(m==='bloom')me.customDepthMaterial=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map:M.bloom.map,alphaTest:.45});me.receiveShadow=true;if(gz[0]==='@')grp(gz[1]).add(me);else if(gz[0]==='!'){const[,i,x,z]=gz.split('!').map(Number);let q=moor[i];if(!q){q=moor[i]=new THREE.Group();q.position.set(x,0,z);scene.add(q)}me.position.set(-x,0,-z);q.add(me)}else if(gz[0]==='~'){if(gz==='~tram')tram.add(me);else{let w=tramWheels.find(w=>w.name===gz);if(!w){w=new THREE.Group();w.name=gz;w.position.set(0,.4,+gz.slice(6));tram.add(w);tramWheels.push(w)}w.add(me)}}else scene.add(me);bat[k]=0}
   signs.forEach(s=>scene.add(s));
   // the five blue doors: panelled leaves on real hinges, a lit hallway behind
   {const blue=pbr('plank',{b:1.25,grime:.5,c:0x3f82c9}),pale=pbr('plank',{b:1.15,grime:.5,c:0x5b97d4}),hall=(()=>{const[c,g]=cv(512,864),q=g.createLinearGradient(0,0,512,0);q.addColorStop(0,'#4a3424');q.addColorStop(.45,'#8f6e48');q.addColorStop(1,'#46301f');g.fillStyle=q;g.fillRect(0,0,512,864);
@@ -469,7 +545,7 @@ export function buildCity(scene,kit,props){
    const mk=(m,w,h,d,x,y,z,o)=>{const g=new THREE.BoxGeometry(w,h,d),n=g.attributes.position.count;g.setAttribute('color',new THREE.BufferAttribute(new Float32Array(n*3).fill(1),3));const q=new THREE.Mesh(g,m);q.position.set(x,y,z);q.castShadow=q.receiveShadow=true;o.add(q);return q};
    doorSpots.forEach((P,i)=>{const G=new THREE.Group();G.applyMatrix4(P);scene.add(G);const gl=new THREE.Mesh(new THREE.PlaneGeometry(1.44,2.44),patch(hall));gl.position.set(0,1.23,.365);gl.visible=false;G.add(gl);const L=new THREE.Group();L.position.set(-.73,0,.42);G.add(L);mk(blue,1.46,2.46,.06,.73,1.23,0,L);
      for(const[x,y,w,h]of[[.4,.52,.5,.72],[1.06,.52,.5,.72],[.4,1.62,.5,1.2],[1.06,1.62,.5,1.2]]){mk(pale,w,h,.03,x,y,.035,L);mk(blue,w-.12,h-.12,.025,x,y,.052,L)}const br=M.iron.clone();patch(br);br.color.set(0xd9ae58);const kn=new THREE.Mesh(new THREE.SphereGeometry(.035,14,10),br);kn.geometry.setAttribute('color',new THREE.BufferAttribute(new Float32Array(kn.geometry.attributes.position.count*3).fill(1),3));kn.position.set(1.36,1.05,.07);L.add(kn);const rg=new THREE.Mesh(new THREE.TorusGeometry(.06,.011,8,20),br);rg.geometry.setAttribute('color',new THREE.BufferAttribute(new Float32Array(rg.geometry.attributes.position.count*3).fill(1),3));rg.position.set(.73,1.55,.075);L.add(rg);
-     {const[c,g]=cv(192,128);g.fillStyle='#1d3f78';g.fillRect(0,0,192,128);g.strokeStyle='#f1ecdc';g.lineWidth=6;g.strokeRect(8,8,176,112);g.fillStyle='#f6f1e2';g.textAlign='center';g.textBaseline='middle';g.font='84px Federo,serif';g.fillText(['12','31','58','104','119'][i],96,70,160);const q=new THREE.Mesh(new THREE.PlaneGeometry(.2,.133),patch(new THREE.MeshStandardMaterial({map:tex(c,1,0),roughness:.3})));q.position.set(.95,1.78,.524);G.add(q)}   // enamel house number
+     {const[c,g]=cv(192,128);g.fillStyle='#1d3f78';g.fillRect(0,0,192,128);g.strokeStyle='#f1ecdc';g.lineWidth=6;g.strokeRect(8,8,176,112);g.fillStyle='#f6f1e2';g.textAlign='center';g.textBaseline='middle';g.font='84px Federo,serif';g.fillText(['12','31','58','104','119','7','22','45','90'][i],96,70,160);const q=new THREE.Mesh(new THREE.PlaneGeometry(.2,.133),patch(new THREE.MeshStandardMaterial({map:tex(c,1,0),roughness:.3})));q.position.set(.95,1.78,.524);G.add(q)}   // enamel house number
      for(const[w,h,y]of[[.26,.06,.98]]){const q=mk(br,w,h,.02,.73,y,.06,L);q.castShadow=false}   // letter slot
      Object.assign(doors[i],{leaf:L,glow:gl})})}
   {const by=[];posters.forEach(([m,i],q)=>{const g=new THREE.PlaneGeometry(.74,.74),u=g.attributes.uv;for(let j=0;j<4;j++)u.setXY(j,(i%3+.02+u.getX(j)*.96)/3,(1-Math.floor(i/3)+.02+u.getY(j)*.96)/2);g.applyMatrix4(m.clone().multiply(new THREE.Matrix4().makeRotationZ((q*37%9-4)*.008)));by.push(g)});
@@ -508,5 +584,6 @@ export function buildCity(scene,kit,props){
     const lit=[KM.lit,KM.shop,M.far,M.stone,M.wood,M.brick],glow=M.glow;
   // chimneys that smoke: a few near the street, the ferry and two steamers
   const ch=chim.filter(p=>p.z>-420).filter((_,i)=>i%2===0).slice(0,34).map((p,i)=>[p.x,p.y,p.z,.8+(i*7%5)*.12,(i*3%4)/5]);chim.filter(p=>p.z<-780&&p.z>-880).filter((_,i)=>i%60===0).forEach(p=>ch.push([p.x,p.y,p.z,3.2,.5]));{const f=new THREE.Vector3(0,12.6,-1.6).applyMatrix4(T(-34,.1,-416,1.45));ch.push([f.x,f.y,f.z,2.6,1])}
-  return{U,sky,flags,lit,glow,KM,tram,tramWheels,chim:ch,bloom,seats,fires,spouts,flames,crane,hang,moor:Object.values(moor),horses,hullG,hullM:M.hull};
+  for(const k in quarters)scene.add(quarters[k]);
+  return{quarters,U,sky,flags,lit,glow,KM,tram,tramWheels,chim:ch,bloom,seats,fires,spouts,flames,crane,hang,moor:Object.values(moor),horses,hullG,hullM:M.hull};
 }
