@@ -20,3 +20,4 @@ art/w_*/
 test/tmp/
 test/face_landmarker.task
 art/faces/
+.wrangler/
