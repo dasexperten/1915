@@ -1,0 +1,3 @@
+// Frames a second as played, after the picture size has settled: node fps.mjs
+import{g,b,w}from'./lib.mjs';await g.waitForFunction('window.__rs.town',{timeout:90000});await g.evaluate(()=>{const r=__rs;r.plain=1;r.start();r.show('play');for(let i=0;i<9;i++)r.S.done[i]=1;r.S.hold=-1;r.S.got=1});
+for(const[n,x,z]of[['pera',0,2],['square',9,-184],['quay',0,-352]]){await g.evaluate((x,z)=>{__rs.P.set(x,0,z);__rs.view(0,0)},x,z);await w(9000);console.log(n,await g.evaluate(()=>new Promise(r=>{let n=0;const t=performance.now(),f=()=>{n++;performance.now()-t>4000?r((n/4).toFixed(0)+' fps, picture '+Math.round(__rs.R.getPixelRatio()*100)+'%, people '+__rs.crowd()):requestAnimationFrame(f)};f()})))}await b.close();process.exit(0)

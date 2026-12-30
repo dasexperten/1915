@@ -27,7 +27,7 @@ export function steer(r,look,move,moving,dt,k=10){let d=moving?wrap(move-look):0
 export const flinch=(r,x,z,k=1)=>{const L=Math.hypot(x,z)||1;r.fvx=(r.fvx||0)+x/L*k*5;r.fvz=(r.fvz||0)+z/L*k*5};
 export const kick=(r,k=1)=>{r.kv=(r.kv||0)+k*14};
 
-const face01=(r,dt)=>{const f=r.face;if(!f)return;r.bl-=dt;if(r.bl<-.16)r.bl=1.4+Math.random()*4.2;let b=r.bl<0?Math.sin(Math.min(1,-r.bl/.16)*Math.PI):0;if(r.dead)b=1;f.uBlink.value=b;
+const face01=(r,dt)=>{const f=r.face;if(!f)return;r.bl-=dt;if(r.bl<-.16)r.bl=1.4+Math.random()*4.2;let b=r.bl<0?Math.sin(Math.min(1,-r.bl/.16)*Math.PI):0;if(r.dead&&!r.live)b=1;f.uBlink.value=b;
   const e=(r.say?r.say():0)*.62;f.uTalk.value+=(e-f.uTalk.value)*Math.min(1,dt*(e>f.uTalk.value?26:15));f.uWide.value+=((r.say?Math.sin((r.vt=(r.vt||0)+dt*7.3))*.9*Math.min(1,e*2):0)-f.uWide.value)*Math.min(1,dt*9);f.uBrow.value+=((r.say?.35+e*.6:r.fear?.9:0)-f.uBrow.value)*Math.min(1,dt*5)};
 const ax=new V,hd=new V;
 function glance(r,dt,yaw){const h=r.b.Head;if(!h)return;let w=0,p=0;const L=r.look;if(L){wp(h,hd);const dx=L.x-hd.x,dz=L.z-hd.z,d=Math.hypot(dx,dz);if(d<14&&d>.3){const a=wrap(Math.atan2(dx,dz)-yaw);if(Math.abs(a)<1.9){w=cl(a,-1.05,1.05);p=cl((L.y+1.62-hd.y)/d,-.35,.35)}}}

@@ -8,7 +8,7 @@ export const b64=async u=>gl.parseAsync(Uint8Array.from(atob((await import(u)).d
 let RAW,SRC,FACE;
 const SKIRT=/^w_|anahit|m_priest|m_dervish|m_coffee/,COAT=/hafiye|komiser|jandarma2|polis3|polis4|m_clerk|c_jurgen|m_simit|m_waiter|m_tram/,VEIL=/w_grandmother|w_carsaf|w_nurse|w_widow|w_sephardic/;   // what hangs: a skirt or robe, a long coat, a head cloth
 // A living face: large portrait on the front of the head, jaw and lips that open, eyelids that close. Works in the rest pose, so it follows any skeleton.
-function living(src,n){const f=FACE[n],m=src.clone();m.onBeforeCompile=src.onBeforeCompile;patch(m);const o=m.onBeforeCompile,u={uTalk:{value:0},uWide:{value:0},uBlink:{value:0},uBrow:{value:0},uLag:{value:new V}};m.face=u;const ph={value:Math.random()*9},skirt=SKIRT.test(n)?1:COAT.test(n)?2:0,veil=VEIL.test(n)?1:0;
+function living(src,n){const f=FACE[n],m=src.clone();m.onBeforeCompile=src.onBeforeCompile;patch(m);const o=m.onBeforeCompile,u={uTalk:{value:0},uWide:{value:0},uBlink:{value:0},uBrow:{value:0},uLag:{value:new V},uDye:{value:new THREE.Vector4(1,1,1,0)}};m.face=u;const ph={value:Math.random()*9},skirt=SKIRT.test(n)?1:COAT.test(n)?2:0,veil=VEIL.test(n)?1:0;
   const U={...u,uPh:ph,uHand:{value:src.userData.hand||.6},uCool:G.uCool,uWarm:G.uWarm,uFace:{value:src.userData.face||null},uC:{value:new V(...f.c)},uE0:{value:new THREE.Vector4(...f.e[0])},uE1:{value:new THREE.Vector4(...f.e[1])},uM:{value:new THREE.Vector4(...f.m)},uJ:{value:new THREE.Vector4(f.j[0],f.j[1],f.z,f.b)}};
   m.onBeforeCompile=s=>{o(s);Object.assign(s.uniforms,U);
     s.vertexShader=s.vertexShader.replace('#include <common>',`#include <common>
@@ -21,14 +21,14 @@ function living(src,n){const f=FACE[n],m=src.clone();m.onBeforeCompile=src.onBef
       float lips=exp(-pow((p.y-ly)/(.013*k),2.))*exp(-dx*dx*.6);transformed.x+=uWide*k*z*lips*dx*.0032;transformed.z+=max(-uWide,0.)*k*z*lips*.0035;
       transformed.y+=uBrow*k*z*.0045*smoothstep(uJ.w-.012*k,uJ.w,p.y)*(1.-smoothstep(uJ.w+.012*k,uJ.w+.05*k,p.y));}`);
     s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
-     uniform sampler2D uFace;uniform vec3 uC;uniform vec4 uM,uJ,uE0,uE1;uniform float uTalk,uBlink,uHand;varying vec3 vB;varying float vFr;float vSkin;
+     uniform vec4 uDye;uniform sampler2D uFace;uniform vec3 uC;uniform vec4 uM,uJ,uE0,uE1;uniform float uTalk,uBlink,uHand;varying vec3 vB;varying float vFr;float vSkin;
      vec4 fc(vec2 p,float b){return texture2D(uFace,(p-uC.xy)/uC.z+.5,b);}
      void lid(inout vec3 c,vec4 e,float k){vec2 q=(vB.xy-e.xy)/vec2(e.z*1.12,e.w*1.5+.0015*k);float in0=1.-smoothstep(.8,1.,q.x*q.x+q.y*q.y);if(in0<=0.)return;float a=1.-q.x*q.x,top=e.w*1.25*sqrt(max(a,0.)),line=mix(top,-top*.75,uBlink),y=vB.y-e.y;
        if(uBlink>.02){vec3 s=${src.userData.face?`fc(vec2(mix(e.x,vB.x,.8),e.y-e.w*1.75-.0045*k-(y-line)*.25),2.).rgb`:'c*1.15'};float d=smoothstep(line-.0005*k,line+.0004*k,y);vec3 l=mix(s*mix(.88,.66,smoothstep(0.,e.w*2.2,y-line)),vec3(.05,.03,.025),smoothstep(.0016*k,.0,abs(y-line))*.8);c=mix(c,l,d*in0);}}`)
     .replace('#include <map_fragment>',`diffuseColor*=texture2D(map,vMapUv,-1.2);vSkin=0.;
      float k0=uC.z/.36,wv=(1.-smoothstep(uC.y-.17*k0,uC.y-.13*k0,vB.y))*(1.-smoothstep(uHand-.05*k0,uHand,abs(vB.x)))*smoothstep(.05*k0,.09*k0,vB.y);
      if(wv>0.){vec2 q=vec2(vB.x+vB.z*.8,vB.y)/k0;float fw=length(fwidth(q))*1000.,tw=sin((q.x+q.y)*2100.)*.6+sin((q.x*1.3-q.y)*1500.)*.4;tw*=1.-smoothstep(.8,2.2,fw);
-      float wr=n2(q*vec2(26.,11.))*.6+n2(q*vec2(61.,34.)+7.)*.4;diffuseColor.rgb*=1.+wv*(tw*.13+(wr-.5)*.26);diffuseColor.rgb*=1.-wv*.22*smoothstep(.42*k0,.06*k0,vB.y)*n2(q*9.);}
+      diffuseColor.rgb=mix(diffuseColor.rgb,uDye.rgb*(dot(diffuseColor.rgb,vec3(.3,.6,.1))*1.7+.02),uDye.a*wv);float wr=n2(q*vec2(26.,11.))*.6+n2(q*vec2(61.,34.)+7.)*.4;diffuseColor.rgb*=1.+wv*(tw*.13+(wr-.5)*.26);diffuseColor.rgb*=1.-wv*.22*smoothstep(.42*k0,.06*k0,vB.y)*n2(q*9.);}
      if(vB.z>uJ.z){float k=uC.z/.36,fr=smoothstep(.12,.42,vFr);vec3 c=diffuseColor.rgb;${src.userData.face?'vec4 f=fc(vB.xy,-.5);c=mix(c,f.rgb,f.a*fr);vSkin=f.a*fr;':''}
       if(fr>0.){lid(c,uE0,k);lid(c,uE1,k);float dx=(vB.x-uM.x)/uM.z,ly=uM.y+uM.w*min(dx*dx,1.4),h=.0032*k*uTalk*max(0.,1.-dx*dx*1.1),y=vB.y-ly;
        if(h>.0001*k){float inn=smoothstep(h,h*.55,abs(y+h*.25));vec3 mo=mix(vec3(.045,.012,.012),vec3(.42,.38,.33),smoothstep(h*.05,h*.45,y+h*.2)*.55*(1.-dx*dx));c=mix(c,mo,inn);vSkin*=1.-inn;}}

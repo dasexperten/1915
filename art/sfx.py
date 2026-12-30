@@ -1,7 +1,7 @@
 # ElevenLabs recordings -> trimmed, levelled, packed into build/sfx.js.   python sfx.py fetch <status.json...> | python sfx.py pack
 import sys,json,os,subprocess,base64,urllib.request,numpy as np
 S='C:/Users/user/red-sunday-1915/src-assets/sfx/';B='C:/Users/user/red-sunday-1915/build/sfx.js'
-K={'Busy old market':'L_crowd','Small harbor':'L_sea','Quiet narrow':'L_night','Rowing a wooden':'L_row','Single footstep':'step','Man running':'run','Single old revolver':'pistol','Single bolt-action':'rifle','Single bullet hitting':'stone','Single bullet whizzing':'whiz','Reloading an old':'reload','Bolt-action rifle reload':'bolt','Empty revolver':'dry','Old metal police':'whistle','Three urgent':'knock','Heavy old wooden street':'door','Single deep church':'bell','Young man short':'hurt','Grown man':'die','Heavy body':'fall','Cavalry sabre':'sabre','Street crowd panicking':'panic','Small flock':'wings','Pigeons cooing':'coo','Few seagulls':'gull','Antique tram':'tram','Horse and wooden':'cart','Picking up a stack':'books','Old steam ferry':'horn','Small stone street':'L_spring','Small wood fire':'L_fire','Antique electric tram':'L_tram','Old hand-cranked':'L_organ','Horse snorting':'snort','Single horse hoof':'hoof','Small brass':'brass','Heavy rifle with':'drop','Startled street':'cat','Quick body':'cloth','Bullet hitting a':'sign','Small fish':'splash','Short electric':'spark'}
+K={'Busy old market':'L_crowd','Small harbor':'L_sea','Quiet narrow':'L_night','Rowing a wooden':'L_row','Single footstep':'step','Man running':'run','Single old revolver':'pistol','Single bolt-action':'rifle','Single bullet hitting':'stone','Single bullet whizzing':'whiz','Reloading an old':'reload','Bolt-action rifle reload':'bolt','Empty revolver':'dry','Old metal police':'whistle','Three urgent':'knock','Heavy old wooden street':'door','Single deep church':'bell','Young man short':'hurt','Grown man':'die','Heavy body':'fall','Cavalry sabre':'sabre','Street crowd panicking':'panic','Small flock':'wings','Pigeons cooing':'coo','Few seagulls':'gull','Antique tram':'tram','Horse and wooden':'cart','Picking up a stack':'books','Old steam ferry':'horn','Small stone street':'L_spring','Small wood fire':'L_fire','Antique electric tram':'L_tram','Old hand-cranked':'L_organ','Horse snorting':'snort','Single horse hoof':'hoof','Small brass':'brass','Heavy rifle with':'drop','Startled street':'cat','Quick body':'cloth','Bullet hitting a':'sign','Small fish':'splash','Short electric':'spark','Woman short cry':'cryw','Wounded woman':'moanw','Wounded man':'moanm'}
 def dec(f):return np.frombuffer(subprocess.run(['ffmpeg','-v','error','-i',f,'-ac','1','-ar','44100','-f','f32le','-'],capture_output=True,check=True).stdout,'<f4').copy()
 def env(a,n=441):m=len(a)//n;return np.sqrt((a[:m*n].reshape(m,n)**2).mean(1))
 if sys.argv[1]=='fetch':
@@ -28,11 +28,11 @@ elif sys.argv[1]=='pack':
         out.setdefault(k,[]).append(base64.b64encode(enc(a,'96k')).decode());info.append((k,round(len(a)/SR,2)))
     for n in('pistol2','pistol3','pistol4','pistol1'):put('pistol',dec(S+n+'.mp3'),.95,.3)
     for n in('rifle1','rifle2','rifle3'):put('rifle',dec(S+n+'.mp3'),.95,.4)
-    LV=dict(stone=.8,whiz=.7,reload=.6,bolt=.7,whistle=.6,knock=.9,door=.7,bell=.8,hurt=.8,die=.7,fall=.8,sabre=.7,panic=.8,wings=.7,coo=.5,gull=.6,tram=.7,cart=.7,books=.7,horn=.7,snort=.7,hoof=.8,brass=.4,drop=.7,cat=.6,cloth=.5,sign=.7,splash=.6,spark=.45)
+    LV=dict(stone=.8,whiz=.7,reload=.6,bolt=.7,whistle=.6,knock=.9,door=.7,bell=.8,hurt=.8,die=.7,fall=.8,sabre=.7,panic=.8,wings=.7,coo=.5,gull=.6,tram=.7,cart=.7,books=.7,horn=.7,snort=.7,hoof=.8,brass=.4,drop=.7,cat=.6,cloth=.5,sign=.7,splash=.6,spark=.45,cryw=.75,moanw=.5,moanm=.5)
     for k,v in LV.items():
         i=1
         while os.path.exists(f'{S}{k}{i}.mp3'):
-            if f'{k}{i}'=='cloth3':break   # mostly hiss
+            if f'{k}{i}' in('cloth3','moanm2','moanw1'):break   # mostly hiss
             put(k,dec(f'{S}{k}{i}.mp3'),v,.12);i+=1
     # single steps: four recorded alone, the rest cut from the running takes
     for i in(1,2,4):put('step',dec(f'{S}step{i}.mp3'),.8,.05,.3)
