@@ -1,5 +1,5 @@
 # Spoken lines
-Eastern Armenian, ElevenLabs v4, native Turkish voices, each line starts with the tag `[strong Turkish accent]`. English subtitles are in `build/game.js` (`LINES`, `BARK`, `WAVES`).
+Eastern Armenian, ElevenLabs v4, native Turkish voices, each line starts with the tag `[strong Turkish accent]`. The police shout in Turkish, without the tag. English subtitles are in `build/game.js` (`LINES`, `BARK`, `WAVES`).
 
 | File | Who | ElevenLabs voice | Line |
 |---|---|---|---|
@@ -10,9 +10,9 @@ Eastern Armenian, ElevenLabs v4, native Turkish voices, each line starts with th
 | d4 | Old Mihran | Ergun Kalbak | Ավելի վատ վերջաբաններ էլ եմ գրել։ Շնորհակալ եմ, տղաս։ |
 | priest | Father Ghevont | Nihat | Երեք հարյուր ընտանիք կա այդ մատյաններում։ Դրանք չպետք է նրանց ձեռքն ընկնեն։ Նավավար Յուսուֆը սպասում է կամրջի տակ։ |
 | yusuf | Yusuf | Dede Hasan | Նստի՛ր նավակը։ Գլուխդ կախ պահիր և հետ չնայես։ |
-| w0 | Police | Koyu Berat | Հե՛յ, դո՛ւ։ Կանգնի՛ր։ Թղթե՛րդ։ |
-| w2 | Police | Koyu Berat | Մատյանները նրա մոտ են։ Կանգնեցրե՛ք նրան։ |
-| w7 | Police | Koyu Berat | Նավամատո՛ւյցը։ Փակե՛ք նավամատույցը։ |
+| w0 | Police | Koyu Berat | Hey, sen! Dur! Evrakını göster! |
+| w2 | Police | Koyu Berat | Defterler onda! Durdurun onu! |
+| w7 | Police | Koyu Berat | Rıhtıma! Rıhtımı kapatın! |
 | v_w_grandmother | Grandmother | Ayla | Լույսից հեռու մնա, զավակս։ |
 | v_m_simit | Simit seller | Kaya | Սիմի՜թ։ Թարմ սիմի՜թ։ Ամեն անկյունում կանգնած են, եղբայր։ |
 | v_m_coffee | Coffee man | Seyfullah Kartal | Սո՞ւրճ, տղաս։ Չէ՞։ Ուրեմն արագ քայլիր։ Բայց չվազես։ |

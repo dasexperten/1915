@@ -30,7 +30,7 @@ Never raise a number that may be negative to a power in a surface formula: one b
 - `node film.mjs <folder> <scene> ...` films a movement as a strip of pictures; the scenes are in `film-scenes.mjs`. `node shot2.mjs <folder> '[["name",x,z,yaw,pitch]]'` takes single views
 - `BUILD=<folder>` tests another copy of the game, `LIMIT=<seconds>` stops a check that hangs
 
-Living faces: `art/draw_faces.py` draws the large portraits, `test/heads.mjs` finds the face on each 3D head (needs MediaPipe's `face_landmarker.task` in `test/`), `blender/facefit.py` fits one to the other. Fronts for the background houses: `test/facades.mjs`. Voices: ElevenLabs, Armenian with a Turkish accent, in `art/voice/`; the script with the voice of each person is `art/voice/LINES.md`, packed by `blender/voices.py`. The first English takes are in `art/voice-en/`.
+Living faces: `art/draw_faces.py` draws the large portraits, `test/heads.mjs` finds the face on each 3D head (needs MediaPipe's `face_landmarker.task` in `test/`), `blender/facefit.py` fits one to the other. Fronts for the background houses: `test/facades.mjs`. Voices: ElevenLabs, Armenian with a Turkish accent (the police in Turkish), in `art/voice/`; the script with the voice of each person is `art/voice/LINES.md`, packed by `blender/voices.py`. The first English takes are in `art/voice-en/`.
 
 The large portraits are in the release `portraits-1`; unpack into `art/`. Original 3D characters and motion clips are in the releases `originals-1` and `originals-2`; unpack into `src-assets/`. Skies, surfaces and props are fetched again with `blender/fetch.py`; five surfaces use the 2K versions.
 The scripts use fixed paths under `C:/Users/user/red-sunday-1915`.
