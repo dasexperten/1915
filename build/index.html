@@ -79,63 +79,8 @@ button:disabled{background:rgba(246,231,204,.14);color:var(--ink);cursor:progres
 @media(prefers-reduced-motion:reduce){#card.on img{animation:none}}
 </style>
 <!-- everything the menu waits for, asked for at once instead of one after another -->
-<link rel="modulepreload" href="quarter-model.js">
-<link rel="modulepreload" href="props-model.js">
-<link rel="modulepreload" href="side-model.js">
-<link rel="modulepreload" href="c_levon.js">
-<link rel="modulepreload" href="c_yusuf.js">
-<link rel="modulepreload" href="c_polis.js">
-<link rel="modulepreload" href="c_polis2.js">
-<link rel="modulepreload" href="c_jandarma.js">
-<link rel="modulepreload" href="c_komiser.js">
-<link rel="modulepreload" href="c_anahit.js">
-<link rel="preload" as="fetch" crossorigin href="clips.json">
-<link rel="preload" as="fetch" crossorigin href="faces.json">
-<link rel="preload" as="fetch" crossorigin href="tex/f/levon.webp">
-<link rel="preload" as="fetch" crossorigin href="tex/f/yusuf.webp">
-<link rel="preload" as="fetch" crossorigin href="tex/f/polis.webp">
-<link rel="preload" as="fetch" crossorigin href="tex/f/polis2.webp">
-<link rel="preload" as="fetch" crossorigin href="tex/f/jandarma.webp">
-<link rel="preload" as="fetch" crossorigin href="tex/f/komiser.webp">
-<link rel="preload" as="fetch" crossorigin href="tex/f/anahit.webp">
-<link rel="preload" as="fetch" crossorigin href="tex/cob_a.jpg">
-<link rel="preload" as="fetch" crossorigin href="tex/cob_d.jpg">
-<link rel="preload" as="fetch" crossorigin href="tex/cob_n.jpg">
-<link rel="preload" as="fetch" crossorigin href="tex/pave_a.jpg">
-<link rel="preload" as="fetch" crossorigin href="tex/pave_d.jpg">
-<link rel="preload" as="fetch" crossorigin href="tex/pave_n.jpg">
-<link rel="preload" as="fetch" crossorigin href="tex/stone_a.jpg">
-<link rel="preload" as="fetch" crossorigin href="tex/stone_d.jpg">
-<link rel="preload" as="fetch" crossorigin href="tex/stone_n.jpg">
-<link rel="preload" as="fetch" crossorigin href="tex/wall_a.jpg">
-<link rel="preload" as="fetch" crossorigin href="tex/wall_d.jpg">
-<link rel="preload" as="fetch" crossorigin href="tex/wall_n.jpg">
-<link rel="preload" as="fetch" crossorigin href="tex/trim_a.jpg">
-<link rel="preload" as="fetch" crossorigin href="tex/trim_d.jpg">
-<link rel="preload" as="fetch" crossorigin href="tex/trim_n.jpg">
-<link rel="preload" as="fetch" crossorigin href="tex/plank_a.jpg">
-<link rel="preload" as="fetch" crossorigin href="tex/plank_d.jpg">
-<link rel="preload" as="fetch" crossorigin href="tex/plank_n.jpg">
-<link rel="preload" as="fetch" crossorigin href="tex/roof_a.jpg">
-<link rel="preload" as="fetch" crossorigin href="tex/roof_d.jpg">
-<link rel="preload" as="fetch" crossorigin href="tex/roof_n.jpg">
-<link rel="preload" as="fetch" crossorigin href="tex/boards_a.jpg">
-<link rel="preload" as="fetch" crossorigin href="tex/boards_d.jpg">
-<link rel="preload" as="fetch" crossorigin href="tex/boards_n.jpg">
-<link rel="preload" as="fetch" crossorigin href="tex/timber_a.jpg">
-<link rel="preload" as="fetch" crossorigin href="tex/timber_d.jpg">
-<link rel="preload" as="fetch" crossorigin href="tex/timber_n.jpg">
-<link rel="preload" as="fetch" crossorigin href="tex/cloth_a.jpg">
-<link rel="preload" as="fetch" crossorigin href="tex/cloth_d.jpg">
-<link rel="preload" as="fetch" crossorigin href="tex/cloth_n.jpg">
-<link rel="preload" as="fetch" crossorigin href="tex/far_d.jpg">
-<link rel="preload" as="fetch" crossorigin href="tex/far_e.jpg">
-<link rel="preload" as="fetch" crossorigin href="tex/sky0.jpg">
-<link rel="preload" as="fetch" crossorigin href="tex/sky1.jpg">
-<link rel="preload" as="fetch" crossorigin href="tex/rooms.jpg">
-<link rel="preload" as="fetch" crossorigin href="tex/posters.jpg">
-<link rel="preload" as="fetch" crossorigin href="tex/shops.jpg">
-<link rel="preload" as="fetch" crossorigin href="tex/leaf.png">
+<link rel="preload" as="image" href="tex/s_menu.jpg" fetchpriority="high">
+<script>(function(){var L=["mquarter-model.js","mprops-model.js","mside-model.js","mc_levon.js","mc_yusuf.js","mc_polis.js","mc_polis2.js","mc_jandarma.js","mc_komiser.js","mc_anahit.js","fclips.json","ffaces.json","ftex/f/levon.webp","ftex/f/yusuf.webp","ftex/f/polis.webp","ftex/f/polis2.webp","ftex/f/jandarma.webp","ftex/f/komiser.webp","ftex/f/anahit.webp","ftex/cob_a.jpg","ftex/cob_d.jpg","ftex/cob_n.jpg","ftex/pave_a.jpg","ftex/pave_d.jpg","ftex/pave_n.jpg","ftex/stone_a.jpg","ftex/stone_d.jpg","ftex/stone_n.jpg","ftex/wall_a.jpg","ftex/wall_d.jpg","ftex/wall_n.jpg","ftex/trim_a.jpg","ftex/trim_d.jpg","ftex/trim_n.jpg","ftex/plank_a.jpg","ftex/plank_d.jpg","ftex/plank_n.jpg","ftex/roof_a.jpg","ftex/roof_d.jpg","ftex/roof_n.jpg","ftex/boards_a.jpg","ftex/boards_d.jpg","ftex/boards_n.jpg","ftex/timber_a.jpg","ftex/timber_d.jpg","ftex/timber_n.jpg","ftex/cloth_a.jpg","ftex/cloth_d.jpg","ftex/cloth_n.jpg","ftex/far_d.jpg","ftex/far_e.jpg","ftex/sky0.jpg","ftex/sky1.jpg","ftex/rooms.jpg","ftex/posters.jpg","ftex/shops.jpg","ftex/leaf.png"],d=0,go=function(){if(d++)return;L.forEach(function(x){var l=document.createElement("link");if(x[0]==="m")l.rel="modulepreload";else{l.rel="preload";l.as="fetch";l.crossOrigin="anonymous"}l.href=x.slice(1);document.head.append(l)})},i=new Image;i.onload=i.onerror=go;i.src="tex/s_menu.jpg";setTimeout(go,1500)})()</script>
 </head><body>
 <canvas id="c"></canvas>
 <div class="lay" id="vig"></div><div class="lay" id="hurt"></div>
@@ -152,7 +97,7 @@ button:disabled{background:rgba(246,231,204,.14);color:var(--ink);cursor:progres
 <section id="mapx" aria-label="Map of the city"><canvas id="cmap"></canvas><div id="cnote"></div><small>M or Space: back to the street</small></section>
 <section id="pro" aria-label="Prologue"><div class="sky"></div><div class="deep"><div id="proT" lang="hy"></div></div><p id="proE" aria-live="polite"></p><small>Space: skip</small></section>
 <div id="card"><img id="ci" alt=""><div><h2 id="ct"></h2><p id="cp"></p><small>Click, tap or press any key</small></div></div>
-<section class="scr on" id="menu"><img class="pic" src="tex/s_menu.jpg" alt=""><div>
+<section class="scr on" id="menu"><img class="pic" src="tex/s_menu.jpg" alt="" fetchpriority="high"><div>
  <p class="arm" lang="hy">Կոստանդնուպոլիս</p><h1>1915</h1>
  <p>Constantinople, the evening of 24 April 1915. The police are going from door to door with a list of Armenian names. Yours is on it.</p>
  <p>You are Levon, a typesetter from Pera. Save the parish registers, warn the families you can, and reach the boat on the Golden Horn.</p>
