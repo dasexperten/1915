@@ -388,8 +388,8 @@ export function buildCity(scene,kit,props,kit2){
     zone='A';gutter(-29,-18.6,-56.9);
     row(-32,-17,E,[['stone5',7.6],['wood5',9],['school',17,3.4],['stone5',8]]);row(-26,-27.15,-E,[['wood2',6.1],['stone5',6.1]]);row(-26,-43.6,-E,[['wood5',7],['stone5',7]]);
     H('stone4',-20.9,-19.05,Math.PI,10.2);H('wood5',-29.3,-18.45,Math.PI,6.6);H('stone5',-29,-57,0,6.6);
-    side('flanks',-11.6,-18.75,Math.PI,8.7);side('flanks',-11.6,-27.38,0,8.7);side('flankw',-21.6,-27.12,0,8);
-    for(const z of[-39.3,-43.55])side('flanks',-21.4,z,z>-41?Math.PI:0,8.8);for(const z of[-33,-51])box('ash',1.2,7,z<-50?12.6:11.6,-16.5,gh(z)-.5,z-(z<-50?-0.4:.1),0xb5aa98);
+    side('flanks',-11.6,-19.08,Math.PI,8.7);side('flanks',-11.6,-27.02,0,8.7);side('flankw',-21.6,-27.04,0,8);
+    for(const z of[-39.46,-43.49])side('flanks',-21.4,z,z>-41?Math.PI:0,8.8);for(const z of[-33,-51])box('ash',1.2,7,z<-50?12.6:11.6,-16.5,gh(z)-.5,z-(z<-50?-0.4:.1),0xb5aa98);
     for(const e of[-1,1]){box('gate',.5,1.1,.5,-32.3,gh(-42)-.02,-42+e*7.9,0xcfc8ba);ball('gate',.24,-32.3,gh(-42)+1.3,-42+e*7.9,0xd9d2c4)}
     judas(-33.9,-35.8,5.2);prop('painted_wooden_bench',-34.6,gh(-47.6),-47.6,E,1.1);solid(-34.6,-47.6,.7,1.7,.9);
     crate(-27,-31.5,1,2);barrel(-31.2,-26.6);crate(-30.9,-52.4,1.1);cart(-22,-21.2);
@@ -401,7 +401,10 @@ export function buildCity(scene,kit,props,kit2){
     zone='B';gutter(29,-31.7,-77.8);
     row(32,-31,-E,[['stone6',9.5],['han',19],['wood6',6.4],['wood6',6.4],['wood5',7.2]]);row(26,-38.15,E,[['wood6',6.2],['wood6',6.2],['stone5',6.2],['wood6',6.2]]);row(26,-69.5,E,[['wood4',8.6]]);
     H('stone6',20.9,-33.4,Math.PI,10);H('stone5',29,-31.55,Math.PI,6.4);
-    side('flankw',21.6,-38.12,0,8);side('flankw',21.6,-62.95,Math.PI,8);side('flankw',21.6,-69.5,0,8);box('ash',1.4,7,25,15.9,gh(-50)-.5,-50.4,0xb5aa98);
+    side('flankw',21.6,-38.04,0,8);side('flankw',21.6,-63.06,Math.PI,8);side('flankw',21.6,-69.39,0,8);
+    // side walls of the houses that stand at the open lanes
+    const bare=(n,z,s,w,gz,W0)=>{const F=front(z,s),a=new THREE.Vector3(w/2,0,0).applyMatrix4(F),b=new THREE.Vector3(-w/2,0,0).applyMatrix4(F),e=Math.abs(a.z-gz)<Math.abs(b.z-gz)?1:-1;place(n,F.clone().multiply(T(e*(w/2+.09),0,-4.4,e*E)),W0,(n==='flankw'?wt:ws)[hc++%7])};
+    bare('flanks',-55.27,1,10.4,-64.86,8.6);bare('flanks',-73.71,1,8.9,-64.86,8.6);box('ash',1.4,7,25,15.9,gh(-50)-.5,-50.4,0xb5aa98);
     for(const[z,c]of[[-41.5,0xb5482e],[-46.5,0xd9b26a],[-51.5,0x2f7f7a],[-56.5,0xd8c9a8],[-61.2,0xa8402c],[-72.5,0xc98f3a]])awning(29,6,z,c,4.7);
     for(const[z,c]of[[-44.2,0x9c3329],[-57.6,0x2f6a5c]])stall(27.5,z,c);stall(18.5,-67.9,0xc09a48);crate(31,-61.6,1);crate(31.1,-49.4,.95,2);barrel(26.9,-52.8);barrel(31.2,-64.6);crate(27,-75.6,1.1,2);cart(12.5,-68);
     for(const[x,z]of[[26.6,-48.3],[31.4,-67.4],[31.4,-72.7]])pot(x,z);
@@ -413,7 +416,7 @@ export function buildCity(scene,kit,props,kit2){
     zone='C';gutter(28,-128,-178);
     row(31,-127,-E,[['wood5',7.4],['hamam',15.2],['stone5',7.4],['wood2',7.4],['stone6',9],['wood5',7.4],['stone5',8.4]]);row(25,-127.8,E,[['wood4',7.25],['stone5',7.25],['wood3',7.25],['stone5',7.25]]);row(25,-161.45,E,[['wood2',7.9]]);
     for(const z of[-172.4,-176.2])H('gwall',25,z,E,z<-175?4.4:6);H('gwall',23.5,-178.55,Math.PI,3.2);H('gwall',25,-124.2,E,7.3);
-    side('flanks',20.6,-156.85,Math.PI,8.7);side('flankw',20.8,-161.42,0,8);side('flanks',26.4,-189.25,0,8.7);box('ash',1,7,28,15.6,gh(-142)-.5,-142.6,0xb5aa98);box('ash',1,7,8,15.6,gh(-165)-.5,-165.5,0xb5aa98);
+    side('flanks',20.6,-156.93,Math.PI,8.7);side('flankw',20.8,-161.33,0,8);side('flanks',26.4,-189.25,0,8.7);box('ash',1,7,28,15.6,gh(-142)-.5,-142.6,0xb5aa98);box('ash',1,7,8,15.6,gh(-165)-.5,-165.5,0xb5aa98);
     crown(22,gh(-173)+3.4,-173.5,1.9,1.3,70,0x9db27a,.9);cyl('plank',.12,.2,3,22,gh(-173),-173.5,0x7a6250);
     crate(26,-134,1.05);for(let r=0;r<4;r++)for(let i=0;i<9-r%2;i++){const g=new THREE.CylinderGeometry(.09,.09,R(.5,.6),9);g.rotateZ(E);add('plank',g,T(30.4,gh(-151)+.1+r*.165,-150.6-i*.2-(r%2)*.1,R(-.05,.05)),pick([0x8a6848,0x9c7a56,0x74563a]))}solid(30.4,-151.4,.7,1.9,.8);
     barrel(26,-153.6);crate(30.2,-166,1.1,2);cart(27.8,-184.8);barrel(30.2,-176);prop('painted_wooden_bench',30.3,gh(-136.4),-136.4,-E,1.1);solid(30.3,-136.4,.7,1.7,.9);
@@ -443,9 +446,9 @@ export function buildCity(scene,kit,props,kit2){
     for(const[x,z,h]of[[36,-93,9],[37.2,-119,8.4],[34.5,-101.6,7.8]]){cyl('plank',.13,.24,2.2,x,gh(z),z,0x7a6250);crown(x,gh(z)+h*.42,z,.8,h*.32,60,0x567548,.8)}
     // fish on wet boards under striped canvas
     const fish=(x,y,z,a,L,c)=>{const g=new THREE.SphereGeometry(1,9,6);g.scale(.17*L,.05*L,.42*L);add('rail',g,T(x,y,z,a),c);const t=new THREE.ConeGeometry(.13*L,.2*L,4);t.rotateX(-E);t.scale(1,.25,1);add('rail',t,T(x-Math.sin(a)*.46*L,y,z-Math.cos(a)*.46*L,a),c)};
-    const fishStall=(x,z,s,c)=>{const y=gh(z);for(const j of[-1.2,1.2])for(const i of[-.5,.5])box('plank',.09,2.5,.09,x+i,y,z+j,0x5b4630);const P=T(x,y+.82,z,s>0?E:-E,.22);box('plank',2.7,.07,1.15,0,0,0,0x7d6a52,P);box('plain',2.55,.035,1.02,0,.07,0,0xc8d6da,P);for(let i=0;i<26;i++){const v=new THREE.Vector3(R(-1.15,1.15),.14,R(-.42,.42)).applyMatrix4(P),big=i<5;fish(v.x,v.y,v.z,R(-.35,.35)+(s>0?E:-E),big?R(.8,1.05):R(.38,.6),pick([0x9fb0ba,0x7f97a8,0xb9c3c4,0xa87f74]))}
+    const fishStall=(x,z,s,c)=>{const y=gh(z);for(const j of[-1.2,1.2])for(const i of[-.5,.5])box('plank',.09,2.5,.09,x+i,y,z+j,0x5b4630);const P=T(x,y+.82,z,s>0?E:-E,.22);box('plank',2.7,.07,1.15,0,0,0,0x7d6a52,P);box('plain',2.55,.035,1.02,0,.07,0,0xc8d6da,P);for(let i=0;i<26;i++){const v=new THREE.Vector3(R(-1.15,1.15),.14,R(-.42,.42)).applyMatrix4(P),big=i<5;fish(v.x,v.y,v.z,R(-.35,.35)+(s>0?E:-E),big?R(.8,1.05):R(.38,.6),pick([0x5d6c76,0x465a68,0x6f7a7c,0x6d4a42]))}
       for(let i=0;i<8;i++){const g=new THREE.PlaneGeometry(1.7,.34,6,1);g.rotateX(-E);g.rotateY(0);const p=g.attributes.position;for(let q=0;q<p.count;q++)p.setY(q,-.28*(p.getX(q)*s/1.7+.5));add('cloth',g,T(x-s*.0,y+2.62,z-1.2+i*.343),i%2?0xe6dcc4:c)}
-      lan(x,y+1.95,z,.85);lamps.push([x-s*.3,y+2,z]);solid(x,z,1.3,2.8,.95);prop('wooden_bucket_01',x-s*.9,y,z+1.6,rnd()*6);cyl('plank',.3,.26,.4,x-s*.75,y,z-1.75,0x8a6848,null,16);for(let i=0;i<7;i++)fish(x-s*.75+R(-.13,.13),y+.42,z-1.75+R(-.13,.13),rnd()*6,.4,0x9fb0ba)};
+      lan(x,y+1.95,z,.85);lamps.push([x-s*.3,y+2,z]);solid(x,z,1.3,2.8,.95);prop('wooden_bucket_01',x-s*.9,y,z+1.6,rnd()*6);cyl('plank',.3,.26,.4,x-s*.75,y,z-1.75,0x8a6848,null,16);for(let i=0;i<7;i++)fish(x-s*.75+R(-.13,.13),y+.42,z-1.75+R(-.13,.13),rnd()*6,.4,0x5d6c76)};
     fishStall(44.6,-90.5,1,0x2f5f8a);fishStall(41.3,-94.5,-1,0x9c3329);fishStall(44.6,-99.6,1,0x2f6a5c);fishStall(44.6,-112.4,1,0xc09a48);fishStall(41.3,-117.6,-1,0x2f5f8a);stall(30.4,-84.9,0x9c3329);
     for(const[z,c]of[[-89,0xd8c9a8],[-93.4,0x2f7f7a],[-97.8,0xb5482e],[-111.4,0xd9b26a],[-115.8,0xa8402c]])awning(43,6,z,c,4.9);
     board(43,gh(-87)+4.9,-86.9,0,5.4,1.05,'#1b2c50',[['ՁԿԱՆ ՇՈՒԿԱՅ',AF,.34],['MARCHÉ AUX POISSONS',"60px Federo,serif",.74]]);for(const e of[-1,1])box('iron',.04,1.6,.04,43+e*2.5,gh(-87)+5.4,-86.95,0x1c1e23);
@@ -460,6 +463,7 @@ export function buildCity(scene,kit,props,kit2){
     zone='D';for(let z=-230;z>-317;z-=1)box('pave',4.9,.5,.42,-19.5,gh(z)-.42,z,0xc6bba9,null,2);
     row(-21.9,-223.5,E,[['wood5',7.2],['wood1',6.8],['wood2',7.2],['wood6',6.4],['masjid',10],['wood3',7],['wood5',7.2],['wood1',6.6],['wood4',8],['wood2',7],['wood6',6.4],['wood5',7.2],['wood3',7]],.45);
     {const seg=(a,b)=>{const n=Math.max(1,Math.round((a-b)/5.6)),w=(a-b)/n;for(let i=0;i<n;i++)H('gwall',-17.1,a-(i+.5)*w,-E,w+.04,.9)};seg(-228.3,-283.1);seg(-287.4,-319.3)}
+    {const bare=(z,w)=>{const F=front(z,-1),a=new THREE.Vector3(w/2,0,0).applyMatrix4(F),b=new THREE.Vector3(-w/2,0,0).applyMatrix4(F),e=Math.abs(a.z+286.5)<Math.abs(b.z+286.5)?1:-1;place('flankw',F.clone().multiply(T(e*(w/2+.09),0,-4.0,e*E)),7.8,wt[hc++%7])};bare(-278.99,8.55);bare(-293.78,8.03)}
     for(const[z,q]of[[-283.1,Math.PI],[-287.45,0]])for(const x of[-14.2,-8.4])H('gwall',x,z,q,5.9,.35);
     for(let z=-232;z>-318;z-=6.5){if(Math.abs(z+285)<4)continue;const x=-14.6+R(-.5,.6),y=gh(z);cyl('plank',.09,.16,2.6,x,y,z,0x7a6250);crown(x,y+3.6,z,1.7,1.25,46,pick([0x9db27a,0x86a06a,0xaab86a]),.85)}
     for(const[z,s]of[[-233,1],[-241.5,-1],[-250,1],[-268.6,-1],[-278,1],[-291,-1],[-299,1],[-308,-1],[-315,1]])light(s>0?-17.1:-21.9,z,-s,0,2.75,.9);

@@ -42,6 +42,19 @@ function living(src,n){const f=FACE[n],m=src.clone();m.onBeforeCompile=src.onBef
     .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*vec3(.10,.035,.02)*vSkin;{float fz=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.2);totalEmissiveRadiance+=(diffuseColor.rgb*.8+.035)*fz*mix(uCool,uWarm,.35)*.75;}')};
   m.customProgramCacheKey=()=>'face'+(src.userData.face?1:0)+skirt+'v'+veil;return m}
 export const cast={};
+// An athletic build from the same model: wider shoulders and chest, stronger arms, a slightly narrower waist.
+// Mesh and skeleton are changed together in the rest pose, so every movement still fits.
+const BUILD={levon:{d:.034,arm:1.17,fore:1.11,chest:1.09,waist:.965}};
+const sst=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
+function athletic(m,T,o){const G0=m.geometry,P0=G0.attributes.position,si=G0.attributes.skinIndex,sw=G0.attributes.skinWeight,B=m.skeleton.bones,inv=m.skeleton.boneInverses,hipY=T.Hips.p.y,chY=T.Spine02.p.y,shY=T.LeftArm.p.y,ax=Math.abs(T.LeftArm.p.x),cz=T.Spine02.p.z;
+  const arm=B.map(b=>{const k=/^(Left|Right)(ForeArm|Arm)$/.exec(b.name);return k?{a:T[b.name].p,b:T[k[1]+(k[2]==='Arm'?'ForeArm':'Hand')].p,s:k[2]==='Arm'?o.arm:o.fore}:null}),v=new V,ab=new V,c=new V;
+  for(let i=0;i<P0.count;i++){v.fromBufferAttribute(P0,i);let kx=0,ky=0,kz=0;for(const j of['getX','getY','getZ','getW']){const w=sw[j](i),A=arm[si[j](i)];if(!w||!A)continue;ab.subVectors(A.b,A.a);const t=Math.min(1,Math.max(0,c.subVectors(v,A.a).dot(ab)/ab.lengthSq()));c.copy(A.a).addScaledVector(ab,t);const g=(A.s-1)*w*sst(0,.18,t)*(1-sst(.86,1,t)*.9);kx+=(v.x-c.x)*g;ky+=(v.y-c.y)*g;kz+=(v.z-c.z)*g}
+    const r=Math.abs(v.x),up=sst(hipY+.10,chY+.04,v.y),neck=1-sst(shY+.03,shY+.10,v.y),in0=1-sst(ax*.95,ax*1.5,r),mid=Math.exp(-(((v.y-hipY-.10)/.09)**2))*in0;
+    const out=Math.sign(v.x)*o.d*sst(.03,ax,r)*(r>ax*1.25?1:up)*(r>ax*1.25?1:neck);
+    P0.setXYZ(i,v.x*(1+(o.waist-1)*mid)+out+kx,v.y+ky,v.z+(v.z-cz)*(o.chest-1)*up*neck*in0+kz)}
+  P0.needsUpdate=true;G0.computeBoundingSphere();
+  for(const[s,g]of[['Left',Math.sign(T.LeftArm.p.x)],['Right',Math.sign(T.RightArm.p.x)]]){const a=B.find(b=>b.name===s+'Arm'),mv=new V(g*o.d,0,0),t=new THREE.Matrix4().makeTranslation(-g*o.d,0,0);
+    a.position.add(mv.applyQuaternion(T[a.parent.name].q.clone().invert()));a.traverse(b=>{const i=B.indexOf(b);if(i>=0)inv[i].multiply(t)})}}
 const bones=o=>{let s;o.traverse(q=>{if(q.isSkinnedMesh)s=q});return s};
 function rest(sk){const R={},m=new THREE.Matrix4(),p=new V,s=new V;sk.bones.forEach((b,i)=>{const q=new Q;m.copy(sk.boneInverses[i]).invert().decompose(p,q,s);R[b.name]={q,p:p.clone(),par:b.parent?.isBone?b.parent.name:null}});return R}
 function retarget(T,root){ // global rotation offsets from the source rest pose, applied to this body's own rest pose
@@ -58,7 +71,7 @@ export async function loadCast(names,tick){if(!RAW)[RAW,FACE]=await Promise.all(
   for(const n of names){const g=(await b64(`./c_${n}.js`)).scene,m=bones(g);const T=rest(m.skeleton);
     if(!SRC){SRC=T;for(const b in T)T[b].loc=T[b].par?T[T[b].par].q.clone().invert().multiply(T[b].q):T[b].q.clone()}
     m.frustumCulled=false;m.castShadow=m.receiveShadow=true;const M=m.material;M.metalnessMap=null;M.metalness=0;M.roughness=.82;M.envMapIntensity=1.25;M.normalScale?.set(1.25,1.25);for(const k of['map','normalMap'])if(M[k])M[k].anisotropy=8;M.side=2;M.shadowSide=2;if(FACE[n].f){const t=M.userData.face=tex(`tex/f/${n}.webp`,1,0);t.anisotropy=8}
-  M.userData.hand=Math.abs(T.RightHand.p.x);cast[n]={g,clips:retarget(T,g)};tick?.(n)}}
+  M.userData.hand=Math.abs(T.RightHand.p.x)+(BUILD[n]?.d||0);if(BUILD[n])athletic(m,T,BUILD[n]);cast[n]={g,clips:retarget(T,g)};tick?.(n)}}
 export{pose}from'./motion.js';
 export function makeRig(scene,name,weapon,makeGun){const c=cast[name],body=clone(c.g),root=new THREE.Group();root.add(body);scene.add(root);const mx=new THREE.AnimationMixer(body),r={root,name,a:0,sp:0,ph:Math.random()*9,mx,act:{},b:{},w:{idle:1}};
   body.traverse(o=>{if(o.isBone)r.b[o.name]=o;if(o.isSkinnedMesh){o.material=living(o.material,name);r.face=o.material.face}});r.bl=1+Math.random()*4;r.bl0=Math.random()*9;r.say=null;const off=Math.random()*3;{const w=/^w_|anahit/.test(name);r.wn=/grandmother|m_poet/.test(name)&&RAW.walko?'walko':w&&RAW.walkw?'walkw':'walk';let h=0;for(const k of name)h=h*31+k.charCodeAt(0)|0;r.tn=[0,'talk1','talk2',w?'talk1':'angry'][Math.abs(h)%4];if(!RAW[r.tn])r.tn=0}

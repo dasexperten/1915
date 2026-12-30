@@ -41,9 +41,9 @@ const basis=(o,dir,roll=0)=>{X.crossVectors(UP,dir).normalize();Y.crossVectors(d
 const NAT={walkw:.9,walk:.69,run:5.76,crouch:1.35};             // metres per second the clips were recorded at
 const an=[new V,new V],aq=[new Q,new Q],R=new V,f=new V,fh=new V,g1=new V,g2=new V,pol=new V,n0=new V,hw=new V;
 // a fallen body gives way to the street under it: hips down, then back, head, knees, heels and hands, each until it rests on stone or step
-const DOWN=new V(0,-1,0);function rest1(b,e,rad,w,lim,sink){if(!b||!e)return;wp(b,A);wp(e,B);C.copy(B).sub(A);const L=C.length();if(L<.03)return;const x=B.y-(ground.floor(B.x,B.z)-sink)-rad;t3.crossVectors(C,DOWN);if(t3.lengthSq()<1e-6)return;turn(b,t3.clone().normalize(),cl(Math.asin(cl(x/L,-1,1)),-.7,lim)*w)}
+const DOWN=new V(0,-1,0);function rest1(b,e,rad,w,lim,sink){if(!b||!e)return;wp(b,A);wp(e,B);C.copy(B).sub(A);const L=C.length();if(L<.03)return;const x=B.y-(ground.floor(B.x,B.z)-sink)-rad;t3.crossVectors(C,DOWN);if(t3.lengthSq()<1e-6)return;turn(b,t3.clone().normalize(),cl(Math.asin(cl(x/L,-1,1)),-1.15,lim)*w)}
 function lie(r){const b=r.b,H=b.Hips,p=r.root.position,g0=ground.floor(p.x,p.z),sink=p.y<g0-.16?g0-p.y-.08:0;wp(H,hw);const fl=ground.floor(hw.x,hw.z)-sink,h=hw.y-fl,w=1-ss(.36,.72,h);if(w<.01)return;hw.y-=(h-.115)*w;H.parent.worldToLocal(hw);H.position.copy(hw);H.updateMatrixWorld(true);
-  rest1(b.Spine02,b.neck,.13,w,1.1,sink);rest1(b.Spine01,b.neck,.12,w*.6,.6,sink);rest1(b.neck,b.Head,.10,w*.8,.7,sink);for(const s of SIDES){rest1(b[s+'UpLeg'],b[s+'Leg'],.075,w,1.3,sink);rest1(b[s+'Leg'],b[s+'Foot'],.075,w,1.3,sink);rest1(b[s+'Arm'],b[s+'ForeArm'],.06,w*.9,1.2,sink);rest1(b[s+'ForeArm'],b[s+'Hand'],.045,w*.95,1.3,sink)}}
+  rest1(b.Spine02,b.neck,.13,w,1.1,sink);rest1(b.Spine01,b.neck,.12,w*.6,.6,sink);rest1(b.neck,b.Head,.10,w*.8,.7,sink);for(const s of SIDES){rest1(b[s+'UpLeg'],b[s+'Leg'],.075,w,1.3,sink);rest1(b[s+'Leg'],b[s+'Foot'],.075,w,1.3,sink);rest1(b[s+'Leg'],b[s+'Foot'],.075,w,1.3,sink);rest1(b[s+'Arm'],b[s+'ForeArm'],.06,w*.9,1.2,sink);rest1(b[s+'ForeArm'],b[s+'Hand'],.045,w*.95,1.3,sink)}}
 const idle0=i=>i>.95;
 export function pose(r,dt,sp,aim,pitch=0,crouch=0,rel=1){
   const b=r.b,W=r.w,root=r.root,H=b.Hips;r.cl=(r.cl??Math.random()*9)+dt;r.a+=(aim-r.a)*Math.min(1,dt*11);

@@ -178,8 +178,10 @@ def wood6():   # a market house: the shop front folds away, one storey hangs ove
         k.box('timber',min(s*w/2,s*(w/2-.3)),max(s*w/2,s*(w/2-.3)),-.03,1.3,.25,g);k.box('timber',s*.0-.07,s*.0+.07,-.02,.12,.25,g-.3)
     k.box('timber',-w/2,w/2,-.05,1.3,g-.3,g,(1.2,1.2,1.2));k.box('timber',a,b,-.75,.1,.62,.74,(1.7,1.55,1.3))
     for u in(a+.1,-.05,b-.2):k.box('timber',u,u+.1,-.7,-.6,.0,.62)
-    for q in range(22):   # goods on the board
-        x=a+.2+q*(b-a-.4)/21;r=.11+random.random()*.05;c=random.choice([(3,1.3,.6),(1.6,2,.7),(2.6,.9,.6),(2.9,2.2,1)]);k.cyl('trim',x,-.35-.2*(q%2),.74,.74+r*1.6,r,r*.6,8,(c[0]*.35,c[1]*.35,c[2]*.35))
+    for q in range(9):   # shallow baskets heaped with fruit, nuts and greens
+        x=a+.32+q*(b-a-.64)/8;c=random.choice([(.62,.30,.05),(.45,.06,.05),(.30,.36,.09),(.42,.28,.13),(.55,.45,.20),(.22,.10,.16)]);yy=-.34-.09*(q%2);k.cyl('timber',x,yy,.74,.86,.15,.2,12,(2.2,1.7,1.1));k.cyl('timber',x,yy,.84,.87,.21,.21,12,(1.7,1.3,.85))
+        for h in range(13):
+            r=.145*math.sqrt(h/13);t=h*2.4;z=.875+.075*(1-h/13);f=random.uniform(.75,1.25);X,Y=x+r*math.cos(t),yy+r*math.sin(t);R=.042;k.cyl('trim',X,Y,z-R*.6,z,R*.75,R,7,(c[0]*f,c[1]*f,c[2]*f));k.cyl('trim',X,Y,z,z+R*.75,R,R*.45,7,(c[0]*f*1.15,c[1]*f*1.15,c[2]*f*1.15))
     for q in range(6):   # shutter boards raised as an awning
         u=a+q*(b-a)/6;k.poly('timber',[(u+.02,-1.5,2.55),(u+(b-a)/6-.02,-1.5,2.55),(u+(b-a)/6-.02,-.04,3.05),(u+.02,-.04,3.05)],(1.8,1.9,1.5));k.poly('timber',[(u+.02,-.04,3.03),(u+(b-a)/6-.02,-.04,3.03),(u+(b-a)/6-.02,-1.5,2.53),(u+.02,-1.5,2.53)],(1.2,1.2,1))
     n=4
