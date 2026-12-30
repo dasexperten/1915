@@ -35,4 +35,6 @@ Living faces: `art/draw_faces.py` draws the large portraits, `test/heads.mjs` fi
 The large portraits are in the release `portraits-1`; unpack into `art/`. Original 3D characters and motion clips are in the releases `originals-1` and `originals-2`; unpack into `src-assets/`. Skies, surfaces and props are fetched again with `blender/fetch.py`; five surfaces use the 2K versions.
 The scripts use fixed paths under `C:/Users/user/red-sunday-1915`.
 
+Sounds: recordings from ElevenLabs sound effects (originals in the release `sounds-1`); `art/sfx.py` trims and packs them into `build/sfx.js`. `test/serve.mjs` plays the game on this PC, `test/music.mjs` is the page for choosing the soundtrack.
+
 Surfaces, skies and props: Poly Haven (CC0). Figures and motion: Meshy through Higgsfield, from our own drawings. Faces are invented, apart from the company characters Julian, Jurgen and Alfred.

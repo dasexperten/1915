@@ -21,14 +21,14 @@ export function makeLife(scene,W,{snd,skiff,touch}){
   // ---------- the tram: runs up and down the Grande Rue, waits at the stops, brakes and rings for anyone on the rails
   const tram=W.tram,T={z:-40,v:0,d:-1,wait:7,ring:0,stop:-1};const STOPS=[-8,-62,-112,-160],box=tram&&{x:0,z:-40,hx:1.25,hz:4.75,y0:0,y1:40};let tl=null;if(tram){obst.push(box);tl=[0,33,-45];lamps.push(tl)}
   const tramStep=(dt,c)=>{if(!tram)return;const ahead=(p,L)=>{const q=(p.z-T.z)*T.d;return q>3.6&&q<L&&Math.abs(p.x-cx(p.z))<1.75};
-    let hold=c.fear>0&&Math.abs(c.P.z-T.z)<60;if(c.mode==='play'){if(ahead(c.P,15)){hold=1;if((T.ring-=dt)<0){T.ring=1.6;for(let i=0;i<2;i++)snd.tone?.(1180,1150,.5,.09*vol(0,T.z,45),'triangle',i*.17)}}for(const p of c.near)if(ahead(p,10))hold=1}
-    if(T.wait>0){T.wait-=dt;T.v=Math.max(0,T.v-dt*3);if(T.wait<=0){snd.tone?.(1180,1150,.6,.1*vol(0,T.z,45),'triangle');snd.tone?.(1180,1150,.6,.1*vol(0,T.z,45),'triangle',.22)}}
+    let hold=c.fear>0&&Math.abs(c.P.z-T.z)<60;if(c.mode==='play'){if(ahead(c.P,15)){hold=1;if((T.ring-=dt)<0){T.ring=1.6;snd.play('tram',.8,{x:0,z:T.z},{far:1.8})}}for(const p of c.near)if(ahead(p,10))hold=1}
+    if(T.wait>0){T.wait-=dt;T.v=Math.max(0,T.v-dt*3);if(T.wait<=0){snd.play('tram',.7,{x:0,z:T.z},{far:1.8})}}
     else{const next=STOPS.map(s=>(s-T.z)*T.d).filter(s=>s>.3).sort((a,b)=>a-b)[0];const want=hold?0:Math.min(5.2,Math.sqrt(2*1.0*Math.max(0,next??0))+.12);T.v+=cl(want-T.v,-dt*(hold?4.5:1.6),dt*.8);if(next===undefined||next<.35){T.wait=rand(9,16);T.v=0;if(next===undefined||T.z<=STOPS.at(-1)+1||T.z>=STOPS[0]-1)T.d*=-1}}
     T.z+=T.d*T.v*dt;const x=cx(T.z),k=(cx(T.z+3)-cx(T.z-3))/6,y=(gh(T.z+3)+gh(T.z-3))/2,j=T.v*.0022;tram.position.set(x,y+.02+Math.sin(c.t*31)*j,T.z);tram.rotation.set(-Math.atan((gh(T.z+3)-gh(T.z-3))/6)+Math.sin(c.t*2.3)*j*.6,Math.atan(k),Math.sin(c.t*3.1)*j*1.6,'YXZ');
     for(const w of W.tramWheels)w.rotation.x+=T.d*T.v*dt/.4;Object.assign(box,{x,z:T.z,y0:y-1,y1:y+3.4});tl[0]=x;tl[1]=y+2.6;tl[2]=T.z-5.2;
     // where the pole runs along the wire it spits a spark now and then
-    if(T.v>1.5&&Math.random()<dt*.55){tv.set(x,y+6.25,T.z+2.25);c.puff(tv.clone(),0xbfe0ff,.5,.05,.09,1,0,1);for(let i=0;i<3;i++)c.puff(tv.clone(),0xffe2a0,.05,.02,.45,1,0,1,new V(rand(-.8,.8),rand(-1.8,-.4),rand(-.8,.8)));snd.burst?.(5200,2600,.08,.07*vol(x,T.z,40),'bandpass')}
-    if(T.v>.4&&(T.hum=(T.hum||0)-dt)<0){T.hum=.16;snd.burst?.(210,120,.3,.09*vol(x,T.z,38)*Math.min(1,T.v/3));if(Math.random()<.22)snd.tone?.(rand(700,980),rand(640,900),.35,.012*vol(x,T.z,30),'sawtooth')}};
+    if(T.v>1.5&&Math.random()<dt*.55){tv.set(x,y+6.25,T.z+2.25);c.puff(tv.clone(),0xbfe0ff,.5,.05,.09,1,0,1);for(let i=0;i<3;i++)c.puff(tv.clone(),0xffe2a0,.05,.02,.45,1,0,1,new V(rand(-.8,.8),rand(-1.8,-.4),rand(-.8,.8)));snd.play('spark',.35,{x,z:T.z})}
+    snd.tram={x,z:T.z,v:Math.min(1,T.v/3)}};
 
   // ---------- pigeons
   // rings along the bird: [z, y, half width, half height, colour above, colour below]
@@ -53,7 +53,7 @@ export function makeLife(scene,W,{snd,skiff,touch}){
       te.set(pitch,b.a,0,'YXZ');tq.setFromEuler(te);tmp.compose(tv.set(b.x,y,b.z),tq,ts.setScalar(b.s));pB.setMatrixAt(i,tmp);te.set(b.fly?-1.2:0,b.a,b.mv?Math.sin(c.t*16.3+b.ph)*.05:0,'YXZ');pG.setMatrixAt(i,new M4().compose(tv.set(b.x,y+(b.fly?.05:0),b.z),new Q().setFromEuler(te),ts));
       {const w=new M4().makeRotationFromEuler(new E3(b.fly?.5:hp,b.fly||b.pk||b.mv?0:Math.round(Math.sin(c.t*.7+b.ph*5)*1.6)*.5,0)).setPosition(0,.158-(b.fly?.012:0),.1+hz);pH.setMatrixAt(i,w.premultiply(tmp));pF.setMatrixAt(i,fold?tmp:HIDE)}
       for(const[o,s]of[[pL,1],[pR,-1]]){const w=new M4().makeRotationFromEuler(new E3(fold?.12:0,fold?s*1.36:0,fold?-s*1.28:s*flap,'YXZ')).setPosition(s*(fold?.05:.035),.135,fold?.045:.015);o.setMatrixAt(i,fold?HIDE:w.premultiply(tmp))}});
-    if(whirr)for(let i=0;i<5;i++)snd.burst?.(1500,500,.09,.035*Math.min(3,whirr),'bandpass',i*.075+.02);
+    if(whirr)snd.play('wings',Math.min(1,.3*whirr));
     pG.instanceMatrix.needsUpdate=pH.instanceMatrix.needsUpdate=pF.instanceMatrix.needsUpdate=pB.instanceMatrix.needsUpdate=pL.instanceMatrix.needsUpdate=pR.instanceMatrix.needsUpdate=true};
 
   // ---------- cats of the quarter
@@ -73,7 +73,7 @@ export function makeLife(scene,W,{snd,skiff,touch}){
   const NC=touch?3:6;for(let i=0;i<NC;i++){const k=makeCat(...coat[i%coat.length]),s=i*3%PERCH.length;cats.push(Object.assign(k,{s,x:PERCH[s][0],z:PERCH[s][1],y:null,a:PERCH[s][3],sit:1,t:rand(5,20),ph:rand(0,9),v:0,p:0,up:0,hy:0,sc:rand(.92,1.1)}))}
   const catStep=(dt,c)=>cats.forEach(k=>{const d=Math.hypot(k.x-c.P.x,k.z-c.P.z);k.g.visible=Math.hypot(k.x-c.c.x,k.z-c.c.z)<60;const near0=PERCH[k.s];
     k.t-=dt;const bolt=k.sit&&c.mode==='play'&&near0[2]<1&&(d<1.9||(c.fear>8.6&&d<26)),go=k.sit&&k.t<0;if(bolt||go||(k.sit&&d>95)){let b=k.s,B=1e9;PERCH.forEach((p,i)=>{if(i===k.s||cats.some(o=>o!==k&&o.s===i))return;const D=Math.hypot(p[0]-k.x,p[1]-k.z)+rand(0,12)-(d>95&&Math.abs(p[1]-c.P.z)<45?500:0)+(bolt&&Math.hypot(p[0]-c.P.x,p[1]-c.P.z)<6?80:0);if(D<B){B=D;b=i}});if(d>95){k.s=b;k.x=PERCH[b][0];k.z=PERCH[b][1];k.a=PERCH[b][3];k.t=rand(8,26);return}
-      if(B<42&&!k.high){k.s=b;k.sit=0;k.run=bolt?1:0;if(bolt)snd.tone?.(720,420,.28,.03,'sawtooth')}else k.t=rand(6,18)}
+      if(B<42&&!k.high){k.s=b;k.sit=0;k.run=bolt?1:0;if(bolt)snd.play('cat',.5,k)}else k.t=rand(6,18)}
     const P=PERCH[k.s];if(!k.sit){const dx=P[0]-k.x,dz=P[1]-k.z,D=Math.hypot(dx,dz),a=Math.atan2(dx,dz)+Math.sin(c.t*.9+k.ph)*.25*Math.min(1,D/4);let q=(a-k.a)%6.283;if(q>3.1416)q-=6.283;if(q<-3.1416)q+=6.283;k.a+=q*Math.min(1,dt*6);k.v=lerp(k.v,k.run?5.2:.75,Math.min(1,dt*5));k.x+=Math.sin(k.a)*k.v*dt;k.z+=Math.cos(k.a)*k.v*dt;if(k.run&&d>16)k.run=0;if(D<.35){k.sit=1;k.t=rand(12,34);k.x=P[0];k.z=P[1]}}else{k.v=lerp(k.v,0,Math.min(1,dt*6));let q=(P[3]-k.a)%6.283;if(q>3.1416)q-=6.283;if(q<-3.1416)q+=6.283;k.a+=q*Math.min(1,dt*2)}
     const hi=k.sit?P[2]:0,ty=floor(k.x,k.z)+hi*(hi?1:0);k.y=k.y===null||Math.abs(k.y-ty)>4?ty:lerp(k.y,ty,Math.min(1,dt*7));k.up=lerp(k.up,k.sit&&k.v<.2?1:0,Math.min(1,dt*3));const u=k.up;k.p+=k.v*dt*(k.v>2?9:21);const g=k.v>2?.95:.5,m=cl(k.v/.5,0,1);
     k.g.position.set(k.x,k.y,k.z);k.g.rotation.y=k.a;k.g.scale.setScalar(k.sc*1.12);k.hip.position.y=lerp(.2,.085,u)+Math.abs(Math.sin(k.p))*.012*m;k.hip.rotation.x=lerp(k.v>2?Math.sin(k.p)*.16:0,-.86,u);
@@ -107,12 +107,12 @@ export function makeLife(scene,W,{snd,skiff,touch}){
     scene.add(g);return{g,body,neck,head,ears,legs,tail}};
   (W.horses||[]).forEach(([x,z,a,c],i)=>{const k=makeHorse(COAT[c]);k.g.position.set(x,gh(z),z);k.g.rotation.y=a;k.g.rotation.x=Math.atan2(gh(z-1)-gh(z+1),2)*-Math.cos(a)*-1;nags.push(Object.assign(k,{x,z,a,ph:i*2.7,t:rand(3,8),rest:0,rt:i%2,side:0,paw:0,sw:0,hy:0,hp:0,al:0}))});
   const nagStep=(dt,c)=>nags.forEach(k=>{const d=Math.hypot(k.x-c.P.x,k.z-c.P.z);k.g.visible=Math.hypot(k.x-c.c.x,k.z-c.c.z)<85;if(!k.g.visible)return;const T=c.t+k.ph;
-    k.al=lerp(k.al,c.fear>6.5&&d<40?1:0,Math.min(1,dt*(c.fear>6.5?6:.5)));if(k.al>.5&&!k.sn){k.sn=1;const v=vol(k.x,k.z,30);if(v){snd.burst?.(900,420,.5,.10*v,'bandpass');snd.tone?.(260,120,.35,.03*v,'sawtooth')}}if(k.al<.1)k.sn=0;
+    k.al=lerp(k.al,c.fear>6.5&&d<40?1:0,Math.min(1,dt*(c.fear>6.5?6:.5)));if(k.al>.5&&!k.sn){k.sn=1;const v=vol(k.x,k.z,30);if(v){snd.play('snort',.8,k)}}if(k.al<.1)k.sn=0;
     k.t-=dt;if(k.t<0){k.t=rand(5,11);const r=Math.random();if(r<.4){k.rt=k.rt?0:1;if(k.rt)k.side^=1}else if(r<.65&&!k.rt)k.paw=2.4;else k.sw=1}
     k.rest=lerp(k.rest,k.rt*(1-k.al),Math.min(1,dt*1.6));const e=k.rest*(k.side?1:-1),br=Math.sin(T*1.5)*.004;
     k.body.position.set(e*.022,br-k.rest*.012,0);k.body.rotation.z=-e*.022;
     k.sw=Math.max(0,k.sw-dt*.55);const S=ss(0,.25,k.sw)*Math.sin(k.sw*13)*.55;k.tail.forEach((t,i)=>{t.rotation.x=(i?-.03:.32)+(i===1?-.22:0);t.rotation.z=(i<4?S*(.5+i*.12):S*.3)+Math.sin(T*.9-i*.6)*.035;t.rotation.y=i?0:S*.4});
-    if(k.paw>0){const b=k.paw;k.paw-=dt;for(const m of[1.5,.35])if(b>m&&k.paw<=m){const v=vol(k.x,k.z,24);if(v){snd.burst?.(1700,1200,.05,.16*v,'bandpass');snd.tone?.(420,260,.06,.06*v,'triangle')}}}
+    if(k.paw>0){const b=k.paw;k.paw-=dt;for(const m of[1.5,.35])if(b>m&&k.paw<=m){const v=vol(k.x,k.z,24);if(v){snd.play('hoof',.7,k)}}}
     const pw=k.paw>0?Math.max(0,Math.sin((2.4-k.paw)*5.46-.35)):0;
     k.legs.forEach((l,i)=>{let u=0,w=0;if(!l.f&&(i===2)===!!k.side){u=-k.rest*.20;w=k.rest*.42}if(i===0){u=-pw*.62;w=pw*1.05}l.u.rotation.x=lerp(l.u.rotation.x,u,Math.min(1,dt*9));l.l.rotation.x=lerp(l.l.rotation.x,w,Math.min(1,dt*9));l.u.rotation.z=e*.022;l.u.position.y=(l.f?.97:1)+(l.f||w?0:k.rest*.004)});
     let w=0;if(d<9&&c.mode==='play'){w=(Math.atan2(c.P.x-k.x,c.P.z-k.z)-k.a)%6.283;if(w>3.1416)w-=6.283;if(w<-3.1416)w+=6.283;w=Math.abs(w)>2.2?0:cl(w,-.8,.8)}else w=Math.sin(T*.23)*.35;k.hy=lerp(k.hy,w,Math.min(1,dt*1.8));
@@ -165,7 +165,7 @@ export function makeLife(scene,W,{snd,skiff,touch}){
   const impact=(p,n,wall=1)=>{if(HG?.hit(p))wall=0;if(wall){tq.setFromUnitVectors(Zf,n);tmp.compose(tv.copy(p).addScaledVector(n,.012),tq.multiply(new Q().setFromAxisAngle(Zf,rand(0,6.28))),ts.setScalar(rand(.75,1.25)));holes.setMatrixAt(hi++%ND,tmp);holes.instanceMatrix.needsUpdate=true}
     const col=new THREE.Color(pick([0xb8a98e,0x8f8474,0xcbbd9f]));for(let i=0;i<7;i++){const k=di++%NB;D[k]={p:p.clone().addScaledVector(n,.04),v:n.clone().multiplyScalar(rand(1,3.4)).add(new V(rand(-1.4,1.4),rand(.2,2.4),rand(-1.4,1.4))),r:new V(rand(0,6),rand(0,6),0),w:rand(-14,14),s:rand(.012,.036),t:0};bits.setColorAt(k,col)}bits.instanceColor.needsUpdate=true};
   const shells=(p,n,dir)=>{for(let i=0;i<n;i++){const k=bi++%28;S[k]={p:p.clone().add(new V(rand(-.03,.03),rand(-.05,0),rand(-.03,.03))),v:new V(dir.x*rand(.1,.7)+rand(-.35,.35),rand(-.2,.9),dir.z*rand(.1,.7)+rand(-.35,.35)),r:new V(rand(0,6),rand(0,6),1.57),w:rand(-18,18),t:0,b:0,c:1,d:rand(0,.25)}}};
-  const drop=(L,m,dt,c,size)=>{let ch=0;L.forEach((o,i)=>{if(!o)return;ch=1;if(o.d>0){o.d-=dt;return}o.t+=dt;const y=floor(o.p.x,o.p.z)+(size?.008:o.s*.5);if(!o.rest){o.v.y-=9.8*dt;o.p.addScaledVector(o.v,dt);o.r.x+=o.w*dt;o.r.y+=o.w*.6*dt;if(o.p.y<y){o.p.y=y;if(size&&o.v.y<-.7)snd.tone?.(rand(3200,4600),rand(2600,3400),.05,.02*vol(o.p.x,o.p.z,14),'triangle');o.v.y*=-.36;o.v.x*=.5;o.v.z*=.5;o.w*=.5;if(Math.abs(o.v.y)<.35){o.rest=1;o.r.x=0;o.r.z=size?1.57:0}}}
+  const drop=(L,m,dt,c,size)=>{let ch=0;L.forEach((o,i)=>{if(!o)return;ch=1;if(o.d>0){o.d-=dt;return}o.t+=dt;const y=floor(o.p.x,o.p.z)+(size?.008:o.s*.5);if(!o.rest){o.v.y-=9.8*dt;o.p.addScaledVector(o.v,dt);o.r.x+=o.w*dt;o.r.y+=o.w*.6*dt;if(o.p.y<y){o.p.y=y;if(size&&o.v.y<-.7&&!o.ting){o.ting=1;snd.play('brass',.5,o.p)}o.v.y*=-.36;o.v.x*=.5;o.v.z*=.5;o.w*=.5;if(Math.abs(o.v.y)<.35){o.rest=1;o.r.x=0;o.r.z=size?1.57:0}}}
       const gone=o.t>(size?40:9);if(gone)L[i]=null;te.set(o.r.x,o.r.y,o.r.z);tmp.compose(o.p,tq.setFromEuler(te),size?one:ts.set(o.s,o.s*.6,o.s*.8));m.setMatrixAt(i,gone?HIDE:tmp)});if(ch)m.instanceMatrix.needsUpdate=true};
 
   // ---------- a paddle steamer on its evening round of the Golden Horn: turning wheels, lit saloon, smoke and wake
