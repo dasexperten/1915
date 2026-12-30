@@ -524,6 +524,7 @@ export function buildCity(scene,kit,props,kit2){
     lit:room(ptex('tex/rooms.jpg',1,0),2,2),shop:room(ptex('tex/shops.jpg',1,0),3,2,{shop:1}),shutter:pbr('timber',{s:1.6,b:2.2,grime:.8}),dark:patch(new THREE.MeshStandardMaterial({color:0x141a22,roughness:.08,metalness:.0,envMapIntensity:1.7})),iron:patch(new THREE.MeshStandardMaterial({color:0x25272e,vertexColors:true,roughness:.5,metalness:.4})),
     leaf:M.leafc,cloth:wind(pbr('cloth',{c:0xc4563c,b:1.25,side:2,grime:.5}),'awn')};
   if(props){props.updateMatrixWorld(true);lampP.forEach(([x,y,z])=>prop('street_lamp_01',x,y,z,0,1));for(const n in pput)props.getObjectByName(n)?.traverse(q=>{if(!q.isMesh)return;if(!q.material.userData.p){patch(q.material,.3);q.material.userData.p=1;q.material.metalness=Math.min(q.material.metalness,1)}const by={};pput[n].forEach(m=>{const z=m.elements[14];(by[m.zone||(z>-125?0:z>-229?1:2)]||=[]).push(m)});for(const k in by){const im=new THREE.InstancedMesh(q.geometry,q.material,by[k].length);by[k].forEach((m,i)=>im.setMatrixAt(i,m));im.castShadow=im.receiveShadow=true;im.computeBoundingSphere();(/[A-D]/.test(k)?grp(k):scene).add(im)}})}
+  M.pics=patch(new THREE.MeshStandardMaterial({map:ptex('tex/pics.jpg',1,0),vertexColors:true,roughness:.35}),.1);
   M.room=pbr('wall',{s:.5,b:2.6,grime:.12});
   const SHUT=[0x5f8a78,0x4f6f8c,0x7d8f5e,0x9a6a4c,0x6b7f86,0xa8a088];
   const leafD=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map:leafM.map,alphaTest:.35});

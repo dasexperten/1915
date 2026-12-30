@@ -4,7 +4,7 @@ import os,sys,math,random,json
 src=open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'quarter.py'),encoding='utf8').read()
 exec(src[:src.index("S=[('stone1'")])
 OUTJ=sys.argv[sys.argv.index('--')+2]
-for n in('plain','glow','kilim','plank','brass'):
+for n in('plain','glow','kilim','plank','brass','pics'):
     m=bpy.data.materials.new(n);m.use_nodes=True;MATS[n]=m
 random.seed(88);rr=random.uniform;pk=random.choice;pi=math.pi
 WD=(1.5,1.25,1.05);DK=(.8,.62,.5);BR=(.72,.5,.2);BK=(.05,.05,.06);CR=(.85,.79,.66);WH=(.9,.88,.83);RED=(.42,.08,.07);GRN=(.10,.24,.17);BLU=(.13,.2,.36)
@@ -131,8 +131,20 @@ def pend(k,x,y,z=None,drop=.75,c=(1.9,1.35,.62),shade=GRN):   # hanging lamp wit
     z=z or k.h;b=z-drop;rod(k,'brass',(x,y,b+.24),(x,y,z),.008,BR);k.cyl('plain',x,y,b+.02,b+.2,.24,.05,16,shade);k.cyl('plain',x,y,b+.012,b+.02,.235,.24,16,(.8,.75,.6));k.cyl('glow',x,y,b-.05,b+.05,.045,.06,10,c);k.cyl('brass',x,y,b+.2,b+.26,.04,.03,8,BR);k.light(x,y,b-.12)
 def lampt(k,x,y,z):   # oil lamp on a table
     k.cyl('brass',x,y,z,z+.03,.06,.05,10,BR);k.cyl('brass',x,y,z+.03,z+.13,.02,.06,10,BR);k.cyl('glow',x,y,z+.14,z+.24,.03,.035,8,(2,1.4,.6));k.cyl('plain',x,y,z+.2,z+.33,.12,.055,12,(.86,.8,.62));k.light(x,y,z+.35)
-def pic(k,x,z,w,h,c=(.35,.3,.24),y=-.02,oval=0):
-    k.box('brass',x-w/2,x+w/2,y-.025,y,z-h/2,z+h/2,mul(BR,.8));k.box('plain',x-w/2+.035,x+w/2-.035,y-.03,y-.024,z-h/2+.035,z+h/2-.035,(.66,.6,.47));k.box('plain',x-w*.25,x+w*.25,y-.032,y-.029,z-h*.26,z+h*.3,c);k.cyl('plain',x,y-.034,z,z+h*.12,w*.07,w*.07,8,(.5,.38,.28)) if oval else 0
+PN=[0]
+def pic(k,x,z,w,h,c=None,y=-.02,oval=0):   # framed: a photograph of somebody (oval) or a view of the city, from tex/pics.jpg
+    k.box('brass',x-w/2,x+w/2,y-.03,y,z-h/2,z+h/2,mul(BR,.75));m=.09*min(w,h)+.02;PN[0]+=1;n=PN[0]
+    if oval:q=n%8;u0,v1=(q%4)*.25+.006,1-(q//4)*.3125-.006;u1,v0=u0+.238,v1-.30
+    else:q=n%4;u0,v1=(q%2)*.5+.006,1-.625-(q//2)*.1875-.006;u1,v0=u0+.488,v1-.176
+    a=(w-2*m)/(h-2*m);b=(248/312 if oval else 504/184)
+    if a<b:d=(u1-u0)*(1-a/b)/2;u0+=d;u1-=d
+    else:d=(v1-v0)*(1-b/a)/2;v0+=d;v1-=d
+    k.p.append(('pics',[Vector(k.f(Vector(v))) for v in((x-w/2+m,y-.034,z-h/2+m),(x+w/2-m,y-.034,z-h/2+m),(x+w/2-m,y-.034,z+h/2-m),(x-w/2+m,y-.034,z+h/2-m))],(1,1,1),((u0,1-v0),(u1,1-v0),(u1,1-v1),(u0,1-v1))))   # the exporter turns v over once more
+def mirror(k,x0,x1,z0,z1,y=-.045):   # old glass: the dim room in it, lighter towards the lamps
+    n=14
+    for i in range(n):
+        t=i/(n-1);c=(.13+.33*t**1.6,.10+.27*t**1.6,.075+.19*t**1.6);k.poly('plain',[(x0,y,z0+(z1-z0)*i/n),(x1,y,z0+(z1-z0)*i/n),(x1,y,z0+(z1-z0)*(i+1)/n),(x0,y,z0+(z1-z0)*(i+1)/n)],c)
+    for q in(.2,.27,.62):k.poly('plain',[(x0+(x1-x0)*q,y-.002,z0),(x0+(x1-x0)*(q+.05),y-.002,z0),(x0+(x1-x0)*min(1,q+.28),y-.002,z1),(x0+(x1-x0)*min(1,q+.23),y-.002,z1)],(.40,.33,.25))
 def win(k,x,w=1.15,z0=.95,z1=2.6,cur=RED,y=-.01):   # a window to the darkening street, with curtains and a pelmet
     k.box('timber',x-w/2-.1,x+w/2+.1,y-.06,y,z0-.1,z1+.1,mul(WD,1.2));k.poly('glow',[(x-w/2,y-.065,z0),(x+w/2,y-.065,z0),(x+w/2,y-.065,z1),(x-w/2,y-.065,z1)],(.24,.23,.34))
     for q in(x-.025,):k.box('timber',q,q+.05,y-.085,y-.06,z0,z1,WD)
@@ -202,7 +214,7 @@ def farm():
     k.at(-2,0,2);win(k,0,1.2,.9,2.7,None);k.at(2,0,2);win(k,0,1.2,.9,2.7,None);k.at();pend(k,0,3.2,shade=WH);pend(k,-1.8,5.4,shade=WH);pend(k,1.9,5.4,shade=WH);pot(k,3.1,.6);clock(k.at(3.58,5.4,3),0,2.3);k.keep=[.6,5.9,0];return k
 def cafe():
     k=Room(9,9,3.8,(.88,.66,.5),floor=((.62,.56,.46),(.32,.14,.1)),dado=mul(WD,.9))
-    for y in(2.4,5.2):k.at(-4.48,y,1);bench(k,2.5,.5,RED);k.box('brass',-.8,.8,-.03,0,1.45,2.75,BR);k.box('plain',-.72,.72,-.035,-.03,1.53,2.67,(.42,.44,.46))
+    for y in(2.4,5.2):k.at(-4.48,y,1);bench(k,2.5,.5,RED);k.box('brass',-.8,.8,-.03,0,1.45,2.75,BR);mirror(k,-.72,.72,1.53,2.67,-.036)
     k.at()
     for x,y in((-3.3,1.9),(-3.3,3.2),(-3.3,4.7),(-3.3,6),(-.6,3),(-.8,5.2),(1.8,2.2),(1.7,4.2)):rtable(k,x,y,.34,1 if x<-3 else 3)
     k.at(2.3,6.9);counter(k,3.6,'marble',1.08);k.at(2.3,9);shelf(k,3.8,2.8,('bottle','tin'),.32,1.0);k.box('brass',-1.9,1.9,-.35,-.0,.95,1.0,BR)
@@ -217,13 +229,13 @@ def tail():
     k.at()
     for x,y,c in((2.6,5.4,(.12,.13,.16)),(1.5,5.9,(.3,.24,.17))):k.solid(x-.25,x+.25,y-.25,y+.25,1.5);k.cyl('timber',x,y,0,.06,.2,.16,10,WD);k.cyl('timber',x,y,.06,.85,.02,.02,8,WD);k.cyl('plain',x,y,.8,1.05,.17,.13,14,c);k.cyl('plain',x,y,1.05,1.4,.13,.19,14,c);k.cyl('plain',x,y,1.4,1.5,.19,.07,14,c);k.cyl('timber',x,y,1.5,1.6,.05,.03,10,WD)
     k.at(-3.48,3.2,1);rod(k,'brass',(-1.6,-.25,2.0),(1.6,-.25,2.0),.015,BR);[garm(k,-1.4+i*.4,-.3,1.98,pk([(.12,.13,.17),(.22,.17,.12),(.28,.28,.28),(.3,.1,.09)])) for i in range(8)];k.solid(-1.7,1.7,-.45,0,1.9)
-    k.at(3.48,6.3,3);k.box('timber',-.5,.5,-.07,0,.15,2.3,mul(WD,1.2));k.box('plain',-.42,.42,-.075,-.07,.25,2.2,(.45,.47,.5));k.at(1.9,0,2);win(k,0,1.2);k.at(-2,0,2);win(k,0,1.2);k.at();rug(k,.6,2.4,2.0,2.6,0);pend(k,-1.2,4.4);pend(k,2,3.6);k.keep=[-1.2,6.2,0];return k
+    k.at(3.48,6.3,3);k.box('timber',-.5,.5,-.07,0,.15,2.3,mul(WD,1.2));mirror(k,-.42,.42,.25,2.2,-.078);k.at(1.9,0,2);win(k,0,1.2);k.at(-2,0,2);win(k,0,1.2);k.at();rug(k,.6,2.4,2.0,2.6,0);pend(k,-1.2,4.4);pend(k,2,3.6);k.keep=[-1.2,6.2,0];return k
 def cake():
     k=Room(7.4,7,3.7,(.92,.76,.72),floor=((.8,.77,.7),(.5,.22,.2)));k.at(0,7);shelf(k,6.8,2.7,('bread','tin','jar'),.4,.0,(1.7,1.6,1.45))
     k.at(-1.6,4.5);case(k,2.8,sweets);k.at(1.6,4.5);case(k,2.8,sweets);k.at(.0,4.6);k.cyl('brass',0,.3,1.0,1.02,.1,.1,10,BR);k.solid(-.2,.2,0,.6,1)
     k.at(3.0,4.55);k.box('brass',-.0,.4,.05,.5,1.12,1.5,BR);k.box('plain',.04,.36,.03,.05,1.3,1.46,WH);[k.cyl('plain',.08+i*.08,.0,1.16+.04*(i%2),1.18+.04*(i%2),.018,.018,6,WH) for i in range(4)]
     k.at();rtable(k,-2.6,1.8,.36,2);rtable(k,2.6,1.8,.36,2);[k.cyl('plain',x,1.8,.75,.8,.1,.11,12,WH) for x in(-2.6,2.6)];[k.cyl('plain',x,1.8,.8,.86,.08,.05,10,(.6,.35,.2)) for x in(-2.6,2.6)]
-    k.at(-3.68,3.2,1);pic(k,0,2,1.1,.8,(.5,.3,.3));k.at(3.68,3.2,3);k.box('brass',-.6,.6,-.03,0,1.2,2.7,BR);k.box('plain',-.53,.53,-.035,-.03,1.27,2.63,(.5,.5,.5));k.at(-2.2,0,2);win(k,0,1.3,.8,2.7,(.6,.35,.35));k.at(2.2,0,2);win(k,0,1.3,.8,2.7,(.6,.35,.35));k.at();pend(k,-1.7,3.6,shade=WH);pend(k,1.7,3.6,shade=WH);pend(k,0,5.8,shade=WH);k.keep=[.0,5.8,0];return k
+    k.at(-3.68,3.2,1);pic(k,0,2,1.1,.8,(.5,.3,.3));k.at(3.68,3.2,3);k.box('brass',-.6,.6,-.03,0,1.2,2.7,BR);mirror(k,-.53,.53,1.27,2.63,-.036);k.at(-2.2,0,2);win(k,0,1.3,.8,2.7,(.6,.35,.35));k.at(2.2,0,2);win(k,0,1.3,.8,2.7,(.6,.35,.35));k.at();pend(k,-1.7,3.6,shade=WH);pend(k,1.7,3.6,shade=WH);pend(k,0,5.8,shade=WH);k.keep=[.0,5.8,0];return k
 def foto():
     k=Room(7.6,8.6,4,(.55,.5,.5),dado=WD);k.at(0,8.6)
     for j in range(8):   # a painted garden for a background
@@ -234,7 +246,7 @@ def foto():
     k.at(.4,4.3);k.solid(-.4,.4,-.4,.4,1.5);[rod(k,'timber',(.08*math.cos(a),.08*math.sin(a),1.2),(.42*math.cos(a),.42*math.sin(a),0),.022,WD) for a in(.5,2.6,4.7)];k.box('timber',-.2,.2,-.18,.14,1.2,1.58,mul(WD,1.2))   # the big camera and its cloth
     for j in range(6):s=.16-.012*j;k.box('plain',-s,s,.14+j*.045,.18+j*.045,1.39-s,1.39+s,(.09,.05,.05) if j%2 else(.16,.08,.07))
     [rod(k,'brass',(0,.4,1.39),(0,.52,1.39),r,BR,12) for r in(.07,)];k.box('plain',-.24,.24,-.5,-.1,1.42,1.63,(.05,.05,.06));k.box('plain',-.24,.24,-.52,-.48,.75,1.6,(.05,.05,.06))
-    k.at(-3.78,4.2,1);[pic(k,-1.8+(i%5)*.75,2.75-(i//5)*.75,rr(.42,.6),rr(.5,.62),mul((.3,.24,.18),rr(.7,1.5)),oval=1) for i in range(15)];k.at(-2.9,4.4,1);case(k,2.4,smalls,1.0,.55)
+    k.at(-3.78,4.2,1);[pic(k,-1.8+(i%5)*.75,2.75-(i//5)*.75,rr(.42,.6),rr(.5,.62),oval=1) for i in range(15)];k.at(-2.9,4.4,1);case(k,2.4,smalls,1.0,.55)
     k.at(3.78,3.4,3);shelf(k,2.2,2.4,('bottle','box'));k.at(3.78,6.3,3);win(k,0,1.7,.9,3.2,(.3,.3,.32));k.at();[k.cyl('iron',x,y,0,2.4,.025,.02,8) for x,y in((-2.2,6),(2.5,5.6))];[(k.cyl('plain',x,y,2.3,2.5,.28,.1,14,WH),k.cyl('glow',x,y,2.24,2.32,.06,.06,10,(2.2,1.7,1)),k.light(x,y,2.1),k.solid(x-.15,x+.15,y-.15,y+.15,2)) for x,y in((-2.2,6),(2.5,5.6))];pend(k,0,2.2);k.keep=[1.6,3.4,3];return k
 def hotel():
     k=Room(9.4,8.6,4.2,(.7,.42,.36),floor=((.72,.68,.6),(.16,.2,.2)),dado=mul(WD,1.1));k.at(-1.6,7.0);counter(k,3.4,'marble',1.1);k.at(-1.6,8.6);k.box('timber',-1.5,1.5,-.12,0,1.2,2.7,WD)
@@ -244,7 +256,7 @@ def hotel():
     k.at(3.4,8.6);n=11   # the staircase
     for i in range(n):k.box('timber',-1.0,1.0,-3.4+i*.3,-3.1+i*.3,0,.18*(i+1),mul(WD,1.1));k.box('plain',-.6,.6,-3.41+i*.3,-3.1+i*.3,.18*(i+1),.18*(i+1)+.012,RED);k.cyl('timber',-1.0,-3.25+i*.3,.18*(i+1),.18*(i+1)+.9,.025,.02,8,WD)
     rod(k,'timber',(-1.0,-3.4,1.08),(-1.0,-.1,3.05),.04,mul(WD,1.2));k.solid(-1.05,1.1,-3.45,0,3);k.box('timber',-1.12,-.9,-3.5,-3.3,0,1.3,WD);k.cyl('plain',-1.01,-3.4,1.3,1.5,.1,.1,10,(.8,.7,.45))
-    k.at(-4.68,3.4,1);sofa(k,2.6,1);k.at(-3.0,3.4);rtable(k,0,0,.38,0,1);k.at();rug(k,-2.6,3.4,3.6,3,1);[pot(k,x,y,0,.45) for x,y in((-4.2,.7),(4.2,.7),(1.4,8.1))];k.at(4.68,2.6,3);k.box('brass',-.8,.8,-.04,0,1.0,3.0,BR);k.box('plain',-.72,.72,-.045,-.04,1.08,2.92,(.45,.42,.42));bench(k,1.8,.45,RED,0);clock(k.at(1.0,8.6),0,2.6)
+    k.at(-4.68,3.4,1);sofa(k,2.6,1);k.at(-3.0,3.4);rtable(k,0,0,.38,0,1);k.at();rug(k,-2.6,3.4,3.6,3,1);[pot(k,x,y,0,.45) for x,y in((-4.2,.7),(4.2,.7),(1.4,8.1))];k.at(4.68,2.6,3);k.box('brass',-.8,.8,-.04,0,1.0,3.0,BR);mirror(k,-.72,.72,1.08,2.92,-.046);bench(k,1.8,.45,RED,0);clock(k.at(1.0,8.6),0,2.6)
     k.at();[k.box('plain',1.2+i*.6,1.65+i*.6,1.6,1.95,0,.4+.15*i,mul((.35,.2,.1),1+.3*i)) for i in range(2)];k.solid(1.2,2.3,1.6,1.95,.6);pend(k,-2.4,3.4,drop=1.0,shade=WH);pend(k,-1.6,6.4,drop=1,shade=WH);pend(k,1.6,4,drop=1,shade=WH);k.keep=[-1.8,8.0,0];return k
 def groc():
     k=Room(6.8,7.4,3.4,(.8,.72,.56),dado=None);k.at(0,7.4);shelf(k,6.4,2.7,('tin','jar','box','bottle'));k.at(-3.38,4.6,1);shelf(k,3.2,2.4,('jar','tin'));k.at(.5,5.2);counter(k,3.4);x=-.9;k.cyl('brass',x,.3,.98,1.02,.1,.12,12,BR);k.cyl('brass',x,.3,1.02,1.42,.014,.014,8,BR);k.box('brass',x-.24,x+.24,.292,.308,1.39,1.41,BR);[k.cyl('brass',x+s*.23,.3,1.12,1.15,.05,.12,12,BR) for s in(-1,1)];[k.cyl('plain',.3+i*.24,.3,.98,1.0+.22,.09,.1,12,(.6,.64,.6)) for i in range(4)];[k.cyl('plain',.3+i*.24,.3,.99,1.12,.085,.085,10,pk([(.6,.12,.1),(.7,.55,.2),(.2,.4,.2)])) for i in range(4)]
