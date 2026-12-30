@@ -21,3 +21,4 @@ test/tmp/
 test/face_landmarker.task
 art/faces/
 .wrangler/
+*.blend1
