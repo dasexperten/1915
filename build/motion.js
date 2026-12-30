@@ -50,7 +50,7 @@ export function pose(r,dt,sp,aim,pitch=0,crouch=0,rel=1){
   else r.act_idle=0;
   r.mx.update(dt);keep(r);
   if(r.dead){ // the body settles onto the slope of the street
-    r.sl=Math.min(1,(r.sl||0)+dt*.9);q1.setFromAxisAngle(UP,root.rotation.y);n0.set(0,1,-ground.slope(root.position.x,root.position.z)).normalize();q2.setFromUnitVectors(UP,n0);q3.identity().slerp(q2,r.sl);root.quaternion.copy(q3.multiply(q1));face01(r,dt);root.updateMatrixWorld(true);return}
+    r.sl=Math.min(1,(r.sl||0)+dt*.9);r.face?.uLag?.value.multiplyScalar(Math.max(0,1-dt*5));q1.setFromAxisAngle(UP,root.rotation.y);n0.set(0,1,-ground.slope(root.position.x,root.position.z)).normalize();q2.setFromUnitVectors(UP,n0);q3.identity().slerp(q2,r.sl);root.quaternion.copy(q3.multiply(q1));face01(r,dt);root.updateMatrixWorld(true);return}
   root.updateMatrixWorld(true);
   const near=!r.lod,sit=r.busy==='sit',idle=r.act_idle||0,ry=root.rotation.y,yw=ry+(r.tw||0),px=root.position.x,py=root.position.y,pz=root.position.z;
   R.set(-Math.cos(yw),0,Math.sin(yw));fh.set(Math.sin(yw),0,Math.cos(yw));f.set(fh.x*Math.cos(pitch),Math.sin(pitch),fh.z*Math.cos(pitch));
@@ -59,7 +59,10 @@ export function pose(r,dt,sp,aim,pitch=0,crouch=0,rel=1){
   let vx=0,vz=0;if(r.lx!==undefined&&dt>1e-4){vx=(px-r.lx)/dt;vz=(pz-r.lz)/dt;if(Math.hypot(vx,vz)>12)vx=vz=0}r.lx=px;r.lz=pz;
   if(dt>1e-4){const k=Math.min(1,dt*12),ox=r.vx||0,oz=r.vz||0;r.vx=ox+(vx-ox)*k;r.vz=oz+(vz-oz)*k;const ka=Math.min(1,dt*7);r.ax=lerp(r.ax||0,(r.vx-ox)/dt,ka);r.az=lerp(r.az||0,(r.vz-oz)/dt,ka)
     // a hit, a spring back
-    for(let i=0,h=dt/2;i<2;i++){r.fvx=((r.fvx||0)-(r.fx||0)*150*h)*(1-13*h);r.fvz=((r.fvz||0)-(r.fz||0)*150*h)*(1-13*h);r.fx=(r.fx||0)+r.fvx*h;r.fz=(r.fz||0)+r.fvz*h;r.kv=((r.kv||0)-(r.kk||0)*210*h)*(1-17*h);r.kk=(r.kk||0)+r.kv*h}}
+    for(let i=0,h=dt/2;i<2;i++){r.fvx=((r.fvx||0)-(r.fx||0)*150*h)*(1-13*h);r.fvz=((r.fvz||0)-(r.fz||0)*150*h)*(1-13*h);r.fx=(r.fx||0)+r.fvx*h;r.fz=(r.fz||0)+r.fvz*h;r.kv=((r.kv||0)-(r.kk||0)*210*h)*(1-17*h);r.kk=(r.kk||0)+r.kv*h}
+    // skirts, coat tails and head cloths trail behind the body, swing out in a turn and settle again
+    const u=r.face?.uLag?.value;if(u&&near){const w=cl(wrap(ry-(r.ry0??ry))/dt,-7,7);r.wy=lerp(r.wy||0,w,Math.min(1,dt*8));const L=r.cl_||=[0,0,0,0],fo=r.vx*Math.sin(ry)+r.vz*Math.cos(ry),sd=r.vx*Math.cos(ry)-r.vz*Math.sin(ry);
+      for(let i=0,h=Math.min(dt,.05)/2;i<2;i++){L[2]+=((-sd*.022+r.wy*.006-L[0])*85-L[2]*7)*h;L[3]+=((-fo*.022-L[1])*85-L[3]*7)*h;L[0]=cl(L[0]+L[2]*h,-.085,.085);L[1]=cl(L[1]+L[3]*h,-.085,.085)}u.set(L[0],0,L[1])}r.ry0=ry}
 
   // ---------- legs: remember the clip's feet, move the pelvis, put the feet back on the ground
   if(near&&!sit&&b.LeftFoot){
