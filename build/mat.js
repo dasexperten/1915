@@ -25,9 +25,11 @@ export function wind(m,kind){const o=m.onBeforeCompile;m.onBeforeCompile=s=>{o(s
    {vec3 q=position;float g=.6+.4*sin(uT*.43+q.z*.06);${kind==='leaf'?'transformed+=vec3(sin(uT*2.7+q.x*3.+q.y*2.),sin(uT*3.1+q.z*2.7)*.5,cos(uT*2.3+q.y*3.3+q.z*2.))*.028*g;':'float a=max(0.,-uv.y);a*=a*.5+.5;transformed.z+=(sin(uT*1.9+q.x*.9)*.26+sin(uT*4.3+q.x*4.+uv.y*3.)*.05)*a*g;transformed.y+=abs(sin(uT*1.9+q.x*.9))*.05*a*g;'}}`)};const k=m.customProgramCacheKey();m.customProgramCacheKey=()=>k+kind;return m}
 // dressed stone blocks: joints, and every block a little different
 export function ashlar(m,H=.46,L=.92){const o=m.onBeforeCompile;m.onBeforeCompile=s=>{o(s);s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
-   vec3 aN=abs(normalize(cross(dFdx(vWP),dFdy(vWP))));float aJ=0.;if(aN.y<.4){vec2 q=vec2(aN.x>aN.z?vWP.z:vWP.x,vWP.y);float rw=floor(q.y/${H});vec2 c=vec2(q.x/${L}+mod(rw,2.)*.5,q.y/${H}),b=floor(c),f=fract(c);float px=length(fwidth(q));
-    float e=min(min(f.x,1.-f.x)*${L},min(f.y,1.-f.y)*${H});aJ=(1.-smoothstep(.006,.016+px,e))*(1.-smoothstep(.02,.09,px));diffuseColor.rgb*=(.84+.3*h2(b))*mix(vec3(1.),vec3(1.04,1.,.93),h2(b+7.))*(1.-.6*aJ);}`)
-   .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nnormal=normalize(normal+vec3(0.,.35,0.)*aJ);')};m.customProgramCacheKey=()=>'ash'+H;return m}
+   vec3 aN=abs(normalize(cross(dFdx(vWP),dFdy(vWP))));float aJ=0.,aT=0.;if(aN.y<.4){vec2 q=vec2(aN.x>aN.z?vWP.z:vWP.x,vWP.y);float rw=floor(q.y/${H});vec2 c=vec2(q.x/${L}+mod(rw,2.)*.5,q.y/${H}),b=floor(c),f=fract(c);float px=length(fwidth(q));
+    float wb=(n2(q*vec2(9.,11.))-.5)*.016+(n2(q*31.)-.5)*.006,e=min(min(f.x,1.-f.x)*${L},min(f.y,1.-f.y)*${H})+wb;float fd=1.-smoothstep(.006,.035,px);aJ=(1.-smoothstep(.002,.0075+px*.7,e))*mix(.35,1.,fd);
+    float ed=(1.-smoothstep(.006,.03+px,e))*(1.-aJ)*fd;aT=ed*(f.y>.5?1.:-1.)*step(abs(min(f.y,1.-f.y)*${H}-e),.012);
+    diffuseColor.rgb*=(.80+.36*h2(b))*mix(vec3(1.05,.99,.92),vec3(.96,1.,1.03),h2(b+7.))*(1.-.42*aJ)*(1.+.10*aT)*(.90+.2*n2(q*vec2(3.1,5.3)+h2(b)*9.));}`)
+   .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nnormal=normalize(normal+vec3(0.,.35,0.)*aJ+vec3(0.,.30,0.)*aT);')};m.customProgramCacheKey=()=>'ash'+H;return m}
 // rain water left between the stones, mirroring the sky
 export function wet(m){const o=m.onBeforeCompile;m.onBeforeCompile=s=>{o(s);s.fragmentShader=s.fragmentShader.replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
    float pud=smoothstep(.60,.74,n2(vWP.xz*.27+3.)*.72+n2(vWP.xz*1.1)*.28);float damp=smoothstep(.38,.7,n2(vWP.xz*.27+3.)*.72+n2(vWP.xz*1.1)*.28);

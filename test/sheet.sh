@@ -1,0 +1,1 @@
+node sheet.mjs $1 $2 && cd tmp && for q in "0 1 A" "2 3 B"; do set -- $q; ffmpeg -v error -y -i sheet$1a.jpg -i sheet$1b.jpg -i sheet$2a.jpg -i sheet$2b.jpg -filter_complex "[0][1]hstack[a];[2][3]hstack[b];[a][b]vstack,scale=1900:-1" $3.jpg; done
