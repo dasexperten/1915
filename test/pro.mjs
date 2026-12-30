@@ -1,0 +1,6 @@
+// The prologue: the narrator's voice is heard, the words keep pace with it, one press ends both
+import{g,b,w}from'./lib.mjs';import fs from'fs';fs.mkdirSync('tmp',{recursive:true});let bad=0;const need=(c,t)=>{console.log(c?'ok ':'FAILED',t);if(!c)bad=1};
+await g.waitForFunction('window.__rs.town',{timeout:120000});await g.evaluate('__rs.plain=0');await g.click('#go');const lv=()=>g.evaluate(async()=>{const A=__rs.snd&&__rs.audio(),n=A.createAnalyser();n.fftSize=2048;__rs.mix().connect(n);const x=new Float32Array(2048);let m=0;for(let i=0;i<20;i++){await new Promise(r=>setTimeout(r,60));n.getFloatTimeDomainData(x);for(const q of x)m=Math.max(m,Math.abs(q))}return m});
+let i=0;for(const t of[4,20,32,44,54]){const now=await g.evaluate(()=>performance.now()-(self.t0||=performance.now()));await w(Math.max(0,t*1000-now));await g.screenshot({path:`tmp/pr_${i++}.jpg`,type:'jpeg',quality:85});if(t===4)need(await lv()>.05,'the voice is heard')}
+need(await g.evaluate('__rs.mode')==='pro','still rolling at 54 s');await w(8500);need(await g.evaluate('__rs.mode')!=='pro','ends by itself');
+await g.evaluate(()=>{__rs.show('menu')});await w(300);await g.click('#go');await w(2500);await g.keyboard.press('Space');await w(300);need(await g.evaluate('__rs.mode')!=='pro','Space ends it');await b.close();process.exit(bad)

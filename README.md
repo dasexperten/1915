@@ -57,6 +57,12 @@ Surfaces, skies and props: Poly Haven (CC0). Figures and motion: Meshy through H
 
 Four quarters (A school lane, B covered market, C bath house street, D back steps) are rectangles in `LANES` in `city.js`; the police find their way with the `NAV` graph in `game.js`. Doors are collected in `W.ways`; rooms stand at x 600 and beyond, one per kind.
 
+## Godot trial
+
+`godot/` is a trial of the same street in the Godot 4.8 engine: one street, Levon and two policemen. `node godot/export_from_game.mjs` takes the street, people and sounds out of the browser game into `godot/assets/`; `bash godot/build.sh` makes the browser and Windows versions in `godot/dist/`; `check.sh` and `web.mjs` take pictures and play. `assets/` and `dist/` are not in git: the finished builds are in the release `godot-trial-1`, and the Pages workflow puts the browser version at `/1915/godot/`. Cloudflare does not carry it, because one file there may be at most 25 MB.
+
+The prologue is read by the ElevenLabs voice Hamurabi (eleven_v4, 376 credits); the recording is `art/voice_prologue.mp3`, the timing of the paragraphs is `PROT` in `game.js`, the check is `test/pro.mjs`.
+
 ## History
 
 Holy Trinity (Surp Yerrortutyun), consecrated 18 June 1838, stands by the Fish Market; Cité de Péra was built in 1876 on the site of the Naum Theatre; Getronagan opened on 1 September 1886; the arrests of 24 April 1915 began at 8 p.m., 235 to 270 people, by way of the central prison and the steamer to Haydarpaşa. Sources: Wikipedia (Surp Yerrortutyun Armenian Church, Çiçek Pasajı, Getronagan Armenian High School, Deportation of Armenian intellectuals on 24 April 1915). Levon, the families and the shopkeepers are invented, and the street plan is condensed: E quarter lies behind the church, Getronagan stands closer to the quay than it did. Captions are in `PLACES` in `city.js`, Armenian subtitles in `hy.js`.
