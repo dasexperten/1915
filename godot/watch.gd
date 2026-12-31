@@ -42,7 +42,8 @@ func look() -> void:
 			if not Town.inside(p.x, p.z, 0.1) and not L[i][1] in ["door"] and not g.npcs.any(func(n): return n.m == m): hit("person in a wall", 0.1, p, L[i][1])
 			for s in ["Left", "Right"]:
 				var f: Vector3 = bone.call(m, s + "Foot"); var h := f.y - (Town.floor_at(f.x, f.z) if f.x < 400 else Town.gh(5)); if h < 0.02: hit("foot under the stones", 0.02 - h, f, L[i][1])
-			var lo: float = minf(bone.call(m, "LeftFoot").y, bone.call(m, "RightFoot").y) - (Town.floor_at(c.x, c.z) if c.x < 400 else Town.gh(5)); if lo > 0.32 and m.sp < 3: hit("both feet in the air", lo - 0.32, p, L[i][1])
+			# from 2.4 m/s he jogs, and in a jog both feet do leave the ground
+			var lo: float = minf(bone.call(m, "LeftFoot").y, bone.call(m, "RightFoot").y) - (Town.floor_at(c.x, c.z) if c.x < 400 else Town.gh(5)); if lo > 0.32 and m.sp < 2.4: hit("both feet in the air", lo - 0.32, p, L[i][1])
 		Town.up = false
 		for w in 9:   # the door leaf as a flat box, against head, chest, hips, hands
 			var n: Node3D = g.city.g["door%d" % w]; if absf(n.global_position.x - p.x) > 2.5 or absf(n.global_position.z - p.z) > 2.5: continue

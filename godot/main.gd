@@ -30,6 +30,7 @@ var yaw := 0.0
 var pit := 0.0
 var ads := 0.0
 var aim_t := 0.0
+var near_wall := false
 var cd := 0.0
 var rel := 0.0
 var recoil := 0.0
@@ -339,7 +340,9 @@ func _player(dt: float) -> void:
 	if hero.sw > 0:
 		var p0 := 1 - hero.sw; hero.sw = maxf(0, hero.sw - dt / 0.5); var p1 := 1 - hero.sw; if p0 <= 0.45 and p1 > 0.45: hero.set_gun("")
 		if p0 <= 0.62 and p1 > 0.62: hero.set_gun("" if S.hid else S.w); if not S.hid and S.w != "knife": snd.play("bolt" if S.w == "rifle" else "reload", 0.6)
-	if aim and not Town.ray(P + Vector3.UP * 1.42, P + Vector3.UP * 1.42 + look_dir() * (1.15 if S.w == "rifle" else 0.8)).is_empty(): aim = false; hero.cq = 1.0   # too close to a wall: the weapon stays at his chest
+	var ch := P + Vector3.UP * 1.42; var gl := 1.25 if S.w == "rifle" else 0.95; var by := hero.root.rotation.y + hero.tw; near_wall = room == "" and S.w != "knife" and not (Town.ray(ch, ch + look_dir() * gl).is_empty() and Town.ray(ch, ch + Vector3(sin(by), 0, cos(by)) * gl).is_empty())   # where he looks, and where his body still points
+	if near_wall: hero.a = move_toward(hero.a, 0.0, dt * 16)
+	if aim and near_wall: aim = false; hero.cq = 1.0   # too close to a wall: the weapon stays at his chest
 	hero.pose(dt, hero.sp, 1.0 if aim else 0.0, pit, 1.0 if crouch or dash_t > 0.05 else 0.0, -1 if step_to != Vector3.INF else rv); cd -= dt; recoil = maxf(0, recoil - dt * 0.14)
 	if rel > 0: rel -= dt; if rel <= 0: var q := mini(int(Town.d.gun[S.w].cap) - int(S.am[S.w]), int(S.res[S.w])); S.am[S.w] += q; S.res[S.w] -= q
 	if firing and cd <= 0 and S.w == "revolver": shoot()
@@ -454,7 +457,7 @@ func shoot() -> void:
 	var fl := flat(); if S.w == "knife" or (hero.stab <= 0 and foes.any(func(f): return not f.dead and _front(f, P, fl))): stab(); return   # too close for a barrel
 	if cd > 0 or rel > 0 or hero.sw > 0: return
 	var k: Dictionary = Town.d.gun[S.w]; if S.am[S.w] <= 0: snd.play("dry", 0.8); cd = 0.3; reload(); return
-	S.am[S.w] -= 1; cd = k.rate; aim_t = 1.6; hero.a = 1; hero.face_to(yaw + PI, 1, 10); var sp: float = k.spread * (0.4 if ads > 0.5 else 1.0) * (1 + hero.sp * 0.5); var d := (look_dir() + Vector3(randf_range(-sp, sp), randf_range(-sp, sp), randf_range(-sp, sp))).normalized(); var o := cam.global_position + d * cam_d * 0.95; var h := Town.ray(o, o + d * 160); var L: float = 160.0 if h.is_empty() else o.distance_to(h.position); var hit: Foe = null; var head := false
+	S.am[S.w] -= 1; cd = k.rate; aim_t = 1.6; hero.a = hero.a if near_wall else 1.0; hero.face_to(yaw + PI, 1, 10); var sp: float = k.spread * (0.4 if ads > 0.5 else 1.0) * (1 + hero.sp * 0.5); var d := (look_dir() + Vector3(randf_range(-sp, sp), randf_range(-sp, sp), randf_range(-sp, sp))).normalized(); var o := cam.global_position + d * cam_d * 0.95; var h := Town.ray(o, o + d * 160); var L: float = 160.0 if h.is_empty() else o.distance_to(h.position); var hit: Foe = null; var head := false
 	for f in foes:
 		if f.dead: continue
 		var hd: Vector3 = f.m.body.where("Head") + Vector3.UP * 0.1; var q: float = (hd.y - f.pos().y) / 1.63
