@@ -1,6 +1,6 @@
 // The city: a street corridor from Pera down to the Galata quay, and Stamboul across the water.
 // Facing -z is south, +x is west. Everything playable is described by cx (street centre), wid (half widths) and gh (ground height).
-import{LANES2,ROOFS2,KEMER2,PLANKS2,LADDERS2,HIDES2,STREETS2,zoneAt,outer}from'./maha.js';
+import{LANES2,ROOFS2,KEMER2,PLANKS2,LADDERS2,HIDES2,STREETS2,SQ,zoneAt,outer}from'./maha.js';
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {patch,pbr,room,wet,ashlar,wind,tex as ptex,SKYGL,HAZE,G as HU} from './mat.js';
@@ -51,6 +51,21 @@ export const PLACES=[
  [-47,-36,-364,-341,'Getronagan, the Central Armenian School of Galata. Opened on 1 September 1886.','Կեդրոնական վարժարան, Ղալաթիա։ Բացուել է 1886 թ. սեպտեմբերի 1-ին։'],
  [-20,20,-226,-184,'The Galata Tower. Its cone was lost in the storm of 1875 and is still missing in 1915.','Ղալաթիոյ աշտարակը։ Գմբէթը կորել է 1875 թ. փոթորկին, 1915-ին դեռ չկայ։'],
  [-35,-26,-51,-33,'A parish school. In 1915 Armenian parishes of the city kept schools of their own.','Թաղային վարժարան։ 1915-ին քաղաքի հայ թաղերն ունէին իրենց դպրոցները։']];
+
+// the squares of the outer quarters; what is told there is taken from Eugene Rogan, The Fall of the Ottomans, chapters 1, 3, 5, 6 and 7
+for(const[k,en,hy]of[
+ ["mosque","In August 1914 the mobilisation was posted on the doors of the mosques: all men of military age, to arms.","1914-ի օգոստոսին մզկիթներու դռներուն փակցուեցաւ զօրահաւաքի կոչը. զինուորական տարիքի բոլոր այրերը՝ զէնքի։"],
+ ["wire","The defeat at Sarikamish in the winter was kept secret. Whoever spoke of it was arrested.","Ձմրան Սարըղամիշի պարտութիւնը գաղտնի պահուեցաւ։ Անոր մասին խօսողը կը ձերբակալուէր։"],
+ ["court","In the war horses, grain and goods were taken from the shops. The owner was given a receipt.","Պատերազմին ձիերը, ցորենը եւ ապրանքը կը գրաւուէին խանութներէն։ Տէրը ստացագիր կը ստանար։"],
+ ["coffee","On 18 March 1915 the Allied fleet was beaten back at the Dardanelles. In the capital the police went from house to house asking for flags.","1915 թ. մարտի 18-ին դաշնակիցներու նաւատորմը ետ մղուեցաւ Տարտանելի մէջ։ Մայրաքաղաքին մէջ ոստիկանները տունէ տուն կ՚երթային եւ դրօշ կը պահանջէին։"],
+ ["fire","The street watchman carried water by day. By night he guarded the quarter and called out the fires.","Թաղի պահապանը ցերեկը ջուր կը կրէր։ Գիշերը կը հսկէր թաղը եւ հրդեհ կը գուժէր։"],
+ ["post","Two hundred and forty Armenians were arrested in the city that night. The list had been drawn up with the help of informers.","Այդ գիշեր քաղաքին մէջ ձերբակալուեցաւ 240 հայ։ Ցուցակը կազմուած էր մատնիչներու օգնութեամբ։"],
+ ["bath","Since August 1914 nobody could draw more than five per cent of his savings from the bank in a month.","1914-ի օգոստոսէն ի վեր ոչ ոք կրնար ամսական իր խնայողութեան հինգ տոկոսէն աւելին ստանալ դրամատունէն։"],
+ ["garden","In August 1896 some eight thousand Armenians were killed in this city. The older people have not forgotten.","1896-ի օգոստոսին այս քաղաքին մէջ սպաննուեցաւ շուրջ ութ հազար հայ։ Տարեցները չեն մոռցած։"],
+ ["spring","A Christian could buy himself out of the army for 43 gold lira. In April 1915 the price rose to 50.","Քրիստոնեան կրնար բանակէն ազատիլ 43 ոսկի վճարելով։ 1915-ի ապրիլին գինը բարձրացաւ 50-ի։"],
+ ["oven","Sugar, coffee and tea grew dear, and people laid in what they could. Hunger hung over the cities.","Շաքարը, սուրճը եւ թէյը սղեցան, եւ մարդիկ կը պահեստէին ինչ որ կրնային։ Քաղաքներուն վրայ սով կը սպառնար։"],
+ ["mansion","The ambassadors of Russia, Britain and France left in the autumn of 1914. The American stayed.","Ռուսիոյ, Բրիտանիոյ եւ Ֆրանսայի դեսպանները մեկնեցան 1914-ի աշնան։ Ամերիկացին մնաց։"],
+ ["orchard","The Straits were mined in September 1914. The lights along the water were put out, and the merchant ships stopped coming.","1914-ի սեպտեմբերին նեղուցները ականապատուեցան։ Ջուրին եզերքի լոյսերը մարեցան, եւ առեւտրական նաւերը դադրեցան գալէ։"]]){const q=SQ[k];PLACES.push([q.x0+2,q.x1-2,q.z0+2,q.z1-2,en,hy])}
 
 const cv=(w,h=w)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return[c,c.getContext('2d')]};
 const tex=(c,srgb=1,rep=1)=>{const t=new THREE.CanvasTexture(c);if(srgb)t.colorSpace=THREE.SRGBColorSpace;if(rep)t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;return t};
