@@ -19,7 +19,7 @@ const HY := {
 	"The books are by the cross stone, on the square of the well.": "Մատյանները խաչքարի մոտ են, ջրհորի հրապարակում։",
 	"The bell! Every house on the list hears it. So do the police.": "Զանգը՛։ Ցուցակի բոլոր տները լսում են։ Ոստիկանությունն էլ։",
 	"The carter asks nothing. The hay smells of summer.": "Սայլապանը ոչինչ չի հարցնում։ Խոտն ամառվա հոտ ունի։",
-	"The Tünel, 1875. Nine minutes on foot, a minute and a half below ground.": "Թիւնել, 1875։ Ոտքով ինը րոպե, գետնի տակով՝ մեկուկես։",
+	"The Tünel, 1875. Nine minutes on foot, a minute and a half below ground.": "Թյունել, 1875։ Ոտքով ինը րոպե, գետնի տակով՝ մեկուկես։",
 	"Out on the water an oar strikes faster.": "Ջրի վրա թիակն արագացավ։",
 	"The cellar passage comes out in the churchyard.": "Նկուղի անցքը դուրս է գալիս եկեղեցու բակում։",
 	"Up here the city belongs to cats and laundry. The police rarely look up.": "Այստեղ վերևում քաղաքը կատուներինն է և լվացքինը։ Ոստիկանները հազվադեպ են վեր նայում։",
