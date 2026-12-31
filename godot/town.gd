@@ -119,13 +119,16 @@ static func _clampx(x: float, z: float) -> float: return clampf(x, cx(z) - wid(z
 
 static func walk(p: Vector3, vx: float, vz: float, dt: float) -> Vector3:
 	var o := p; var nx := p.x + vx * dt; var nz := p.z + vz * dt
-	if inside(nx, nz): p.x = nx; p.z = nz
-	elif inside(p.x, nz): p.z = nz
+	# too close to a wall already, in a gap beside a stall: smaller margins, so that he can walk out
+	var m := 0.4 if inside(o.x, o.z, 0.4) else (0.36 if inside(o.x, o.z, 0.36) else 0.2)
+	if inside(nx, nz, m): p.x = nx; p.z = nz
+	elif inside(p.x, nz, m): p.z = nz
 	else:
 		var c := _clampx(p.x, nz)
 		if lane(p.x, p.z) == null and absf(c - p.x) < 0.5 and inside(c, nz): p.x = c; p.z = nz
-		elif inside(nx, p.z): p.x = nx
+		elif inside(nx, p.z, m): p.x = nx
 	p = push(p)
+	if m < 0.3 and inside(p.x, p.z, 0.2): p.y = base(p.x, p.z); return p
 	if up:
 		if not inside(p.x, p.z, 0.36): p = o
 		p.y = base(p.x, p.z); return p

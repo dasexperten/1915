@@ -10,6 +10,7 @@ var d := 1.0
 var v := 1.2
 var stop := 0.0
 var sp := 0.0
+var rs := 0.0
 var tells := false
 var down := 0
 var hurt := false
@@ -130,7 +131,8 @@ func step(dt: float) -> bool:
 	for q: Civ in g.crowd:
 		if q == self or q == mate or q.down > 0: continue
 		var e := p - q.pos(); e.y = 0; var L := e.length(); if L < 0.85 and L > 0: p = Town.walk(p, e.x / L * 0.9, e.z / L * 0.9, dt)
-	m.root.position = p; m.lod = D > 26; m.pose(dt, sp, 0, 0, 1.0 if cow > 0 else 0.0); return true
+	if dt > 0: rs = lerpf(rs, Vector2(p.x - m.root.position.x, p.z - m.root.position.z).length() / dt, minf(1, dt * 14))   # the legs go as fast as the body does
+	m.root.position = p; m.lod = D > 26; m.pose(dt, minf(sp, rs * 1.15), 0, 0, 1.0 if cow > 0 else 0.0); return true
 
 # people who sit on benches or stand at their work; shots bring them to their feet
 func sit_step(dt: float) -> bool:
