@@ -57,9 +57,21 @@ Surfaces, skies and props: Poly Haven (CC0). Figures and motion: Meshy through H
 
 Four quarters (A school lane, B covered market, C bath house street, D back steps) are rectangles in `LANES` in `city.js`; the police find their way with the `NAV` graph in `game.js`. Doors are collected in `W.ways`; rooms stand at x 600 and beyond, one per kind.
 
-## Godot trial
+## Godot version
 
-`godot/` is a trial of the same street in the Godot 4.8 engine: one street, Levon and two policemen. `node godot/export_from_game.mjs` takes the street, people and sounds out of the browser game into `godot/assets/`; `bash godot/build.sh` makes the browser and Windows versions in `godot/dist/`; `check.sh` and `web.mjs` take pictures and play. `assets/` and `dist/` are not in git: the finished builds are in the release `godot-trial-1`, and the Pages workflow puts the browser version at `/1915/godot/`. Cloudflare does not carry it, because one file there may be at most 25 MB.
+`godot/` is the whole game in the Godot 4.8 engine, for Windows and Mac. Nothing is drawn or written twice: `node godot/export_from_game.mjs` takes the city, the 40 people with their movements, sounds, voices, words and rules out of the browser game into `godot/assets/` (not in git), so a change in `build/` reaches both. The screens are measured copies of `build/index.html`: do not restyle them.
+
+| File | What it holds |
+|---|---|
+| `main.gd` | rules, story, player, camera, weapons, gamepad, picture quality that suits the computer |
+| `town.gd` | the ground plan: where one can walk, paths, walls, places to hide |
+| `city.gd`, `fx.gd`, `birds.gd` | the picture of the city, light, water, tram, smoke, blood drops, pigeons |
+| `man.gd`, `body.gd` | a person; how bodies move on top of the recorded clips (port of `motion.js`) |
+| `foe.gd`, `civ.gd` | police; townspeople |
+| `hud.gd`, `sound.gd` | everything on the glass; everything heard |
+| `*.gdshader`, `haze.gdshaderinc` | surfaces, faces, sky, water, the shared haze (same formulas as `mat.js`) |
+
+`bash godot/build.sh` makes `dist/win/1915.exe` and `dist/mac/1915-mac.zip` (signed only for running, not by Apple). Checks: `chk.sh` every script for mistakes; `play.sh hands watch` presses every key and gamepad button a player uses, goes into every shop; `play.sh bot` plays to the end; `watch` looks in every frame for people, doors, walls and the tram going through each other; `shots.sh check1.json` and `check2.json` take pictures. Finished files are in the release `godot-1`; the page `/1915/godot/` links to them. `godot-trial-1` is the first small trial.
 
 The prologue is read by the ElevenLabs voice Hamurabi (eleven_v4, 376 credits); the recording is `art/voice_prologue.mp3`, the timing of the paragraphs is `PROT` in `game.js`, the check is `test/pro.mjs`.
 

@@ -1,4 +1,5 @@
 shader_type spatial;
+#include "res://haze.gdshaderinc"
 // Glass with a photographed room or shop behind it: the picture shifts with the eye, so it reads as depth
 uniform sampler2D pic : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform vec2 grid = vec2(3.0, 2.0);
@@ -25,5 +26,6 @@ void fragment() {
 	float d = min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y));
 	ALBEDO = vec3(0.012, 0.010, 0.009);
 	ROUGHNESS = 0.12;
+	FOG = haze(wp, CAMERA_POSITION_WORLD);
 	EMISSION = r * mix(0.45, 1.0, smoothstep(0.0, 0.12, d)) * power * (shop ? vec3(1.0) : vec3(1.15, 0.95, 0.72) * (0.7 + 0.6 * h2(floor(wp.xz * 0.33 + wp.y * 0.29))));
 }

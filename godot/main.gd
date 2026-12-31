@@ -1,496 +1,743 @@
 extends Node3D
-# 1915, a trial in Godot: one street, Levon and two policemen. The street and the people come from the browser game
-# (export_from_game.mjs); everything here - light, movement, fight - is Godot's own.
+# 1915, the whole game in Godot: rules, story, player, camera, townspeople. The city, the people, the sounds and the words come from
+# the browser version by export_from_game.mjs; town.gd is the ground plan, city.gd the picture, foe.gd the police, civ.gd the townspeople,
+# body.gd how bodies move, hud.gd everything on the glass, sound.gd what is heard.
 
-const Z_MIN := -84.0
-const Z_MAX := 12.0
-const SHOUTS := {"polis": "0", "komiser": "1"}
-
-var st: Dictionary
+var city: City
+var snd: Sound
+var fx: Fx
+var hud: Hud
+var birds: Birds
 var cam: Camera3D
-var env: Environment
-var web := OS.has_feature("web")
-var yaw := 0.0
-var pitch := 0.03
 var hero: Man
-var foes: Array[Man] = []
-var hp := 100.0
-var ammo := 7
-var reload_t := 0.0
+var yusuf: Man
+var sexton: Man
+var pack: Node3D
+var stow := {}
+var S := {}
+var save := {}
+var mode := "load"
+var room := ""
+var foes: Array = []
+var crowd: Array = []
+var sits: Array = []
+var npcs: Array = []
+var timers: Array = []
+var now := 0.0
+var fear := 0.0
+var yaw := 0.0
+var pit := 0.0
+var ads := 0.0
+var aim_t := 0.0
 var cd := 0.0
-var aim := 0.0
+var rel := 0.0
+var recoil := 0.0
 var shake := 0.0
-var over := 0.0
-var started := false
-var snd := {}
-var music: AudioStreamPlayer
-var fight: AudioStreamPlayer
-var ui := {}
-var step_t := 0.0
-var cam_p := Vector3.ZERO
-var shot := OS.get_cmdline_user_args()
-var bot := false
+var hit_t := 0.0
+var last_hit := 9.0
+var dash := Vector3.ZERO
+var dash_t := 0.0
+var roll_t := 0.0
+var busy_t := 0.0
+var hop := {}
+var vel := Vector3.ZERO
+var crouch := false
+var firing := false
+var say_t := 0.0
+var say_sh := false
+var bark_t := 6.0
+var tell_t := 14.0
+var civ_cd := 0.0
+var civ_t := 0.0
+var crowd_t := 0.0
+var next_c := 0
+var conv := {}
+var tk := {}
+var cine := {}
+var slow := 1.0
+var cam_d := 2.8
+var cam_y := 0.0
+var back_t := 0.0
+var dare_t := 0.0
+var use_t := 0.0
+var pull := {}
+var end_t := 0.0
+var pro_t := 0.0
+var pro_a: AudioStreamPlayer
+var card_t := 0.0
+var room_t := 0.0
+var keeper: Man
+var guests: Array = []
+var place_t := 0.0
+var row_a := 0.1
+var row_p := 1.0
+var taken_t := 0.0
+var quiet := false
+var keys := {}
+var args := OS.get_cmdline_user_args()
+var bot: Bot
 
-class Man:
-	var root: Node3D
-	var sk: Skeleton3D
-	var an: AnimationPlayer
-	var arms: Arms
-	var gun: Node3D
-	var hand: BoneAttachment3D
-	var mat: ShaderMaterial
-	var kind := ""
-	var v := Vector3.ZERO
-	var face := 0.0
-	var hp := 100.0
-	var dead := false
-	var see := 0.0
-	var tell := 0.0
-	var cd := 1.5
-	var home := Vector3.ZERO
-	var way := 1.0
-	var busy := 0.0
-	var strafe := 1.0
-	var said := 0.0
-	var cur := ""
+func after(s: float, f: Callable) -> void: timers.append([s, f])
+func talking() -> bool: return mode == "talk" or not conv.is_empty() or crowd.any(func(c): return c.bark > 0)
 
 func _ready() -> void:
-	if web: JavaScriptBridge.eval("document.title='1915, Godot trial'")
-	st = JSON.parse_string(FileAccess.get_file_as_string("res://assets/street.json"))
-	if not web: get_viewport().scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR; get_viewport().scaling_3d_scale = 0.8
-	else: get_viewport().scaling_3d_scale = 0.85
-	_light()
-	_street()
-	hero = _man("levon", "revolver", Vector3(0, 0, 4), PI)
-	foes = [_man("polis", "rifle", Vector3(-3, 0, -38), 0.0), _man("komiser", "revolver", Vector3(2.5, 0, -52), 0.0)]
-	foes[0].hp = 95.0; foes[1].hp = 130.0
-	cam = Camera3D.new(); cam.fov = 58; cam.near = 0.08; cam.far = 900; add_child(cam); cam.make_current()
-	for n in ["pistol", "rifle", "stone", "hurt", "die", "step"]: snd[n] = [0, 1, 2].map(func(i): return load("res://assets/%s%d.mp3" % [n, i]))
-	for n in ["fall", "whistle"]: snd[n] = [0, 1].map(func(i): return load("res://assets/%s%d.mp3" % [n, i]))
-	for n in ["reload", "dry"]: snd[n] = [load("res://assets/%s0.mp3" % n)]
-	for n in ["0", "1"]: snd["shout" + n] = range(6).map(func(i): return load("res://assets/shout%s_%d.mp3" % [n, i]))
-	music = _song("music", -14.0); fight = _song("music_fight", -60.0)
-	_hud()
-	if web:   # smoke and sparks once before the start, so the first shot does not stop the picture
-		var w := Vector3(0, _floor(0, 0) + 2.0, 0); _flash(w); _smoke(w, Vector3.UP); _blood(w, Vector3.UP); _trace(w, w + Vector3(0, 0, -3))
-	if shot.size() > 0:
-		_begin(); bot = shot.has("bot")
-		if shot.has("shots"): _shots()
+	quiet = args.has("quiet"); if quiet: get_window().unfocusable = true
+	get_window().title = "1915"; hud = Hud.new(); hud.g = self; add_child(hud); hud.menu(); snd = Sound.new(); snd.main = self; cam = Camera3D.new(); cam.fov = 60; cam.near = 0.08; cam.far = 2400; add_child(cam); cam.make_current()
+	await get_tree().process_frame; await get_tree().process_frame
+	Town.ready(JSON.parse_string(FileAccess.get_file_as_string("res://assets/game.json"))); Man.data = Town.d; Man.stage = self; add_child(snd); fx = Fx.new(); add_child(fx); birds = Birds.new()
+	hero = Man.new("levon", "revolver"); hero.root.position = Town.on(9, -225.6); snd.tr.menu.p.play()
+	city = City.new(); city.st = JSON.parse_string(FileAccess.get_file_as_string("res://assets/street.json")); city.fx = fx; add_child(city); city.add_child(birds); city.light(); city.time(0.12); city.visible = false
+	await city.build(func(x): hud.ui.go.text = "Lighting the lamps  %d%%" % roundi(x * 70); await get_tree().process_frame)
+	Town.body(self); Town.space = get_world_3d().direct_space_state; var i := 0
+	for n in Town.d.faces: if Man.has(n): Man.load_one(n); i += 1; hud.ui.go.text = "Lighting the lamps  %d%%" % (66 + i * 32 / 40); await get_tree().process_frame
+	hud.build(); _people(); S = fresh(); save = S.duplicate(true); city.visible = true; get_viewport().scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR; get_viewport().fsr_sharpness = 1.2; set_quality(clampi(FileAccess.get_file_as_string("user://quality.txt").to_int(), 0, 6) if FileAccess.file_exists("user://quality.txt") else 2)
+	await get_tree().physics_frame; await get_tree().physics_frame; mode = "menu"; hud.show_mode("menu"); hud.ui.go.text = "Go out into the street"; hud.ui.go.disabled = false
+	# smoke, sparks and blood once before the start, so the first shot does not stop the picture
+	var w := cam.global_position - cam.global_basis.z * 5; fx.muzzle(w, Vector3.UP); fx.dust(w, Vector3.UP); fx.sparks(w); fx.blood(w, Vector3.UP); fx.tracer(w, w + Vector3(0, 0, -3)); fx.drops.map(func(q): q.t = minf(q.t, 0.1))
+	if args.size() > 0: bot = Bot.new(); bot.g = self; add_child(bot); bot.begin(args)
 
-func _song(n: String, db: float) -> AudioStreamPlayer:
-	var p := AudioStreamPlayer.new(); var s: AudioStreamMP3 = load("res://assets/%s.mp3" % n); s.loop = true; p.stream = s; p.volume_db = db; add_child(p); return p
+func _people() -> void:
+	hero.on_step = func(p, v): snd.play("run" if v > 3 else "step", 0.3 if v > 3 else 0.2); if v > 5: fx.puff(p + Vector3.UP * 0.05, 4, Color(0.72, 0.66, 0.55, 0.16), 0.06, 0.45, 0.5)
+	pack = (load("res://assets/pack.glb") as PackedScene).instantiate(); var b := BoneAttachment3D.new(); b.bone_name = "Spine01"; hero.sk.add_child(b); b.add_child(pack); var q: Dictionary = Town.d.pack; pack.position = Vector3(q.p[0], q.p[1], q.p[2]); pack.quaternion = Quaternion(q.q[0], q.q[1], q.q[2], q.q[3]).normalized(); pack.visible = false
+	for k in ["r", "w", "v", "o"]:
+		var n: Node3D = (load("res://assets/stow_%s.glb" % k) as PackedScene).instantiate(); var e: Dictionary = Town.d.stow["r" if k == "w" else k]; var at := b
+		if k in ["v", "o"]: at = BoneAttachment3D.new(); at.bone_name = "Hips"; hero.sk.add_child(at)
+		at.add_child(n); n.position = Vector3(e.p[0], e.p[1], e.p[2]); n.quaternion = Quaternion(e.q[0], e.q[1], e.q[2], e.q[3]).normalized(); n.visible = false; stow[k] = n
+	yusuf = Man.new("yusuf"); yusuf.deck = true; yusuf.loop("sit"); sexton = Man.new("m_priest"); sexton.st = 2; sexton.gait = Town.d.gait.m_priest; sexton.root.position = Town.on(Town.d.church.x + 0.3, Town.d.church.z - 1.5); sexton.root.rotation.y = -PI / 2; _sit_down()
 
-# ---------- light: low evening sun from behind the tower, warm haze, soft shade between the houses
-func _light() -> void:
-	env = Environment.new()
-	var sky := Sky.new(); var pm := PanoramaSkyMaterial.new(); pm.panorama = load("res://assets/sky.jpg"); sky.sky_material = pm; sky.radiance_size = Sky.RADIANCE_SIZE_256
-	env.background_mode = Environment.BG_SKY; env.sky = sky; env.background_energy_multiplier = 1.15; env.sky_rotation = Vector3(0, -0.311, 0)
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY; env.ambient_light_energy = 1.25
-	env.tonemap_mode = Environment.TONE_MAPPER_ACES; env.tonemap_exposure = 1.0; env.tonemap_white = 6.0
-	env.glow_enabled = true; env.glow_intensity = 0.55; env.glow_bloom = 0.04; env.glow_hdr_threshold = 1.1
-	env.fog_enabled = true; env.fog_light_color = Color(0.86, 0.70, 0.56); env.fog_density = 0.0022; env.fog_sky_affect = 0.0; env.fog_sun_scatter = 0.25
-	env.adjustment_enabled = true; env.adjustment_contrast = 1.06; env.adjustment_saturation = 1.05
-	if not web:
-		env.ssao_enabled = true; env.ssao_radius = 1.2; env.ssao_intensity = 2.2
-		env.volumetric_fog_enabled = true; env.volumetric_fog_density = 0.006; env.volumetric_fog_albedo = Color(1.0, 0.86, 0.7); env.volumetric_fog_anisotropy = 0.6; env.volumetric_fog_length = 90.0
-	var we := WorldEnvironment.new(); we.environment = env; add_child(we)
-	var s: Array = st.sun
-	var sun := DirectionalLight3D.new(); add_child(sun)
-	var d := Vector3(s[0], maxf(s[1], 0.34), s[2]).normalized()
-	sun.look_at_from_position(d * 50.0, Vector3.ZERO)
-	sun.light_color = Color(1.0, 0.77, 0.53); sun.light_energy = 2.6; sun.light_angular_distance = 0.6
-	if web: env.glow_enabled = false
-	sun.shadow_enabled = true; sun.directional_shadow_max_distance = 34.0 if web else 60.0; sun.shadow_blur = 1.4; sun.directional_shadow_blend_splits = not web; sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if web else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
-	for l in st.lamps:
-		if absf(l[2]) > 100 or web: continue
-		var o := OmniLight3D.new(); o.position = Vector3(l[0], l[1], l[2]); o.light_color = Color(1.0, 0.68, 0.36); o.light_energy = 1.3; o.omni_range = 7.0; o.distance_fade_enabled = true; o.distance_fade_begin = 30.0; o.distance_fade_length = 12.0; add_child(o)
+func _sit_down() -> void:
+	for q in sits: q.gone()
+	sits.clear()
+	for n in Town.d.seat:
+		var t: Variant = Town.d.seat[n]; var bench := t is Array; var q: Dictionary = {"x": t[0], "z": t[1], "a": t[2], "y": Town.gh(t[1]) + 0.12 + t[3] * 0.93} if bench else Town.d.seats[int(t)]
+		var c := Civ.new(); c.g = self; c.m = Man.new(n); c.seat = true; c.m.deck = true; var sk := "sitf" if n.begins_with("w_") else ("drink" if n == "m_printer" else "sit"); c.m.loop(sk); var e := 0.04 if bench else -0.07; c.m.root.position = Vector3(q.x + sin(q.a) * e, q.y - (0.24 if bench else 0.4) + (-0.075 if sk == "sitf" else (0.055 if sk == "drink" else 0.0)), q.z + cos(q.a) * e); c.m.root.rotation.y = q.a; sits.append(c)
+	for n in Town.d.post:
+		var t: Dictionary = Town.d.post[n]; var c := Civ.new(); c.g = self; c.m = Man.new(n); c.post = t; if t.get("dress", 0): c.m.dress(n == "m_fisher")
+		c.m.st = int(t.get("st", 0)); c.m.root.position = Town.on(t.x, t.z); c.m.root.rotation.y = t.a
+		for w in ["broom", "jug"]: if t.has(w): c.m.prop = (load("res://assets/%s.glb" % w) as PackedScene).instantiate(); add_child(c.m.prop)
+		sits.append(c)
 
-# ---------- the street: each shape once, drawn wherever it stands
-func _street() -> void:
-	var shapes := {}
-	var parts: Node = (load("res://assets/parts.glb") as PackedScene).instantiate()
-	for c in parts.find_children("*", "MeshInstance3D", true, false): shapes[String(c.name)] = (c as MeshInstance3D).mesh
-	parts.free()
-	var mats: Array = []
-	for m in st.mats: mats.append(_mat(m))
-	for i in st.inst:
-		var mesh: Mesh = shapes.get("s%d" % int(i.s))
-		if mesh == null: continue
-		var xf: Array = i.xf
-		var n := xf.size() / 12
-		var mat: Material = mats[int(i.m)]
-		if n == 1 and i.col == null:
-			var o := MeshInstance3D.new(); o.mesh = mesh; o.material_override = mat; o.transform = _xf(xf, 0); add_child(o); continue
-		# neighbours together, so what is out of sight is not drawn
-		var groups := {}
-		for k in n:
-			var key := int(floor(float(xf[k * 12 + 11]) / 24.0))
-			if not groups.has(key): groups[key] = []
-			groups[key].append(k)
-		for key in groups:
-			var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = i.col != null; mm.mesh = mesh; mm.instance_count = groups[key].size()
-			for q in groups[key].size():
-				var k: int = groups[key][q]
-				mm.set_instance_transform(q, _xf(xf, k))
-				if i.col != null: mm.set_instance_color(q, Color(i.col[k * 3], i.col[k * 3 + 1], i.col[k * 3 + 2]))
-			var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = mat; add_child(mi)
+func fresh() -> Dictionary: return {"x": -1.6, "z": 4.0, "hp": 100.0, "got": 0, "warned": [], "kills": 0, "w": "revolver", "am": {"revolver": 7, "rifle": 0}, "res": {"revolver": 35, "rifle": 0}, "has": 0, "done": {}, "hold": 0.0, "boat": 0, "hid": false, "fails": 0, "cc": [], "card": [], "bk": [], "tk": {}, "dd": [], "pl": [], "rs2": [], "deed": [], "coat": 0, "nw": 6.0, "idle": 0.0, "lz": 4.0, "th": 0, "pb": 0, "sd": 0, "back": ""}
+func check() -> void: S.fails = 0; S.x = hero.root.position.x; S.z = hero.root.position.z; save = S.duplicate(true)
 
-func _xf(a: Array, k: int) -> Transform3D:
-	var o := k * 12
-	return Transform3D(Basis(Vector3(a[o], a[o + 4], a[o + 8]), Vector3(a[o + 1], a[o + 5], a[o + 9]), Vector3(a[o + 2], a[o + 6], a[o + 10])), Vector3(a[o + 3], a[o + 7], a[o + 11]))
+func reset(s: Dictionary) -> void:
+	S = s; for f in foes: f.m.free_it()
+	for c in crowd: c.gone()
+	for n in npcs: n.m.free_it()
+	foes.clear(); crowd.clear(); npcs.clear(); timers.clear(); conv = {}; tk = {}; cine = {}; slow = 1; if keeper: keeper.free_it()
+	keeper = null; for q in guests: q.free_it()
+	guests.clear(); room = ""; crowd_t = 0; fear = 0; yaw = 0; pit = 0.02; aim_t = 0; ads = 0; cd = 0; rel = 0; recoil = 0; last_hit = 9; hop = {}; roll_t = 0; dash_t = 0; busy_t = 0; vel = Vector3.ZERO; pull = {}; step_to = Vector3.INF; use_t = 0; taken_t = 0; firing = false; keys.clear(); Foe.sh_now = {}; Foe.squad.t = -99.0; tell_t = 14; say_t = 0; hud.say("")
+	hero.release(); hero.dead = false; hero.cw = 0; hero.ill = 0; hero.stab = 0; hero.par = 0; hero.sw = 0; hero.rl = -1; hero.hop = false; hero.deck = false; hero.hold = []; hero.fl = Vector3.ZERO; hero.fv = Vector3.ZERO; hero.a = 0; hero.hush(); hero.root.position = Town.on(S.x, S.z); hero.root.rotation = Vector3(0, PI, 0); hero.last = Vector3.INF; hero.set_gun("" if S.hid else S.w); hero.show_it(true); cam_y = hero.root.position.y
+	for k in Town.d.rx: city.g["r_" + k].visible = false
+	city.tod = -1; city.indoors(false); city.g.book.visible = not S.got; if S.hold > 0: S.hold = 55.0
+	_sit_down(); save = S.duplicate(true)
 
-func _mat(m: Dictionary) -> Material:
-	if m.kind == "shop" or m.kind == "room":
-		var s := ShaderMaterial.new(); s.shader = load("res://room.gdshader"); s.set_shader_parameter("shop", m.kind == "shop")
-		s.set_shader_parameter("pic", load("res://assets/shops.jpg" if m.kind == "shop" else "res://assets/rooms.jpg")); s.set_shader_parameter("grid", Vector2(3, 2) if m.kind == "shop" else Vector2(2, 2)); s.set_shader_parameter("power", 1.1); return s
-	var key := String(m.key); var cut: bool = m.alpha == 2 or m.kind == "leaf"
-	if web and (m.kind == "glow" or m.alpha == 1): cut = cut or m.alpha == 1
-	if web or (m.kind != "glow" and m.alpha != 1):
-		# few shaders for everything: a browser needs seconds to prepare each one
-		var f := ShaderMaterial.new(); f.shader = _surface(web or m.two == 1 or cut, cut)
-		for q in [["map", m.map], ["nmap", m.nrm], ["rmap", m.orm]]:
-			if q[1] != null: f.set_shader_parameter(q[0], load("res://assets/" + q[1]))
-		f.set_shader_parameter("tint", Vector3(m.col[0], m.col[1], m.col[2])); f.set_shader_parameter("rough", m.rough); f.set_shader_parameter("ndepth", m.ns); f.set_shader_parameter("metal", m.metal)
-		if m.kind == "glow": f.set_shader_parameter("glow", Vector3(m.col[0], m.col[1], m.col[2]))
-		elif m.emi != null: f.set_shader_parameter("glow", Vector3(m.emi[0], m.emi[1], m.emi[2]))
-		if key.begins_with("ash"): var hh := key.substr(3).to_float(); f.set_shader_parameter("block", Vector2(hh, 0.92 if hh == 0.46 else 1.12)); f.set_shader_parameter("grime", 0.85)
-		else: f.set_shader_parameter("grime", key.substr(1).to_float() if key.begins_with("h") else 0.5)
-		f.set_shader_parameter("wet", key == "wet"); return f
-	var o := StandardMaterial3D.new()
-	o.vertex_color_use_as_albedo = true; o.albedo_color = Color(m.col[0], m.col[1], m.col[2]).linear_to_srgb(); o.roughness = m.rough
-	if m.map != null: o.albedo_texture = load("res://assets/" + m.map)
-	if m.kind == "glow": o.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	if m.alpha == 1: o.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; o.albedo_color.a = m.op
-	return o
+func show_mode(m: String) -> void:
+	mode = m; hud.show_mode(m)
+	if not quiet: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if m in ["play", "talk", "card"] and bot == null else (Input.MOUSE_MODE_HIDDEN if m in ["pro", "sail"] and bot == null else Input.MOUSE_MODE_VISIBLE)
+func prologue() -> void:
+	show_mode("pro"); pro_t = -1.3; pro_a = AudioStreamPlayer.new(); pro_a.stream = load("res://assets/pro.mp3"); pro_a.volume_db = 2.0; add_child(pro_a); if not quiet: pro_a.play(); pro_a.stream_paused = true
+func pro_end() -> void:
+	if pro_a: pro_a.queue_free()
+	pro_a = null
+func start() -> void:
+	reset(fresh()); show_mode("play"); say("They are in the next street already. The registers in Holy Trinity church list every family. Get there first.", 7); card("press"); after(7.5, func(): say("Blue doors belong to people on the list. Knock and warn them.", 5))
+func again() -> void:   # never back to a corner with an empty gun; after several arrests in one place they shoot a little worse
+	var o := save.duplicate(true); o.hid = false; if o.w == "knife": o.w = "revolver"
+	o.res.revolver = maxi(o.res.revolver, 28); o.am.revolver = 7; o.fails = mini(4, o.fails + 1); reset(o); S.hp = 100.0; show_mode("play")
+func go_on() -> void: show_mode("play")
+func card(n: String) -> void:
+	if S.card.has(n) or bot: return
+	S.card.append(n); keys.clear(); firing = false; hud.ui.cimg.texture = load("res://assets/s_%s.jpg" % n); hud.ui.ct.text = Town.d.card[n][0]; hud.ui.cp.text = Town.d.card[n][1]; show_mode("card"); card_t = 0
+func say(t: String, s := 4.5, sh := false) -> void: hud.say(t); say_t = s; say_sh = sh
 
-var _sh := {}
-func _surface(two: bool, cut: bool) -> Shader:
-	var k := "%s%s" % [two, cut]
-	if not _sh.has(k):
-		var src: Shader = load("res://surface.gdshader"); var s := Shader.new(); var c := src.code
-		if two: c = c.replace("cull_back", "cull_disabled")
-		if cut: c = c.replace("//CUT", "ALPHA = t.a; ALPHA_SCISSOR_THRESHOLD = 0.45;")
-		s.code = c; _sh[k] = s
-	return _sh[k]
-
-# ---------- people
-func _man(n: String, gun: String, p: Vector3, a: float) -> Man:
-	var m := Man.new(); m.kind = n
-	m.root = Node3D.new(); add_child(m.root)
-	var b: Node3D = (load("res://assets/%s.glb" % n) as PackedScene).instantiate(); m.root.add_child(b)
-	m.sk = b.find_children("*", "Skeleton3D", true, false)[0]
-	m.an = b.find_children("*", "AnimationPlayer", true, false)[0]
-	for k in ["idle", "walk", "run", "aim"]:
-		if m.an.has_animation(k): m.an.get_animation(k).loop_mode = Animation.LOOP_LINEAR
-	var mi: MeshInstance3D = b.find_children("*", "MeshInstance3D", true, false)[0]
-	var src: BaseMaterial3D = mi.mesh.surface_get_material(0)
-	m.mat = ShaderMaterial.new(); m.mat.shader = load("res://person.gdshader"); m.mat.set_shader_parameter("map", src.albedo_texture); m.mat.set_shader_parameter("nmap", src.normal_texture); m.mat.set_shader_parameter("face", load("res://assets/face_%s.webp" % n))
-	mi.material_override = m.mat; mi.extra_cull_margin = 2.0
-	m.arms = Arms.new(); m.arms.two = gun == "rifle"; m.sk.add_child(m.arms)
-	m.hand = BoneAttachment3D.new(); m.hand.bone_name = "RightHand"; m.sk.add_child(m.hand)
-	m.gun = (load("res://assets/%s.glb" % gun) as PackedScene).instantiate(); add_child(m.gun)
-	m.root.position = Vector3(p.x, _floor(p.x, p.z), p.z); m.home = m.root.position; m.face = a; m.root.rotation.y = a
-	_play(m, "idle", 1.0)
-	return m
-
-func _play(m: Man, n: String, sp := 1.0, fade := 0.22) -> void:
-	if m.cur != n: m.an.play(n, fade); m.cur = n
-	m.an.speed_scale = sp
-
-func _floor(x: float, z: float) -> float:
-	var h: Dictionary = st.h
-	var fx := clampf((x - h.x0) / h.d, 0, h.nx - 1.001); var fz := clampf((z - h.z0) / h.d, 0, h.nz - 1.001)
-	var i := int(fx); var k := int(fz); var a := fx - i; var b := fz - k; var w := int(h.nx); var v: Array = h.v
-	return lerpf(lerpf(v[k * w + i], v[k * w + i + 1], a), lerpf(v[(k + 1) * w + i], v[(k + 1) * w + i + 1], a), b)
-
-func _cx(z: float) -> float:
-	var f := clampf(20.0 - z, 0, 116.0); return lerpf(st.cx[int(f)], st.cx[int(f) + 1], f - int(f))
-
-# nobody walks through walls, crates or lamp posts
-func _keep(p: Vector3, r := 0.35) -> Vector3:
-	p.z = clampf(p.z, Z_MIN, Z_MAX)
-	var c := _cx(p.z); p.x = clampf(p.x, c - 7.0 + r, c + 7.0 - r)
-	for o in st.ob:
-		if o.y0 > _floor(p.x, p.z) + 1.6 or o.hx > 6: continue
-		var dx: float = p.x - o.x; var dz: float = p.z - o.z; var ox: float = o.hx + r - absf(dx); var oz: float = o.hz + r - absf(dz)
-		if ox > 0 and oz > 0:
-			if ox < oz: p.x += ox * (1.0 if dx >= 0 else -1.0)
-			else: p.z += oz * (1.0 if dz >= 0 else -1.0)
-	p.y = _floor(p.x, p.z); return p
-
-# does something stand between two people? returns the free part of the line, 1 = free
-func _clear(a: Vector3, b: Vector3) -> float:
-	var best := 1.0; var d := b - a
-	for o in st.ob:
-		if o.hx > 6: continue
-		var t0 := 0.0; var t1 := 1.0; var ok := true
-		for q in [[a.x, d.x, o.x - o.hx, o.x + o.hx], [a.z, d.z, o.z - o.hz, o.z + o.hz], [a.y, d.y, o.y0, o.y1]]:
-			if absf(q[1]) < 1e-6:
-				if q[0] < q[2] or q[0] > q[3]: ok = false; break
-			else:
-				var u: float = (q[2] - q[0]) / q[1]; var v: float = (q[3] - q[0]) / q[1]
-				t0 = maxf(t0, minf(u, v)); t1 = minf(t1, maxf(u, v))
-		if ok and t0 < t1: best = minf(best, t0)
-	return best
-
-func _snd(n: String, p: Vector3, db := 0.0, pitch_v := 0.06) -> AudioStreamPlayer3D:
-	var a := AudioStreamPlayer3D.new(); a.stream = (snd[n] as Array).pick_random(); a.volume_db = db; a.pitch_scale = randf_range(1.0 - pitch_v, 1.0 + pitch_v); a.unit_size = 12.0; add_child(a); a.global_position = p; a.play(); a.finished.connect(a.queue_free); return a
-
-func _begin() -> void:
-	started = true; ui.menu.visible = false; ui.hud.visible = true; music.play(); fight.play()
-	if shot.size() == 0: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	_say("Two policemen are looking for you. Hold the right mouse button to aim.", 6.0)
-
+# ---------- input
+# a PlayStation (or any other) gamepad: left stick walks, right stick looks, L2 aims, R2 fires, R1 knife and block, L1 or the pressed left
+# stick runs, cross vaults and dodges, circle crouches, square reloads, triangle held is E; the cross of arrows: up map, left revolver, right rifle, down hides
+var pad := false
+var pad_v := Vector2.ZERO
+var pad_c := false
+const PAD := {JOY_BUTTON_A: KEY_SPACE, JOY_BUTTON_X: KEY_R, JOY_BUTTON_Y: KEY_E, JOY_BUTTON_LEFT_SHOULDER: KEY_SHIFT, JOY_BUTTON_LEFT_STICK: KEY_SHIFT, JOY_BUTTON_RIGHT_SHOULDER: KEY_F, JOY_BUTTON_DPAD_UP: KEY_M, JOY_BUTTON_DPAD_LEFT: KEY_1, JOY_BUTTON_DPAD_RIGHT: KEY_2, JOY_BUTTON_DPAD_DOWN: KEY_H, JOY_BUTTON_START: KEY_ESCAPE, JOY_BUTTON_BACK: KEY_M}
+func _key(k: int, on: bool) -> void: var e := InputEventKey.new(); e.physical_keycode = k as Key; e.pressed = on; _input(e)
+func _pad(e: InputEvent) -> void:
+	if e is InputEventJoypadButton:
+		pad = true
+		if e.pressed and mode in ["menu", "pause", "dead", "end"]:
+			if e.button_index == JOY_BUTTON_A or (e.button_index == JOY_BUTTON_START and mode == "pause"): {"menu": prologue, "pause": go_on, "dead": again, "end": start}[mode].call(); keys.clear()
+			return
+		if e.button_index == JOY_BUTTON_B and mode == "play":
+			if e.pressed: pad_c = not pad_c; keys[KEY_C] = pad_c
+		elif e.button_index == JOY_BUTTON_B and e.pressed: _key(KEY_SPACE, true)
+		elif PAD.has(e.button_index): _key(PAD[e.button_index], e.pressed)
+	elif e is InputEventJoypadMotion:
+		var v: float = e.axis_value; if absf(v) > 0.3: pad = true
+		if mode != "play": return
+		if e.axis == JOY_AXIS_TRIGGER_RIGHT: var on := v > 0.45; if on != pad_f: pad_f = on; firing = on; if on: shoot()
+		if e.axis == JOY_AXIS_TRIGGER_LEFT: pad_l(v > 0.35)
+var pad_f := false
+func pad_l(on: bool) -> void:
+	if on and S.hid and not keys.get("ads", false): conceal()
+	keys.ads = on
+func _pad_step(dt: float) -> void:
+	if not pad or mode != "play": pad_v = Vector2.ZERO; return
+	var l := Vector2(Input.get_joy_axis(0, JOY_AXIS_LEFT_X), Input.get_joy_axis(0, JOY_AXIS_LEFT_Y)); var r := Vector2(Input.get_joy_axis(0, JOY_AXIS_RIGHT_X), Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y)); pad_v = l if l.length() > 0.22 else Vector2.ZERO
+	if r.length() > 0.14: var k := dt * (1.1 if ads > 0.5 else 2.7) * r.length(); yaw -= r.x * k; pit = clampf(pit - r.y * k * 0.75, -0.75, 0.75)
 func _input(e: InputEvent) -> void:
-	if not started:
-		if (e is InputEventMouseButton or e is InputEventKey) and e.is_pressed(): _begin()
+	if mode == "load" or bot: return
+	if e is InputEventJoypadButton or e is InputEventJoypadMotion: _pad(e); return
+	if e is InputEventMouseButton or (e is InputEventKey and e.device >= 0 and e.keycode != 0): pad = false
+	var press: bool = e.is_pressed() and not e.is_echo() and (e is InputEventKey or e is InputEventMouseButton)
+	if e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_F11: get_window().mode = Window.MODE_WINDOWED if get_window().mode == Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN; return
+	match mode:
+		"pro":
+			if press and pro_t > -0.95: pro_end(); start(); get_viewport().set_input_as_handled()
+			return
+		"card":
+			if press and card_t > 0.6: show_mode("play"); cd = 0.4; save = S.duplicate(true); save.x = hero.root.position.x; save.z = hero.root.position.z
+			return
+		"talk":
+			if press: hush()
+			return
+		"map":
+			if press and (e is InputEventMouseButton or e.physical_keycode in [KEY_M, KEY_ESCAPE, KEY_SPACE, KEY_ENTER]): show_mode("play"); cd = 0.3
+			return
+		"pause":
+			if e is InputEventKey and press and e.physical_keycode in [KEY_ESCAPE, KEY_P]: go_on()
+			return
+	if mode != "play": return
+	if e is InputEventMouseMotion and (quiet or Input.mouse_mode == Input.MOUSE_MODE_CAPTURED): var k := 0.0013 if ads > 0.5 else 0.0022; yaw -= e.relative.x * k; pit = clampf(pit - e.relative.y * k, -0.75, 0.75)
+	if e is InputEventMouseButton:
+		if e.button_index == MOUSE_BUTTON_LEFT: firing = e.pressed; if e.pressed: shoot()
+		if e.button_index == MOUSE_BUTTON_RIGHT: keys.ads = e.pressed; if e.pressed and S.hid: conceal()
+		if e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]: swap("revolver" if S.w == "rifle" or not S.has else "rifle")
+	if e is InputEventKey:
+		keys[e.physical_keycode] = e.pressed
+		if press:
+			match e.physical_keycode:
+				KEY_R: reload()
+				KEY_SPACE: leap()
+				KEY_1: swap("revolver")
+				KEY_2: swap("rifle")
+				KEY_3: swap("knife")
+				KEY_H: conceal()
+				KEY_F: stab()
+				KEY_M: if room == "": show_mode("map")
+				KEY_ESCAPE, KEY_P: show_mode("pause")
+func _notification(w: int) -> void: if w == NOTIFICATION_APPLICATION_FOCUS_OUT and mode == "play" and bot == null and not quiet: show_mode("pause")
+func key(a: int, b := -1) -> float: return 1.0 if keys.get(a, false) or (b >= 0 and keys.get(b, false)) else 0.0
+
+# ---------- the frame
+func _process(raw: float) -> void:
+	raw = minf(raw, 0.05); snd.step(raw)
+	if mode == "load": return
+	if bot: bot.frame(raw); return
+	_pad_step(raw); _cine_step(raw); step(raw * slow)
+	_quality(raw)
+# a slow graphics card gets a slightly softer picture, never a jerky one; the step that suits this computer is remembered
+# lines of the picture, fine shade in corners, how far shadows reach, smooth edges, glow, street lamps that light at once
+const Q := [[1080, true, 58.0, true, true, 5], [900, true, 52.0, true, true, 5], [760, true, 40.0, false, true, 4], [660, false, 32.0, false, true, 3], [580, false, 26.0, false, false, 2], [500, false, 20.0, false, false, 1], [420, false, 0.0, false, false, 1]]
+var q_t := 0.0
+var q_n := 0
+var q_l := 1
+var q_up := 0.0
+func _quality(raw: float) -> void:
+	if mode != "play" or not cine.is_empty(): q_t = 0; q_n = 0; return
+	q_t += raw; q_n += 1; q_up += raw
+	if q_t < 1.0 or q_n < 12: return
+	var ms := q_t / q_n * 1000; q_t = 0; q_n = 0; var o := q_l
+	if ms > 48: o += 2
+	elif ms > 27: o += 1
+	elif ms < 17.6 and q_up > 20: o -= 1
+	o = clampi(o, 0, Q.size() - 1); if o == q_l: return
+	q_up = -40.0 if o > q_l else 0.0; set_quality(o)
+	if not quiet: var f := FileAccess.open("user://quality.txt", FileAccess.WRITE); f.store_string(str(o))
+func set_quality(i: int) -> void:
+	q_l = i; var q: Array = Q[i]; var v := get_viewport(); v.scaling_3d_scale = clampf(float(q[0]) / maxf(get_window().size.y, 1), 0.35, 1.0); v.msaa_3d = Viewport.MSAA_2X if q[3] else Viewport.MSAA_DISABLED; city.env.ssao_enabled = q[1]; city.env.glow_enabled = q[4]; city.sun.shadow_enabled = q[2] > 0; city.sun.directional_shadow_max_distance = maxf(q[2], 10); city.lamp_n = q[5]
+func step(dt: float) -> void:
+	if mode in ["pause", "map"]: hud.step(dt); return
+	now += dt; card_t += dt
+	if mode == "card": hud.step(dt); return
+	if mode == "pro":
+		pro_t += dt; if pro_a and pro_t >= 0: pro_a.stream_paused = false; if pro_a.playing and not quiet: pro_t = lerpf(pro_t, pro_a.get_playback_position(), 0.1)
+		hud.pro_step(pro_t); if pro_t > 58: pro_end(); start()
 		return
-	if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		var k := 0.0011 if aim > 0.5 else 0.0021
-		yaw -= e.relative.x * k; pitch = clampf(pitch + e.relative.y * k, -0.55, 0.75)
-	if e is InputEventMouseButton and e.pressed:
-		if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and shot.size() == 0: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED; return
-		if e.button_index == MOUSE_BUTTON_LEFT:
-			if over > 1.5: get_tree().reload_current_scene()
-			else: _fire()
-	if e is InputEventKey and e.pressed and not e.echo:
-		if e.physical_keycode == KEY_ESCAPE: Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-		if e.physical_keycode == KEY_R: _reload()
-		if over > 1.5 and e.physical_keycode in [KEY_SPACE, KEY_ENTER]: get_tree().reload_current_scene()
+	fear = maxf(0, fear - dt); hit_t -= dt
+	if mode == "play":
+		for i in range(timers.size() - 1, -1, -1): timers[i][0] -= dt; if timers[i][0] <= 0: var f: Callable = timers[i][1]; timers.remove_at(i); f.call()
+		_player(dt); _story(dt); city.quarter(hero.root.position); _places(dt)
+		if mode == "play":
+			if room == "":
+				Foe.squad_step(self, dt)
+				for i in range(foes.size() - 1, -1, -1): if i < foes.size(): var f: Foe = foes[i]; if not f.step(dt): f.m.free_it(); foes.erase(f)
+				city.time(clampf((-hero.root.position.z - 70) / 270, 0, 1))
+			else: _room_step(dt)
+			_chase(dt); _cine_cam()
+		for i in range(npcs.size() - 1, -1, -1): if not _npc(npcs[i], dt): npcs[i].m.free_it(); npcs.remove_at(i)
+	elif mode == "menu": var a := now * 0.05; cam.global_position = Vector3(3 + sin(a) * 2.2, Town.gh(-222) + 5.6, -216); cam.look_at(Vector3(6 + sin(a) * 8, 22, -420)); hero.root.rotation.y = PI; hero.pose(dt, 0, 0)
+	elif mode == "talk": _talk_step(dt)
+	elif mode == "dead": _taken(dt)
+	elif mode in ["sail", "end"]: _sail(dt)
+	if mode in ["play", "menu", "dead"]: _crowd_step(dt)
+	if room == "" and mode != "menu":
+		for i in range(sits.size() - 1, -1, -1): if not sits[i].sit_step(dt): sits.remove_at(i)
+	if mode in ["play", "menu"]: _apart(); _make_way(dt)
+	_boat(dt); sexton.look_on = mode == "play" and hero.root.position.distance_to(sexton.root.position) < 9; sexton.look = hero.root.position + Vector3.UP * 1.6
+	if mode != "talk" or tk.m != sexton: sexton.pose(dt, 0, 0)
+	if mode == "play" and S.got and hero.root.position.distance_to(sexton.root.position) < 12: sexton.face_to(atan2(hero.root.position.x - sexton.root.position.x, hero.root.position.z - sexton.root.position.z), dt, 2)
+	fx.step(dt); city.step(dt, self); birds.step(dt, self); pack.visible = S.got == 1 and mode != "menu"
+	var gone: bool = mode in ["menu", "sail", "end"]; var rb: bool = S.has == 1 and hero.weapon != "rifle" and not gone; stow.r.visible = rb and not S.hid; stow.w.visible = rb and S.hid; stow.o.visible = not S.hid and not gone; stow.v.visible = hero.weapon != "revolver" and not S.hid and not gone
+	_cull(); if say_t > 0: say_t -= dt; if say_t <= 0: hud.say("")
+	hud.step(dt); hero.things(dt); for f in foes: f.m.things(dt)
+	for c in crowd: c.m.things(dt)
+	for c in sits: if not (c.post.has("broom") or c.post.has("jug")): c.m.things(dt)
 
-func _reload() -> void:
-	if reload_t <= 0 and ammo < 7 and hp > 0: reload_t = 1.9; _snd("reload", hero.root.position + Vector3.UP)
+# people behind the camera or far away are not worked out
+func _cull() -> void:
+	var c := cam.global_position; var f := -cam.global_basis.z; var see := func(m: Man, far: float): var v := m.root.global_position + Vector3.UP * 0.9 - c; var d := v.length(); var x := v.dot(f); m.show_it((mode == "talk" or Vector2(v.x, v.z).length() > 0.42) and (d < 5 or (x > -1.5 and x > d * 0.30 and d < far) or (mode == "talk" and d < 30)))
+	for q in crowd: see.call(q.m, 80.0)
+	for q in sits: see.call(q.m, 80.0)
+	for q in foes: see.call(q.m, 160.0)
+	see.call(sexton, 60.0); see.call(yusuf, 170.0)
 
-func _look() -> Vector3: return Vector3(-sin(yaw) * cos(pitch), -sin(pitch), -cos(yaw) * cos(pitch))
+# ---------- player
+func _player(dt: float) -> void:
+	var P := hero.root.position; var f := key(KEY_W, KEY_UP) - key(KEY_S, KEY_DOWN) - pad_v.y; var s := key(KEY_D, KEY_RIGHT) - key(KEY_A, KEY_LEFT) + pad_v.x; var mv := absf(f) + absf(s) > 0.05; crouch = keys.get(KEY_C, false) or keys.get(KEY_CTRL, false)
+	ads = lerpf(ads, 1.0 if keys.get("ads", false) or keys.get(KEY_Q, false) else 0.0, minf(1, dt * 12)); var run: bool = keys.get(KEY_SHIFT, false) and mv and ads < 0.4 and aim_t <= 0 and room == ""; var v := 0.0 if not mv else (1.3 if crouch else (5.9 if run else (1.6 if ads > 0.5 else 1.55)))   # he walks; only Shift makes him run
+	var dir := atan2(-sin(yaw) * f + cos(yaw) * s, -cos(yaw) * f - sin(yaw) * s) if mv else 0.0; dash_t -= dt; busy_t -= dt; if roll_t > 0: roll_t -= dt; if roll_t <= 0: hero.release()
+	var o := P
+	if not hop.is_empty():
+		hop.p = minf(1, hop.p + dt / hop.T); var q: float = hop.p; var e := 2 * q * q if q < 0.5 else 1 - 2 * (1 - q) * (1 - q); var u := lerpf(q, e, 0.35); var a: Vector3 = hop.a; var b: Vector3 = hop.b; P = a.lerp(b, u); P.y = lerpf(a.y, b.y, u) + hop.up * pow(sin(PI * pow(q, 1.15)), 0.9); hero.hop = true; hero.hop_p = q; hero.face_to(hop.r, dt, 16); vel = (b - a) / hop.T * 0.8
+		if q >= 1: hop = {}; hero.hop = false; snd.play("run", 0.5); fx.puff(P + Vector3.UP * 0.05, 8, Color(0.72, 0.66, 0.55, 0.25), 0.1, 0.5, 0.8)
+	else:
+		var k := minf(1, dt * (4.5 if run else (5.5 if mv else 7.0))); var t := Vector3(sin(dir), 0, cos(dir)) * v
+		if dash_t > 0: t = dash * 8.4 * minf(1, dash_t * 6)
+		if roll_t > 0: t = dash * 3.7 * (0.55 + 0.75 * sin(PI * clampf(1 - roll_t / 0.98, 0, 1)))
+		if step_to != Vector3.INF:
+			var q := step_to - P; q.y = 0; t = q.normalized() * minf(1.5, q.length() * 5); if q.length() < 0.06 or mv: step_to = Vector3.INF
+		if not pull.is_empty(): var q := Vector3(pull.x - P.x, 0, pull.z - P.z); t = q * minf(6, 1.6 / maxf(q.length(), 0.2))
+		vel += (t - vel) * k; vel.y = 0
+		if vel.length() > 0.02: P = Town.walk(P, vel.x, vel.z, dt)
+		else: P.y = Town.base(P.x, P.z)
+	hero.root.position = P; hero.sp = lerpf(hero.sp, minf(Vector2(P.x - o.x, P.z - o.z).length() / maxf(dt, 0.001), 8.5) if hop.is_empty() else 1.0, minf(1, dt * 14)); aim_t -= dt
+	var aim: bool = (ads > 0.4 or aim_t > 0) and hop.is_empty() and pull.is_empty() and roll_t <= 0 and not S.hid and S.w != "knife" and room == ""; _back_step(dt); _dare(dt); var rv := 1; var fast := hero.sp > 0.3
+	if aim: rv = hero.steer(yaw + PI, atan2(vel.x, vel.z) if fast else yaw + PI, fast, dt, 14)
+	elif hop.is_empty():
+		hero.tw = lerpf(hero.tw, 0, minf(1, dt * 9))
+		if hero.stab > 0 or hero.par > 0 or roll_t > 0: hero.face_to(stab_a, dt, 18)
+		elif not pull.is_empty(): hero.face_to(pull.a, dt, 9)
+		elif step_to != Vector3.INF or npcs.size() > 0 and not mv: hero.face_to(step_a, dt, 9)
+		elif mv: hero.face_to(dir, dt, 8 if run else 5.5)
+	hero.look_on = pull.is_empty(); hero.look = P + Vector3.UP * 1.62 + look_dir() * 8; hero.ill = lerpf(hero.ill, 0.0 if not hop.is_empty() or dash_t > 0 else clampf((52 - S.hp) / 34, 0, 1), minf(1, dt * 3)); hero.rl = 1 - rel / float(Town.d.gun[S.w].rel) if rel > 0 else -1.0; hero.bolt = cd / 0.8 if S.w == "rifle" and cd > 0 and cd < 0.8 and rel <= 0 else 0.0
+	hero.knock = lerpf(hero.knock, 1.0 if pull.get("k") == "door" and use_t > 0.05 else 0.0, minf(1, dt * 9)); hero.take = lerpf(hero.take, 1.0 if pull.get("k") == "take" else 0.0, minf(1, dt * 6)); hero.stoop = hero.take * 0.7; if pull.has("at"): hero.take_at = pull.at
+	if hero.sw > 0:
+		var p0 := 1 - hero.sw; hero.sw = maxf(0, hero.sw - dt / 0.5); var p1 := 1 - hero.sw; if p0 <= 0.45 and p1 > 0.45: hero.set_gun("")
+		if p0 <= 0.62 and p1 > 0.62: hero.set_gun("" if S.hid else S.w); if not S.hid and S.w != "knife": snd.play("bolt" if S.w == "rifle" else "reload", 0.6)
+	if aim and not Town.ray(P + Vector3.UP * 1.42, P + Vector3.UP * 1.42 + look_dir() * (1.15 if S.w == "rifle" else 0.8)).is_empty(): aim = false; hero.cq = 1.0   # too close to a wall: the weapon stays at his chest
+	hero.pose(dt, hero.sp, 1.0 if aim else 0.0, pit, 1.0 if crouch or dash_t > 0.05 else 0.0, -1 if step_to != Vector3.INF else rv); cd -= dt; recoil = maxf(0, recoil - dt * 0.14)
+	if rel > 0: rel -= dt; if rel <= 0: var q := mini(int(Town.d.gun[S.w].cap) - int(S.am[S.w]), int(S.res[S.w])); S.am[S.w] += q; S.res[S.w] -= q
+	if firing and cd <= 0 and S.w == "revolver": shoot()
+	last_hit += dt; if last_hit > 5: S.hp = minf(100, S.hp + dt * 9)
 
-func _fire() -> void:
-	if hp <= 0 or cd > 0 or reload_t > 0: return
-	aim = maxf(aim, 0.6)
-	if ammo <= 0: _snd("dry", hero.root.position + Vector3.UP); _reload(); return
-	ammo -= 1; cd = 0.42; shake = 0.5; hero.arms.kick = 1.0
-	var from := cam.global_position; var d := -cam.global_basis.z
-	d = (d + Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * (0.004 if aim > 0.8 else 0.02)).normalized()
-	var best: Man = null; var bt := 120.0; var head := false
+# nobody stands in anybody: those who can move give way, the seated and those at work do not
+func _apart() -> void:
+	var A: Array = []; if mode == "play" and hop.is_empty(): A.append([hero, 0.25])
+	for f in foes: if not f.dead: A.append([f.m, 0.5])
+	for c in crowd: if c.down == 0: A.append([c.m, 1.0])
+	for c in sits: A.append([c.m, 0.0])
+	for n in npcs: A.append([n.m, 0.0])
+	if keeper: A.append([keeper, 0.0])
+	for q in guests: A.append([q, 0.0])
+	A.append([sexton, 0.0]); var n := A.size()
+	for i in n:
+		var a: Man = A[i][0]; var p := a.root.position
+		for j in range(i + 1, n):
+			var b: Man = A[j][0]; var dx := b.root.position.x - p.x
+			if absf(dx) > 0.62: continue
+			var dz := b.root.position.z - p.z; var L := dx * dx + dz * dz
+			if L > 0.3844: continue
+			var wa: float = A[i][1]; var wb: float = A[j][1]; if wa + wb == 0: continue
+			L = sqrt(L); var g0 := 0.62 - L
+			if L < 0.01: dx = 0.7; dz = 0.7; L = 1.0
+			var ka := wa / (wa + wb) * g0 / L; var kb := wb / (wa + wb) * g0 / L
+			if wa > 0: a.root.position = Town.walk(a.root.position, -dx * ka, -dz * ka, 1.0); p = a.root.position
+			if wb > 0: b.root.position = Town.walk(b.root.position, dx * kb, dz * kb, 1.0)
+
+# a door that is about to open or stands open: passers-by and police walk round it
+var ajar := {}
+func _make_way(dt: float) -> void:
+	for i in ajar.keys():
+		ajar[i] -= dt; if ajar[i] < 0 and not npcs.any(func(n): return n.d == i) and absf(city.g["door%d" % i].rotation.y) < 0.05: ajar.erase(i); continue
+		var d: Dictionary = Town.d.doors[i]
+		for m in foes.filter(func(f): return not f.dead).map(func(f): return f.m) + crowd.filter(func(c): return c.down == 0).map(func(c): return c.m):
+			var p: Vector3 = m.root.position; var v := Vector3(p.x - d.x, 0, p.z - d.z); var L := v.length()
+			if L < 2.0: v = (v / maxf(L, 0.01) + Vector3(d.nx, 0, d.nz) * 0.8).normalized() * minf(2.0 - L, dt * 7.0); m.root.position = Town.walk(p, v.x, v.z, 1.0)
+
+func look_dir() -> Vector3: return Vector3(-sin(yaw) * cos(pit), sin(pit), -cos(yaw) * cos(pit))
+func flat() -> Vector3: return Vector3(-sin(yaw), 0, -cos(yaw))
+
+# the camera looks over his right shoulder; near a wall it comes closer, and he is not drawn when it would sit in his neck
+func _chase(dt: float) -> void:
+	var P := hero.root.position; if recoil > 0.001 and cd > 0: pit = clampf(pit + recoil * dt * 1.2, -0.75, 0.75)
+	var d := look_dir(); var r := Vector3(cos(yaw), 0, -sin(yaw)); var nar := Town.wid(P.z, 1) + Town.wid(P.z, -1) < 11 or Town.lane(P.x, P.z) != null; var spr := clampf((hero.sp - 4.6) / 2, 0, 1); cam_y = P.y if absf(cam_y - P.y) > 1.6 else lerpf(cam_y, P.y, minf(1, dt * 13))
+	var want := lerpf(2.5 if nar else 3.1, 2.0, ads) + spr * 0.25; var h := lerpf(lerpf(1.62, 1.74, ads), 1.12, 1.0 if crouch else 0.0); var o := Vector3(P.x, cam_y + h, P.z); var sd := minf(lerpf(0.62, 0.66, ads), maxf(0.05, Town.cast(o, r, 1.2) - 0.25)); o += r * sd
+	var hit := maxf(0.5, Town.cast(o, -d, want + 0.4) - 0.3); cam_d = minf(want, hit) if hit < cam_d else lerpf(cam_d, minf(want, hit), minf(1, dt * 6)); var c := o - d * minf(cam_d, hit); c.y = maxf(c.y, (Town.gh(c.z) if c.x < 400 else Town.gh(5)) + 0.25); shake = maxf(0, shake - dt * 4); var q := shake * 0.012
+	cam.global_position = c; cam.rotation = Vector3(pit + randf_range(-q, q), yaw + randf_range(-q, q), 0); hero.show_it(cam_d > 0.7); cam.fov = lerpf(60 + spr * 5, 46, ads)
+
+func film(f: Foe, kd: String, T := 1.15) -> void:
+	if bot and not bot.films: return
+	var d := (f.pos() - hero.root.position); d.y = 0; d = d.normalized(); var o := (f.pos() + hero.root.position) / 2 + Vector3.UP * 1.35; var a := Town.cast(o, Vector3(-d.z, 0, d.x), 3); var b := Town.cast(o, Vector3(d.z, 0, -d.x), 3); cine = {"t": 0.0, "T": T, "k": kd, "f": f, "d": d, "s": 1.0 if a > b else -1.0, "room": maxf(a, b)}
+func _cine_step(raw: float) -> void:
+	if cine.is_empty(): slow = lerpf(slow, 1, minf(1, raw * 7)); return
+	cine.t += raw; var u: float = cine.t / cine.T; if u >= 1 or mode != "play" or room != "": cine = {}; return
+	slow = (0.22 if u < 0.6 else 0.6) if cine.k == "cut" else (0.7 if u < 0.12 else (0.27 if u < 0.68 else 0.7))
+func _cine_cam() -> void:
+	if cine.is_empty(): return
+	var c := cine; var u: float = c.t / c.T; var k := Body.ss(0, 0.18, u) * (1 - Body.ss(0.78, 1, u)); var m: Vector3 = (hero.root.position + c.f.pos()) / 2 + Vector3.UP * 1.28; var R3 := clampf(c.room - 0.3, 1.1, 2.15); var a := 0.42 + u * 0.55; var side: Vector3 = Vector3(-c.d.z, 0, c.d.x) * c.s; var p: Vector3 = m + (side * cos(a) - c.d * sin(a)) * R3 + Vector3.UP * (0.12 + 0.25 * u)
+	var q := cam.global_basis.get_rotation_quaternion(); cam.global_position = cam.global_position.lerp(p, k); var t := cam.global_transform.looking_at(m).basis.get_rotation_quaternion(); cam.global_basis = Basis(q.slerp(t, k)); cam.fov = lerpf(cam.fov, 38, k); hero.show_it(true)
+
+# Space: over a crate or a low wall if one is in the way, otherwise a quick step aside, or at a run over the shoulder
+func leap() -> void:
+	if not hop.is_empty() or busy_t > 0 or not pull.is_empty(): return
+	var P := hero.root.position; var f := key(KEY_W, KEY_UP) - key(KEY_S, KEY_DOWN) - pad_v.y; var s := key(KEY_D, KEY_RIGHT) - key(KEY_A, KEY_LEFT) + pad_v.x; var some := absf(f) + absf(s) > 0.1; if not some: f = 1
+	var a := atan2(-sin(yaw) * f + cos(yaw) * s, -cos(yaw) * f - sin(yaw) * s); var d := Vector3(sin(a), 0, cos(a)); var at := func(q: Vector3, r: float) -> Town.Ob:
+		for o: Town.Ob in Town.near(q.x, q.z): if absf(q.x - o.x) < o.hx + r and absf(q.z - o.z) < o.hz + r and o.y1 > P.y + 0.3: return o
+		return null
+	var t := 0.1
+	while t < 1.25:
+		var o: Town.Ob = at.call(P + d * t, 0.3); t += 0.1
+		if o == null: continue
+		var h := o.y1 - Town.gh(o.z); if o.r > 0 or h > 1.45: break
+		var q := t + 0.3
+		while q < 4:
+			var p := P + d * q; q += 0.1; if not Town.inside(p.x, p.z): break
+			var o2: Town.Ob = at.call(p, 0.42); if o2 and (o2.r > 0 or o2.y1 - Town.gh(o2.z) > 1.45): break
+			if o2: continue
+			hop = {"p": 0.0, "T": 0.42 + q * 0.13, "a": P, "b": Town.on(p.x, p.z), "r": a, "up": maxf(0.12, h - 0.5)}; aim_t = 0; busy_t = hop.T + 0.12; snd.play("cloth", 0.8); return
+		break
+	if not some: return
+	dash = d; snd.play("cloth", 0.9); if hero.sp > 5 and room == "": roll_t = 0.98; busy_t = 1.15; aim_t = 0; stab_a = a; hero.once("roll", 0.09, 1.87); after(0.42, func(): snd.play("fall", 0.35)); return
+	dash_t = 0.3; busy_t = 0.85
+
+# ---------- weapons
+func conceal() -> void:
+	if room != "" or not hop.is_empty() or not pull.is_empty(): return
+	S.back = ""; rel = 0; firing = false; aim_t = 0; S.hid = not S.hid; hero.sw_to = S.w; hero.sw = 1; cd = 0.52; snd.play("cloth", 0.6); if S.hid and not S.th: S.th = 1; say("Your weapon is under the coat. Walk, do not run, and keep a few steps away from the police.", 5)
+func swap(w: String) -> void:
+	if room != "" or (w == "rifle" and not S.has): return
+	if S.hid: S.w = w; conceal(); return
+	if w == S.w: return
+	S.back = ""; hero.sw_to = w; S.w = w; rel = 0; cd = 0.52; hero.sw = 1; snd.play("cloth", 0.5)
+func reload() -> void:
+	if S.hid or S.w == "knife" or rel > 0: return
+	var q: Dictionary = Town.d.gun[S.w]; if S.am[S.w] >= q.cap or S.res[S.w] <= 0: return
+	rel = q.rel; if S.w == "rifle": snd.play("bolt", 0.6); snd.play("bolt", 0.6, null, 1.0, 1.2)
+	else: for i in 4: snd.play("reload", 0.6, null, 1.0, 0.05 + i * q.rel / 4.4)
+
+func shoot() -> void:
+	if room != "" or mode != "play": return
+	var P := hero.root.position
+	if S.hid and cd <= 0 and foes.any(func(f): return not f.dead and f.pos().distance_squared_to(P) < 5): stab(); return
+	if S.hid and cd <= 0: conceal(); firing = false; return
+	if S.hid: return
+	var fl := flat(); if S.w == "knife" or (hero.stab <= 0 and foes.any(func(f): return not f.dead and _front(f, P, fl))): stab(); return   # too close for a barrel
+	if cd > 0 or rel > 0 or hero.sw > 0: return
+	var k: Dictionary = Town.d.gun[S.w]; if S.am[S.w] <= 0: snd.play("dry", 0.8); cd = 0.3; reload(); return
+	S.am[S.w] -= 1; cd = k.rate; aim_t = 1.6; hero.a = 1; hero.face_to(yaw + PI, 1, 10); var sp: float = k.spread * (0.4 if ads > 0.5 else 1.0) * (1 + hero.sp * 0.5); var d := (look_dir() + Vector3(randf_range(-sp, sp), randf_range(-sp, sp), randf_range(-sp, sp))).normalized(); var o := cam.global_position + d * cam_d * 0.95; var h := Town.ray(o, o + d * 160); var L: float = 160.0 if h.is_empty() else o.distance_to(h.position); var hit: Foe = null; var head := false
 	for f in foes:
 		if f.dead: continue
-		for q in [[1.62, 0.17, true], [1.2, 0.3, false], [0.75, 0.24, false], [0.35, 0.2, false]]:
-			var c: Vector3 = f.root.position + Vector3.UP * q[0]; var t := (c - from).dot(d)
-			if t > 0 and t < bt and (from + d * t).distance_to(c) < q[1]: best = f; bt = t; head = q[2]
-	var end := from + d * bt; var fr := _clear(from + d * 2.5, end)
-	if fr < 0.98: end = (from + d * 2.5).lerp(end, fr); best = null
-	elif best == null:
-		var t2 := bt
-		for k in 60:
-			var p := from + d * (k * 2.0)
-			if absf(p.x - _cx(p.z)) > 7.0 or p.y < _floor(p.x, p.z): t2 = k * 2.0 - 1.0; break
-		end = from + d * t2
-	var mz := hero.gun.global_position + hero.gun.global_basis.z * 0.26
-	_flash(mz); _smoke(mz, d); _trace(mz, end); _snd("pistol", mz, 2.0)
-	if best: _hurt_foe(best, 100.0 if head else 38.0, d, end)
-	else: _dust(end); _snd("stone", end)
-	for f in foes: f.see = maxf(f.see, 0.8)
+		var hd: Vector3 = f.m.body.where("Head") + Vector3.UP * 0.1; var q: float = (hd.y - f.pos().y) / 1.63
+		for y: float in [0.4, 0.8, 1.2]: var t := _ball(o, d, f.pos() + Vector3.UP * y * q, 0.31); if t < L: L = t; hit = f; head = false
+		var t2 := _ball(o, d, hd, 0.17); if t2 < L + 0.25: L = t2; hit = f; head = true
+	var end := o + d * L; var mz := hero.muzzle; fx.muzzle(mz, d); fear = 9; fx.tracer(mz, end); snd.play("rifle" if S.w == "rifle" else "pistol", 1.5); hero.recoil(1.5 if S.w == "rifle" else 1.0); recoil += k.kick; shake = 0.5; if crowd.size() > 2 and randf() < 0.4: snd.play("panic", 0.5, null, 1.0, 0.35)
+	for f in foes:   # those the bullet passes close to get down for a moment
+		if f.dead: continue
+		f.see = maxf(f.see, 0.5); var a: Vector3 = f.pos() + Vector3.UP * 1.35 - o; var t := a.dot(d); if f != hit and t > 1 and t < L + 1.5 and (a - d * t).length() < 1.25 and f.kind != "sabre": f.sup = randf_range(0.55, 1.0); f.pt = 0; f.cd = maxf(f.cd, 0.35)
+	if hit: fx.blood(end, -d * 0.6, 7, 0.8); hurt_foe(hit, k.dmg * (3 if head else 1), d, head); hit_t = 0.11
+	elif not h.is_empty(): fx.dust(end, h.normal); fx.hole(end, h.normal); snd.play("stone", 0.75, end, 1.0, minf(0.12, L / 400))
+static func _ball(o: Vector3, d: Vector3, c: Vector3, r: float) -> float: var x := c - o; var b := x.dot(d); var q := x.length_squared() - b * b; return b - sqrt(r * r - q) if b > 0 and q < r * r else INF
 
-func _hurt_foe(f: Man, dmg: float, d: Vector3, at: Vector3) -> void:
-	f.hp -= dmg; f.see = 1.0; f.tell = 0.0; f.cd = maxf(f.cd, 0.7); _blood(at, d)
-	if f.hp <= 0:
-		f.dead = true; f.arms.aim = 0; _snd("die", at); f.face = atan2(-d.x, -d.z); f.root.rotation.y = f.face
-		_play(f, "dieb" if f.an.has_animation("dieb") else "dead", 1.0, 0.1); get_tree().create_timer(0.9).timeout.connect(func(): _snd("fall", f.root.position))
-		if foes.all(func(q): return q.dead): over = 0.01; _say("The street is quiet. That was the trial: one street, Levon and two policemen, in Godot.\nClick to play again.", 60.0)
-	else: f.busy = 0.5; f.cur = ""; _play(f, "hit", 1.6, 0.08); _snd("hurt", at)
+func _front(f: Foe, P: Vector3, fl: Vector3) -> bool: var v := f.pos() - P; v.y = 0; return v.length() < 1.75 and v.normalized().dot(fl) > 0.6
+func hurt_foe(f: Foe, dmg: float, v: Vector3, head: bool) -> void:
+	f.hp -= dmg; f.cd = maxf(f.cd, 0.5); f.fl = 0.28; f.m.flinch(v.x, v.z, 1.5 if head or dmg > 80 else 1.0)
+	if f.hp > 0: if randf() < 0.35: f.shout(9, true)
+	if f.hp > 0: snd.play("hurt", 0.5, f.pos() + Vector3.UP * 1.4, 0.86, 0.0, 1.6); return
+	S.kills += 1; f.die(v, dmg > 100); snd.play("die", 0.75, f.pos() + Vector3.UP, 1.0, 0.0, 1.6); snd.play("fall", 0.8, f.pos(), 1.0, 0.75)
+	for o in foes: if not o.dead and o.pos().distance_to(f.pos()) < 6: o.sup = maxf(o.sup, randf_range(0.35, 0.65))
+	after(0.7, _loot.bind(String(f.k.w)))
+func _loot(w: String) -> void:
+	if w == "rifle":
+		if not S.has: S.has = 1; S.am.rifle = 5; S.res.rifle = 10; say("You took a Mauser rifle. Press 2 to use it.")
+		else: S.res.rifle = mini(30, S.res.rifle + 5)
+	S.res.revolver = mini(56, S.res.revolver + (3 if w == "rifle" else 6))
+func hurt(d: float, from: Vector3) -> void:
+	if mode != "play": return
+	S.hp -= d; last_hit = 0; shake = 1; snd.play("hurt", 0.6); hero.flinch(hero.root.position.x - from.x, hero.root.position.z - from.z, 0.8); hud.ui.dir.rotation = -(atan2(from.x - hero.root.position.x, from.z - hero.root.position.z) - yaw - PI); if S.hp <= 0: S.hp = 0.0; show_mode("dead"); snd.play("whistle", 0.5, hero.root.position + Vector3(5, 1, 8), 1.0, 0.0, 3.0)
 
-func _process(dt: float) -> void:
-	dt = minf(dt, 0.05)
-	cd -= dt; shake = maxf(0, shake - dt * 2.4); hero.arms.kick = move_toward(hero.arms.kick, 0, dt * 5)
-	if over > 0: over += dt
-	if reload_t > 0:
-		reload_t -= dt
-		if reload_t <= 0: ammo = 7
-	if started: _hero(dt)
-	for f in foes: _foe(f, dt)
-	_guns(); _camera(dt); _hud_step(dt)
-	var hot := foes.any(func(f): return not f.dead and f.see > 0.5)
-	if started: music.volume_db = move_toward(music.volume_db, -40.0 if hot else -14.0, dt * 14); fight.volume_db = move_toward(fight.volume_db, -14.0 if hot else -60.0, dt * 26)
+# ---------- knife: a thrust, or at the right moment the block that turns his blade aside
+var stab_a := 0.0
+func _knife() -> void: S.back = ("hid:" if S.hid else "") + S.w; S.w = "knife"; S.hid = false; rel = 0; hero.sw = 0; hero.set_gun("knife"); snd.play("cloth", 0.5)
+func stab() -> void:
+	if parry(): return
+	if room != "" or not hop.is_empty() or not pull.is_empty() or hero.stab > 0 or (S.w == "knife" and not S.hid and cd > 0.1): return
+	if S.w != "knife" or S.hid: _knife()
+	var P := hero.root.position; var F := flat(); var t: Foe = null; var b := 2.6
+	for f in foes: if not f.dead: var v: Vector3 = f.pos() - P; v.y = 0; var L := v.length(); if L < b and (L < 1.2 or v.dot(F) / L > 0.35): b = L; t = f
+	cd = 0.62; aim_t = 0; back_t = 0; hero.stab = 1; stab_a = atan2(t.pos().x - P.x, t.pos().z - P.z) if t else yaw + PI; if t and b > 1.1: vel += Vector3(sin(stab_a), 0, cos(stab_a)) * minf(5.5, (b - 0.9) * 5)
+	snd.play("sabre", 0.3, null, 1.5, 0.06); after(0.17, func(): if t: _thrust(t))
+func _thrust(t: Foe) -> void:
+	var P := hero.root.position; var v := t.pos() - P; v.y = 0; if t.dead or v.length() > 2.1: return
+	var d := v.normalized(); var sees := t.see > 0.2 and t.fl <= 0 and cos(t.m.root.rotation.y - atan2(-v.x, -v.z)) > 0.3
+	if sees and t.blk < now and randf() < {"sabre": 0.5, "komiser": 0.42}.get(t.kind, 0.3):
+		var at := P + d * 0.7 + Vector3.UP * 1.35; t.blk = now + 1.6; snd.play("sabre", 1, at, 1.25); snd.play("brass", 0.7, at, 0.6); fx.sparks(at); hero.flinch(-d.x, -d.z, 1.5); t.m.par = 1; cd = 0.34; vel -= d * 2.4; shake = 0.6; if not S.pb: S.pb = 1; say("He blocks. When the ring closes, press F to turn his blade aside.", 3.5)
+		after(0.32, _riposte.bind(t)); return
+	var unseen := t.see <= 0.2; var last := unseen or t.hp <= 85; t.aim = 0
+	if last: film(t, "quiet" if unseen else "thrust", 1.45 if unseen else 1.15); hero.grab = true; if v.length() > 0.95: hero.root.position += d * (v.length() - 0.95)
+	fx.blood(t.pos() - d * 0.15 + Vector3.UP * 1.15, -d, 10 if last else 5); hurt_foe(t, 999 if unseen else 85, d, false); shake = 0.35; if not t.dead: t.see = maxf(t.see, 0.5)
+	for o in foes: if not o.dead and o.see <= 0.2 and o.pos().distance_to(P) < 16 and Town.los(o.pos() + Vector3.UP * 1.6, P + Vector3.UP * 1.3): o.see = 0.3
+func _riposte(t: Foe) -> void:
+	if t.dead or t.pos().distance_to(hero.root.position) > 2.6: return
+	if t.kind == "sabre": t.cd = -1; t.aim = 0; t.rush = true
+	else: t.melee()
+func parry() -> bool:
+	if room != "": return false
+	var P := hero.root.position; for f: Foe in foes:
+		if f.dead or f.v2().distance_to(Vector2(P.x, P.z)) > 2.5 or not ((f.aim > 0.06 and f.aim < 0.5) if f.kind == "sabre" else (f.mel > 0.04 and f.mel < 0.5)): continue
+		var d := f.pos() - P; d.y = 0; d = d.normalized(); var at := P + d * 0.6 + Vector3.UP * 1.5; f.aim = 0; f.cd = 2; f.fl = 1.1; f.m.release(); f.mel = 0; f.m.stab = 0; if S.w != "knife" or S.hid: _knife()
+		aim_t = 0; stab_a = atan2(d.x, d.z); hero.par = 1; snd.play("sabre", 1, at, 1.35); snd.play("brass", 0.8, at, 0.7); fx.sparks(at); f.m.flinch(d.x, d.z, 1.6); film(f, "parry", 1.5); cd = 0.9; back_t = 0
+		after(0.36, func(): if not f.dead: hero.stab = 1; hero.grab = true); after(0.51, func(): if not f.dead: fx.blood(f.pos() - d * 0.15 + Vector3.UP * 1.15, -d, 11); hurt_foe(f, 999, d, false)); return true
+	return false
+func _back_step(dt: float) -> void:
+	if S.back == "": return
+	if S.w != "knife" or S.hid: S.back = ""; return
+	if hero.stab > 0 or foes.any(func(f): return not f.dead and f.see > 0.2 and f.pos().distance_squared_to(hero.root.position) < 16): back_t = 0; return
+	back_t += dt; if back_t < 0.9: return
+	var w: String = S.back; S.back = ""; if w.begins_with("hid:"): S.hid = true; S.w = w.substr(4); if S.w == "knife": S.w = "revolver"
+	if S.hid: hero.sw_to = S.w; hero.sw = 1; cd = 0.52; snd.play("cloth", 0.5)
+	else: swap(w)
+func _dare(dt: float) -> void:
+	dare_t -= dt; if dare_t > 0 or hero.env.size() > 0 or not conv.is_empty() or S.hid: return
+	for f in foes: if not f.dead and f.see > 0.2 and f.vis and f.pos().distance_squared_to(hero.root.position) < (30 if f.kind == "sabre" else 14): dare_t = randf_range(13, 20); var v := snd.voice("L_9", hero); say('Levon: "%s"' % Town.d.levon.dare, v.d + 0.8); return
 
-func _hero(dt: float) -> void:
-	if hp <= 0: return
-	var i := Vector2(int(Input.is_physical_key_pressed(KEY_D)) - int(Input.is_physical_key_pressed(KEY_A)), int(Input.is_physical_key_pressed(KEY_W)) - int(Input.is_physical_key_pressed(KEY_S)))
-	i.x += int(Input.is_physical_key_pressed(KEY_RIGHT)) - int(Input.is_physical_key_pressed(KEY_LEFT)); i.y += int(Input.is_physical_key_pressed(KEY_UP)) - int(Input.is_physical_key_pressed(KEY_DOWN))
-	var want := Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
-	var run := Input.is_physical_key_pressed(KEY_SHIFT) and not want
-	if bot: var r := _bot(); i = r[0]; want = r[1]; run = r[2]
-	aim = move_toward(aim, 1.0 if want or cd > 0.05 else 0.0, dt * (6.0 if want else 2.2))
-	var dir := (Vector3(-sin(yaw), 0, -cos(yaw)) * i.y + Vector3(cos(yaw), 0, -sin(yaw)) * i.x).limit_length(1.0)
-	var sp := 5.6 if run else (1.3 if want else 1.6)
-	hero.v = hero.v.lerp(dir * sp, 1.0 - exp(-dt * (6.0 if run else 8.0)))
-	hero.root.position = _keep(hero.root.position + hero.v * dt)
-	var s := hero.v.length()
-	if aim > 0.3: hero.face = lerp_angle(hero.face, yaw + PI, 1.0 - exp(-dt * 12))
-	elif s > 0.3: hero.face = lerp_angle(hero.face, atan2(hero.v.x, hero.v.z), 1.0 - exp(-dt * 7))
-	hero.root.rotation.y = hero.face
-	if s > 3.0: _play(hero, "run", s / 5.4)
-	elif s > 0.25: _play(hero, "walk", s / 1.45 * (-1.0 if aim > 0.3 and hero.v.dot(_look()) < -0.2 else 1.0))
-	else: _play(hero, "idle")
-	hero.arms.aim = aim * (0.35 if reload_t > 0 else 1.0); hero.arms.dir = (_target() - (hero.root.position + Vector3.UP * 1.45)).normalized()
-	if s > 0.4:
-		step_t -= dt * (2.0 if s < 3 else 3.1)
-		if step_t < 0: step_t = 1.0; _snd("step", hero.root.position, -14.0 if s < 3 else -8.0)
+# ---------- the bullets of the police hit others too
+func stray(m: Vector3, tg: Vector3, miss: bool) -> Dictionary:
+	if civ_cd > 0: return {}
+	var d := (tg - m); var R0 := d.length(); d /= R0; var b := {}; var bt := minf(60, Town.cast(m, d, 60)) if miss else R0 - 0.4
+	if miss and randf() < 0.4:
+		for c in crowd: if c.down == 0: var v: Vector3 = c.pos() - m; v.y = 0; var L := v.length(); if L > 2 and L < 41 and v.normalized().dot(Vector3(d.x, 0, d.z).normalized()) > 0.955: var at: Vector3 = c.pos() + Vector3.UP * randf_range(0.9, 1.35); if Town.los(m, at): return {"c": c, "at": at}
+	for c in crowd: if c.down == 0: for y: float in [0.45, 0.85, 1.25]: var t := _ball(m, d, c.pos() + Vector3.UP * y, 0.33); if t < bt and t > 0.6: bt = t; b = {"c": c, "at": m + d * t}
+	return b
+func civ_hit(c: Civ, d: Vector3, at: Vector3) -> void: civ_cd = randf_range(1.6, 3.2); c.hit(d, at)
+func tell(c: Civ) -> void:
+	var k := "if" if c.m.woman else "im"; var j := 2 if foes.any(func(f): return not f.dead and f.see > 0.2) and randf() < 0.5 else randi() % 2; tell_t = randf_range(20, 36); var v := snd.voice("%s_%d" % [k, j], c.m, 1.1, "", c.pos() + Vector3.UP * 1.5, 3.0); c.pt = 2.2; c.stop = 3; var P := hero.root.position; c.m.pt_at = P; say('"%s"' % Town.d.tell[k][j], v.d + 0.7); Foe.squad.x = P.x; Foe.squad.z = P.z; Foe.squad.t = now; var n := 0
+	for f in foes: if not f.dead and f.pos().distance_to(P) < 75: f.see = maxf(f.see, 0.6); f.gt = 0; n += 1
+	if n == 0 and S.done.has(0): snd.play("whistle", 0.5, P + Vector3(0, 1, -28), 1.0, 0.0, 3.0); var f := Foe.make(self, "polis", clampf(P.z - 34, Town.QUAY + 8, 4), randf_range(-3, 3)); if f: f.see = 0.6
+func try_bark(c: Civ, D: float) -> void:
+	var n := c.m.name; if bark_t > 0 or say_t > 0 or fear > 0 or not Town.d.bark.has(n) or S.bk.has(n) or not conv.is_empty(): return
+	S.bk.append(n); c.part(); var v := snd.voice("v_" + n, c.m, clampf(1.15 - D * 0.09, 0.5, 1)); say(Town.d.bark[n], v.d + 0.8); c.bark = v.d; c.stop = v.d + 1.2; bark_t = v.d + 5
 
-func _target() -> Vector3: return cam.global_position + _look() * 30.0
+func _crowd_step(dt: float) -> void:
+	bark_t -= dt; civ_t -= dt; civ_cd -= dt; tell_t -= dt; _conv(dt); if room != "": return
+	crowd_t += dt; var P := hero.root.position; var menu := mode == "menu"; var mx := 9 if menu else (8 if P.z < -335 else 26); var L: Array = Town.d.civ
+	if civ_t < 0 and crowd.filter(func(c): return c.down == 0).size() < mx:
+		civ_t = 0.02 if crowd_t < 3 else 0.45; var n: String = L[next_c % L.size()]; next_c += 1; var had := crowd.filter(func(c): return c.m.name == n).size() + sits.filter(func(c): return c.m.name == n).size()
+		if had < 2 and Man.has(n):
+			var z := clampf(P.z + (randf_range(-3, 34) if menu else (-randf_range(7 if crowd_t < 3 else 32, 60) if randf() < 0.8 else randf_range(14, 30))), -326, 8); var s := -1.0 if randf() < 0.5 else 1.0; var ln := {}; var here: Variant = Town.lane(P.x, P.z)
+			if not menu and randf() < (0.75 if here else 0.2): for k in Town.d.streets: var q: Dictionary = Town.d.streets[k]; if (here and here.d == k) or (not here and P.z < q.z1 + 12 and P.z > q.z0 - 12): ln = q; break
+			if not ln.is_empty(): z = randf_range(ln.z0 + 2, ln.z1 - 2)
+			var o := randf_range(0.3, ln.h - 0.8) if not ln.is_empty() else Town.wid(z, s) - randf_range(1, minf(3.4, Town.wid(z, s) * 0.7)); var x: float = ln.x + s * o if not ln.is_empty() else Town.cx(z) + s * o
+			var twin := func(c): return c.m.name == n and Vector2(c.pos().x - x, c.pos().z - z).length() < 30
+			if (menu or Vector2(x - P.x, z - P.z).length() > (5 if crowd_t < 3 else 13)) and not crowd.any(twin) and not sits.any(twin):
+				var c := Civ.new(); c.g = self; c.m = Man.new(n); c.m.root.position = Town.push(Town.on(x, z)); c.m.dress(); if had: c.m.dye(randi() % 6)
+				c.ln = ln; c.s = s; c.o = o; c.d = -1.0 if randf() < 0.5 else 1.0; c.v = 0.75 if n in ["w_grandmother", "m_poet"] else randf_range(1, 1.45); c.stop = randf_range(3, 14) if randf() < 0.3 else 0.0; c.tells = n in ["m_clerk", "m_sailor", "m_levantine", "m_grocer", "w_lady", "m_hamal"] and randf() < 0.5; c.m.on_step = func(p, v): if p.distance_squared_to(hero.root.position) < 200: snd.play("run" if v > 3 else "step", 0.18, p)
+				crowd.append(c)
+	for i in range(crowd.size() - 1, -1, -1): var c: Civ = crowd[i]; if not c.step(dt): c.part(); c.gone(); crowd.remove_at(i)
 
-func _foe(f: Man, dt: float) -> void:
-	f.arms.kick = move_toward(f.arms.kick, 0, dt * 4)
-	if f.dead: return
-	var p := f.root.position; var to := hero.root.position - p; var D := to.length(); var eye := Vector3.UP * 1.55
-	var free := started and hp > 0 and _clear(p + eye, hero.root.position + Vector3.UP * 1.35) >= 0.98
-	var ahead := cos(f.face - atan2(to.x, to.z)) > 0.25
-	if free and (ahead or D < 5) and D < 34: f.see = minf(1.0, f.see + dt * clampf(16.0 / maxf(D, 4.0), 0.25, 2.5))
-	else: f.see = maxf(0.0, f.see - dt * 0.12)
-	f.busy -= dt; f.cd -= dt; f.said -= dt
-	var v := Vector3.ZERO; var look := f.face; var aiming := 0.0
-	if f.see > 0.5 and hp > 0:
-		if f.said < 0: f.said = randf_range(4.0, 8.0); _snd("shout" + SHOUTS[f.kind], p + eye, 3.0, 0.03)
-		look = atan2(to.x, to.z); var rg := 20.0 if f.kind == "polis" else 12.0
-		if not free or D > rg: v = to.normalized() * 2.5
-		else:
-			aiming = 1.0
-			if f.tell > 0:
-				f.tell -= dt
-				if f.tell <= 0: _foe_fire(f, D)
-			elif f.cd < 0 and f.busy < 0: f.tell = 0.85
-			else:
-				if randf() < dt * 0.5: f.strafe *= -1
-				v = Vector3(to.z, 0, -to.x).normalized() * f.strafe * 1.1
-		if D < 3.0: v = -to.normalized() * 1.6
-	else:
-		var t := f.home + Vector3(0, 0, 6.0 * f.way) - p; t.y = 0
-		if t.length() < 0.6: f.way *= -1
-		v = t.normalized() * 1.25; look = atan2(v.x, v.z)
-	if f.busy > 0: v = Vector3.ZERO
-	f.v = f.v.lerp(v, 1.0 - exp(-dt * 5)); f.root.position = _keep(p + f.v * dt)
-	f.face = lerp_angle(f.face, look, 1.0 - exp(-dt * 6)); f.root.rotation.y = f.face
-	f.arms.aim = move_toward(f.arms.aim, aiming if f.busy < 0 else 0.0, dt * 3.5); f.arms.dir = (hero.root.position + Vector3.UP * 1.25 - (p + eye)).normalized()
-	if f.busy <= 0:
-		var s := f.v.length()
-		if s > 2.0: _play(f, "run", 0.55)
-		elif s > 0.25: _play(f, "walk", s / 1.45)
-		else: _play(f, "idle")
+# ---------- a word with anybody: he greets, asks, they answer, he thanks
+func _talker() -> Dictionary:
+	if not conv.is_empty(): return {}
+	if room != "": return {"m": keeper, "q": null} if keeper and Town.d.folk.has(keeper.name) and keeper.root.position.distance_to(hero.root.position) < 3.1 else {}
+	if fear > 0 or foes.any(func(f): return not f.dead and f.see > 0.2): return {}
+	var b := {}; var D := 2.3; for q in crowd + sits: if q.down == 0 and not q.hurt and Town.d.folk.has(q.m.name): var L: float = q.pos().distance_to(hero.root.position); if L < D: D = L; b = {"m": q.m, "q": q}
+	return b
+func _chat_with(b: Dictionary) -> void:
+	var n: String = b.m.name; var f: Array = Town.d.folk[n]; var L: Array = Town.d.levon[f[1]]; S.tk[n] = S.tk.get(n, 0) + 1; var i: int = S.tk[n]
+	var A := func(j: int): return [L[j][0], L[j][1], 0]
+	var N := func(j: int): return ["t_%s_%d" % [n, j], f[j + 2], 1]
+	if b.q: b.q.part()
+	conv = {"m": b.m, "q": b.q, "i": -1, "t": 0.0, "L": [A.call(0), N.call(0), A.call(1), N.call(1), A.call(3)] if i == 1 else ([A.call(2), N.call(2), A.call(3)] if i == 2 else [A.call(i % 2 + 1), N.call(i % 2 + 1), A.call(3)])}
+func _conv(dt: float) -> void:
+	if conv.is_empty(): return
+	var c := conv
+	var end := func():
+		if c.has("v"): snd.stop(c.v)
+		hero.hush(); c.m.hush(); c.m.chat = false; conv = {}
+	if mode != "play" or (c.q and c.q.down > 0) or (fear > 0 and room == "") or c.m.root.position.distance_to(hero.root.position) > 4.6: end.call(); return
+	bark_t = maxf(bark_t, 3); if c.q: c.q.stop = 2; c.q.talk = true
+	c.t -= dt; if c.t > 0: return
+	c.i += 1; if c.i >= c.L.size(): end.call(); bark_t = 6; return
+	var q: Array = c.L[c.i]; c.m.chat = q[2] == 1; c.v = snd.voice(q[0], c.m if q[2] else hero, 1.05, q[1]); c.t = c.v.d + 0.22; say(("" if q[2] else "Levon: ") + '"%s"' % q[1], c.t + 0.3)
 
-func _foe_fire(f: Man, D: float) -> void:
-	f.cd = randf_range(1.5, 2.6); f.arms.kick = 1.0
-	var mz := f.gun.global_position + f.gun.global_basis.z * (0.85 if f.kind == "polis" else 0.26); var run := hero.v.length() / 5.6
-	var hit := randf() < clampf(0.78 - D * 0.017 - run * 0.42, 0.12, 0.8); var at := hero.root.position + Vector3.UP * 1.25
-	if not hit: at += Vector3(randf_range(0.5, 1.1) * (1 if randf() < 0.5 else -1), randf_range(-0.2, 0.7), 0)
-	var d := (at - mz).normalized(); _flash(mz); _smoke(mz, d); _snd("rifle" if f.kind == "polis" else "pistol", mz, 3.0)
-	if hit:
-		hp -= 17.0 if f.kind == "polis" else 12.0; shake = 0.9; ui.red.modulate.a = 0.75; _blood(at, d); _snd("hurt", at); _trace(mz, at)
-		if hp <= 0: hp = 0; hero.arms.aim = 0; aim = 0; hero.cur = ""; _play(hero, "dead", 1.0, 0.1); over = 0.01; _say("Levon has fallen. Click to try again.", 60.0)
-	else: _trace(mz, at + d * 12.0); _snd("stone", at + d * 4.0, -4.0)
+# ---------- close-up conversations
+func talk(m: Man, k: String, text: String, done := Callable()) -> void:
+	if bot: say(text, 6); if done.is_valid(): done.call()
+	if bot: return
+	keys.clear(); firing = false; var v := snd.voice(k, m, 1.0, text); tk = {"m": m, "v": v, "t": 0.0, "d": v.d + 0.5, "done": done, "h": _head(m)}; say(text, 99); show_mode("talk")
+func _head(m: Man) -> Vector3: return m.body.where("Head") + Vector3.UP * 0.075
+func hush() -> void:
+	if mode != "talk" or tk.t < 0.35: return
+	var q := tk; snd.stop(q.v); say_t = 0.01; hero.show_it(true); show_mode("play"); cd = 0.35; cam.attributes = null; if q.done.is_valid(): q.done.call()
+func _talk_step(dt: float) -> void:
+	var m: Man = tk.m; tk.t += dt; var y := m.root.rotation.y; var f := Vector3(sin(y), 0, cos(y)); var s := Vector3(cos(y), 0, -sin(y)); tk.h = tk.h.lerp(_head(m), minf(1, dt * 3)); var D: float = 1.02 - minf(0.14, tk.t * 0.02); cam.global_position = tk.h + f * D + s * 0.3 + Vector3.UP * 0.02; cam.look_at(tk.h + s * 0.075 - Vector3.UP * 0.035); cam.fov = 32
+	if cam.attributes == null: var a := CameraAttributesPractical.new(); a.dof_blur_far_enabled = true; a.dof_blur_far_distance = 1.6; a.dof_blur_far_transition = 2.5; a.dof_blur_amount = 0.09; cam.attributes = a
+	m.look_on = true; m.look = cam.global_position; if m != yusuf: m.pose(dt, 0, 0)
+	hero.show_it(false); if tk.t > tk.d: hush()
 
-func _guns() -> void:
-	for m: Man in [hero] + foes:
-		var h := m.hand.global_transform; var fw := m.root.global_basis.z
-		var grip := h.origin + h.basis.y.normalized() * 0.075
-		if m.dead or (m == hero and hp <= 0): m.gun.global_position = grip; continue
-		var rest := (h.basis.y.normalized() - Vector3.UP * 0.25).normalized()
-		if m.arms.two: rest = (fw * 0.45 + Vector3.UP * 0.55 + m.root.global_basis.x * 0.75).normalized()
-		var d := rest.slerp((m.arms.dir + Vector3.UP * m.arms.kick * 0.3).normalized(), m.arms.aim).normalized()
-		var x := Vector3.UP.cross(d)
-		x = x.normalized() if x.length() > 0.05 else m.root.global_basis.x
-		m.gun.global_transform = Transform3D(Basis(x, d.cross(x).normalized(), d), grip)
+# ---------- what one can do here
+func near() -> Dictionary:
+	var P := hero.root.position; if room != "": return _room_near()
+	var C: Dictionary = Town.d.church
+	if not S.got and Vector2(P.x - C.x, P.z - C.z).length() < 2.9:
+		var dx: float = P.x - C.x; var dz: float = P.z - C.z; var side := absf(dx) / 1.1 > absf(dz) / 0.55; var x: float = C.x + (1.58 if dx >= 0 else -1.58) if side else clampf(P.x, C.x - 0.8, C.x + 0.8); var z: float = clampf(P.z, C.z - 0.3, C.z + 0.3) if side else C.z + (1.02 if dz >= 0 else -1.02)
+		return {"t": "Take the parish registers", "d": 1.4, "f": _books, "p": {"k": "take", "x": x, "z": z, "a": atan2(C.x - x, C.z - z), "at": Vector3(C.x, Town.gh(C.z) + 1.1, C.z)}}
+	for i in Town.d.doors.size(): var d: Dictionary = Town.d.doors[i]; if not S.warned.has(i) and Vector2(P.x - d.x, P.z - d.z).length() < 2.2: return {"t": "Knock: " + d.name, "d": 0.95, "f": _knock.bind(i), "p": {"k": "door", "x": d.x - d.nx * 0.12, "z": d.z - d.nz * 0.12, "a": atan2(-d.nx, -d.nz)}}
+	for i in Town.d.caches.size(): var c: Dictionary = Town.d.caches[i]; if not S.cc.has(i) and Vector2(P.x - c.x, P.z - c.z).length() < 1.6: return {"t": "Take the cartridges", "d": 0.7, "f": func(): S.cc.append(i); S.res.revolver = mini(56, S.res.revolver + 14); S.hp = minf(100, S.hp + 25); snd.play("reload", 0.6); say("Fourteen cartridges, hidden under the lid by somebody who also expected this night.", 4)}
+	if S.boat and Vector2(P.x + 6, P.z - Town.QUAY).length() < 4.5: return {"t": "Get into the boat", "d": 0.8, "f": func(): talk(yusuf, "yusuf", 'Yusuf: "Get in. Keep your head down, and do not look back."', _finish)}
+	if S.hold <= 0 and not S.boat: for e in Town.d.ways: if absf(e.x - P.x) < 1.3 and absf(e.z - P.z) < 1.3: return {"t": "Go into " + Town.d.room[e.k][0], "d": 0.35, "f": _go_in.bind(e)}
+	var b := _talker(); return {"t": "Talk to " + Town.d.folk[b.m.name][0], "d": 0.3, "f": _chat_with.bind(b)} if not b.is_empty() else {}
+func _books() -> void:
+	S.got = 1; city.g.book.visible = false; snd.play("books", 0.8); snd.play("bell", 0.7); talk(sexton, "priest", 'Father Ghevont: "Three hundred families are in those books. They must not have them. Yusuf the boatman waits below the bridge."', func(): card("church"))
+	after(3, func(): snd.play("whistle", 0.5, hero.root.position + Vector3(-6, 1, 20), 1.0, 0.0, 3.0); Foe.make(self, "polis", -88, 2); Foe.make(self, "polis", -86, -2); Foe.make(self, "jandarma", -84, 0)); check()
+func _knock(i: int) -> void:
+	var d: Dictionary = Town.d.doors[i]; S.warned.append(i); ajar[i] = 4.0; snd.play("knock", 0.8); S.hp = minf(100, S.hp + 30)
+	# he steps back out of the way of the door; when it stands open, somebody comes out on to the threshold
+	var n := Vector3(d.nx, 0, d.nz); var r := Vector3(d.nz, 0, -d.nx); var o := Vector3(d.x, 0, d.z); var b := o + n * 1.2 + r * 0.6
+	after(0.55, func(): step_to = Town.on(b.x, b.z); step_a = atan2(-d.nx, -d.nz)); after(1.5, func(): city.doors[i] = 60.0; snd.play("door", 0.7))
+	after(2.1, func(): var m := Man.new(Town.d.who[i]); m.st = 2 if i == 3 else 0; var a := o - n * 0.95 + r * 0.12; var z := o - n * 0.26 + r * 0.12; a.y = Town.base(z.x, z.z) + 0.10; z.y = a.y; m.root.position = a; m.root.rotation.y = atan2(d.nx, d.nz); m.deck = true; npcs.append({"m": m, "d": i, "a": a, "z": z, "k": 0.0, "ph": 0, "t": 1.6}))
+var step_to := Vector3.INF
+var step_a := 0.0
+func _npc(n: Dictionary, dt: float) -> bool:   # out to the threshold, a word, back in, the door closes
+	var m: Man = n.m; var sp := 0.0
+	if n.ph == 0:
+		n.k = minf(1, n.k + dt / 0.75); sp = 0.9; if n.k >= 1: n.ph = 1; talk(m, "d%d" % n.d, Town.d.lines[n.d])
+	elif n.ph == 1: n.t -= dt; if n.t < 0 and mode == "play": n.ph = 2
+	else: n.k = maxf(0, n.k - dt / 0.9); sp = 0.8; if n.k < 0.45: city.doors[n.d] = 0.0
+	m.root.position = (n.a as Vector3).lerp(n.z, n.k); m.look_on = true; m.look = hero.root.position + Vector3.UP * 1.6; m.pose(dt, sp if mode == "play" else 0.0, 0, 0, 0, -1 if n.ph == 2 else 1); return n.ph < 2 or n.k > 0
 
-func _camera(dt: float) -> void:
-	if shot.has("shots"): return
-	var t := Time.get_ticks_msec() * 0.001
-	if not started: cam.global_position = Vector3(sin(t * 0.1) * 2.0, _floor(0, 9) + 2.0, 9); cam.look_at(Vector3(0, _floor(0, -30) + 5.0, -40)); return
-	var d := _look(); var r := Vector3(cos(yaw), 0, -sin(yaw)); var a := smoothstep(0.0, 1.0, aim)
-	var piv := hero.root.position + Vector3.UP * lerpf(1.55, 1.6, a) + r * lerpf(0.55, 0.62, a)
-	var want := piv - d * lerpf(3.1, 1.55, a); var c := _cx(want.z); want.x = clampf(want.x, c - 6.8, c + 6.8); want.y = maxf(want.y, _floor(want.x, want.z) + 0.25)
-	var fr := _clear(piv, want); want = piv.lerp(want, clampf(fr - 0.06, 0.15, 1.0))
-	cam_p = want if cam_p == Vector3.ZERO else cam_p.lerp(want, 1.0 - exp(-dt * 18))
-	cam.global_position = cam_p; cam.look_at(cam_p + d)
-	cam.rotation += Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * shake * shake * 0.012; cam.fov = lerpf(58, 42, a)
+# ---------- behind the doors: a step through the dark
+func _dark(f: Callable) -> void:
+	busy_t = 0.3; var t := create_tween(); t.tween_property(hud.ui.fade, "modulate:a", 1.0, 0.22); t.tween_callback(f); t.tween_interval(0.06); t.tween_property(hud.ui.fade, "modulate:a", 0.0, 0.35)
+var out := {}
+func _go_in(e: Dictionary) -> void:
+	snd.play("door", 0.7)
+	if bot: _enter(e)
+	else: _dark(_enter.bind(e))
+func _enter(e: Dictionary) -> void:
+	var k: String = e.k; var q: Dictionary = Town.d.rooms[k]; var r: Array = Town.d.room[k]; out = {"e": e, "h": S.hid}; room = k; S.hid = true; S.back = ""; rel = 0; hero.sw = 0; hero.set_gun(""); room_t = 0; Town.room_h = q.h; city.g["r_" + k].visible = true; city.indoors(true); var X: float = Town.d.rx[k]; var Y := Town.gh(5); var Z: float = Town.d.rz; hero.root.position = Vector3(X, Y, Z - 0.75)
+	for sx: float in [0.0, 0.5, -0.5, 0.9, -0.9]: if Town.is_free(X + sx, Z - 0.75, 0.40): hero.root.position.x = X + sx; break
+	hero.last = Vector3.INF; yaw = 0; pit = -0.04; vel = Vector3.ZERO; cam_y = Y; conv = {}; firing = false; keys.clear()
+	var alt: Dictionary = {"home": ["w_seamstress", "w_matron", "m_printer", "w_widow"], "sofa": ["w_carsaf", "w_grandmother", "m_coffee"], "groc": ["m_grocer", "m_simit", "m_hamal"], "cafe": ["m_waiter", "m_coffee"], "hotel": ["m_clerk", "m_levantine"], "tail": ["c_jurgen", "w_seamstress"], "cake": ["w_matron", "w_greek"], "book": ["m_poet", "c_alfred"]}; var h := absi(roundi(e.x * 7 + e.z * 13)); var seen: bool = S.rs2.has(k); var n: String = alt[k][h % alt[k].size()] if seen and alt.has(k) else r[1]
+	keeper = Man.new(n); if seen and h % 3: keeper.dye(h)
+	keeper.st = 2 if keeper.woman else 0; keeper.root.position = Vector3(X + q.keep[0], Y, Z - q.keep[1])
+	if k == "cafe": for w in [["m_tram", -0.6, 3.0, 0.4], ["c_alfred", 1.7, 4.2, 2.494]]: var m := Man.new(w[0]); m.deck = true; m.loop("drink"); m.root.position = Vector3(X + w[1] + sin(w[3]) * 0.66, Y + 0.13, Z - w[2] - cos(w[3]) * 0.66); m.root.rotation.y = atan2(-sin(w[3]), cos(w[3])); guests.append(m)
+	if not seen: S.rs2.append(k); after(0.8, func(): if room == k and keeper: var v := snd.voice("k_" + k, keeper, 1.0, r[2]); say('"%s"' % r[2], v.d + 1))
+func _go_out(back := false) -> void:
+	snd.play("door", 0.7)
+	if bot: _leave(back)
+	else: _dark(_leave.bind(back))
+func _leave(back: bool) -> void:
+	var e: Dictionary = out.e; city.g["r_" + room].visible = false; keeper.free_it(); keeper = null; for q in guests: q.free_it()
+	guests.clear(); conv = {}; hero.hush(); room = ""; city.indoors(false); city.tod = -1; if not out.h and not S.coat: S.hid = false; hero.set_gun(S.w)
+	var x: float = e.x; var z: float = e.z; var a := atan2(-e.nx, -e.nz); if back:
+		var bs := 1e9
+		for k in Town.d.streets: var q: Dictionary = Town.d.streets[k]; var zz := clampf(e.z, q.z0 + 3, q.z1 - 3); var d := Vector2(q.x - e.x, zz - e.z).length(); if d > 9 and d < bs: bs = d; x = q.x; z = zz; a = 0
+	hero.root.position = Town.push(Town.on(x, z)); hero.last = Vector3.INF; yaw = a; pit = 0; vel = Vector3.ZERO; cam_y = hero.root.position.y; keys.clear(); var n := 0
+	if back or room_t > 6: for f in foes: if not f.dead and f.see > 0: n += 1 if f.see > 0.2 else 0; f.lose()
+	if n: say("They have gone past. Nobody saw which door it was.", 4)
+func _deed(k: String) -> void:
+	var heal := {"farm": 100, "cafe": 40, "cake": 40, "groc": 40, "home": 100, "sofa": 50, "bath": 40, "masj": 40}; if heal.has(k): S.hp = minf(100, S.hp + heal[k])
+	var T := {"press": 'Beside the lead type: fourteen cartridges and a note, "For whoever still needs them."', "book": 'Daniel Varuzhan, "The Song of the Bread". The pages are not cut yet. He was arrested this same night.', "farm": "A clean bandage, and no question about how it happened.", "cafe": "Hot, bitter, and drunk standing up.", "tail": "Another man's coat. The weapon disappears under it.", "cake": "Honey and walnuts, wrapped in newspaper.", "foto": "Whole families in their best clothes. Half of these streets hang on this wall.", "groc": "Bread, olives, a piece of cheese in your pocket.", "home": "For one minute it is an ordinary evening.", "sofa": "Tea in a small glass, and a hand on your shoulder.", "school": "Thirty-eight letters in a child's hand. The last line stops in the middle of a word.", "bath": "Warm water. The powder comes off your hands.", "masj": "It is quiet. Outside somebody runs past and does not stop."}
+	if k == "hotel": _go_out(true); return
+	S.deed.append(k); if k == "press": S.res.revolver = mini(56, S.res.revolver + 14); snd.play("reload", 0.6)
+	if k == "tail": S.coat = 1; for f in foes: f.lose()
+	say(T[k], 5)
+func _room_near() -> Dictionary:
+	var P := hero.root.position; var X: float = Town.d.rx[room]; if absf(P.x - X) < 1.1 and P.z > Town.d.rz - 1.5 and room_t > 0.6: return {"t": "Go back out to the street", "d": 0.35, "f": _go_out}
+	if keeper and not S.deed.has(room) and keeper.root.position.distance_to(P) < 3.1 and room_t > 1.2: return {"t": Town.d.room[room][3], "d": 0.7, "f": _deed.bind(room)}
+	var b := _talker(); return {"t": "Talk to " + Town.d.folk[b.m.name][0], "d": 0.3, "f": _chat_with.bind(b)} if not b.is_empty() else {}
+func _room_step(dt: float) -> void:
+	room_t += dt; for q in guests: q.pose(dt, 0, 0)
+	if keeper: var P := hero.root.position; var k := keeper.root.position; var d := k.distance_to(P); if d < 5: keeper.face_to(atan2(P.x - k.x, P.z - k.z), dt, 3)
+	if keeper: keeper.look_on = true; keeper.look = hero.root.position + Vector3.UP * 1.62; keeper.pose(dt, 0, 0)
 
-# ---------- smoke, sparks, dust, blood
-func _flash(p: Vector3) -> void:
-	var l := OmniLight3D.new(); l.light_color = Color(1, 0.75, 0.4); l.light_energy = 6; l.omni_range = 7; add_child(l); l.global_position = p
-	_puff(p, 6, Color(1, 0.75, 0.35), 0.05, 0.06, 2.0, Vector3.ZERO, true)
-	var t := create_tween(); t.tween_property(l, "light_energy", 0.0, 0.09); t.tween_callback(l.queue_free)
-func _smoke(p: Vector3, d: Vector3) -> void: _puff(p, 14, Color(0.85, 0.82, 0.78, 0.28), 0.10, 1.4, 1.2, d)
-func _dust(p: Vector3) -> void: _puff(p, 16, Color(0.75, 0.68, 0.58, 0.5), 0.06, 0.7, 1.4, Vector3.UP)
-func _blood(p: Vector3, d: Vector3) -> void: _puff(p, 26, Color(0.30, 0.015, 0.01), 0.012, 0.8, 2.6, d, false, 9.8)
+# ---------- story
+func goal() -> Array:
+	var C: Dictionary = Town.d.church; var P := hero.root.position; if room != "": return [Vector3(Town.d.rx[room], Town.gh(5) + 1.9, Town.d.rz), "Inside " + Town.d.room[room][0]]
+	if not S.got: return [Vector3(C.x, Town.gh(C.z) + 2.1, C.z), "Save the parish registers"]
+	if S.boat: return [Vector3(-6, 3.2, Town.QUAY - 3), "Get into the boat"]
+	if S.hold > 0: return [Vector3(city.g.boat.position.x, 3, city.g.boat.position.z), "Hold the quay"]
+	var z := maxf(-340, P.z - 30); return [Vector3(Town.cx(z), Town.gh(z) + 1.8, z), "Reach the quay"]
+func _whistle(p: Vector3) -> void: snd.play("whistle", 0.5, p + Vector3.UP, 1.0, 0.0, 3.0)
+func _story(dt: float) -> void:
+	var P := hero.root.position
+	if room == "":
+		if S.got: for q in [["tower", -172], ["stairs", -240], ["quay", -330]]: if P.z < q[1]: card(q[0]); if mode == "card": return
+		var W: Array = Town.d.waves
+		for i in W.size():
+			if P.z < W[i][0] and not S.done.has(i) and (i < 2 or S.got):
+				S.done[i] = 1; check(); var hid: bool = S.hid and S.hold <= 0; for a in W[i][1]: Foe.make(self, a[0], a[1], a[2])
+				if not hid: _whistle(foes[-1].pos() if foes.size() else P)
+				if W[i].size() > 2 and not hid:
+					var b: Foe = null; for f in foes: if not f.dead and (b == null or f.pos().distance_to(P) < b.pos().distance_to(P)): b = f
+					say('"%s"' % W[i][2], 3); if b: snd.voice("w%d" % i, b.m, 0.8, W[i][2])
+		if not S.got and P.z < -123.5: hero.root.position.z = -123.5; if say_t <= 0: say("The registers are still in the church. If the police take them, they have every address.")
+		if S.got and P.z < -338 and S.hold == 0 and not S.boat: S.hold = 55.0; check(); S.nw = 6.0; say("Yusuf is rowing across. Hold the quay until he lands.", 5)
+		if S.hold > 0:
+			S.hold -= dt; S.nw -= dt; if S.nw < 0 and S.hold > 6: S.nw = 11.0; _whistle(P + Vector3(0, 0, 24)); for i in 3: Foe.make(self, ["polis", "jandarma", "sabre", "polis"].pick_random(), -344 - randf() * 22 if i else -331.0, 0, 44.0 if i == 1 else (-44.0 if i == 2 else randf_range(-3, 3)))
+			if S.hold <= 0: S.hold = -1.0; S.boat = 1; check(); say('Yusuf: "Now, brother! Into the boat!"', 6)
+		S.idle += dt; if absf(P.z - S.lz) > 25: S.idle = 0.0; S.lz = P.z
+		if S.hid: S.idle = minf(S.idle, 30)
+		if S.idle > 40 and S.hold <= 0 and not S.boat and not args.has("still"): S.idle = 8.0; var z := minf(6, P.z + 34); if foes.filter(func(f): return not f.dead).size() < 5: _whistle(Vector3(P.x, P.y, z)); for e in [[z, 1.5], [z + 1.5, -1.5]]: var f := Foe.make(self, "polis", e[0], e[1]); if f: f.see = 1.0
+		var L: Variant = Town.lane(P.x, P.z)
+		if L and Town.d.streets.has(L.d):
+			if not S.sd: S.sd = 1; if say_t <= 0.5: say("The lanes behind the street. The police watch them too, but there are fewer of them.", 5)
+			if not S.dd.has(L.d) and S.hold <= 0: S.dd.append(L.d); for w in Town.d.watch[L.d]: if absf(w[1] - P.z) > 13 or absf(P.x - Town.d.streets[L.d].x) > 14: Foe.make(self, w[0], w[1], 0, Town.d.streets[L.d].x + randf_range(-1, 1))
+	for i in Town.d.caches.size(): city.g["box%d" % i].visible = not S.cc.has(i)
+	var n := near(); var u: Label = hud.ui.use; u.visible = not n.is_empty(); hud.ui.ub.visible = u.visible
+	if n.is_empty(): use_t = 0; pull = {}; return
+	u.text = ("Hold △. " if pad else "Hold E. ") + n.t; var uw: float = hud.F.b.get_string_size(u.text, 0, -1, 17).x
+	if keys.get(KEY_E, false):
+		pull = n.get("p", {}); var there: bool = pull.is_empty() or Vector2(pull.x - P.x, pull.z - P.z).length() < 0.28; use_t += dt if there else dt * 0.5
+		if use_t > n.d: use_t = 0; pull = {}; keys[KEY_E] = false; n.f.call()
+	else: use_t = 0; pull = {}
+	hud.ui.ub.position.x = -uw / 2; hud.ui.ub.size.x = uw * minf(1, use_t / n.d)
+func _places(dt: float) -> void:
+	place_t -= dt; hud.ui.place.modulate.a = clampf(minf(7 - place_t, place_t) * 1.25, 0, 1)
+	if room != "" or place_t > -1.5: return
+	var P := hero.root.position; for i in Town.d.places.size(): var q: Array = Town.d.places[i]; if not S.pl.has(i) and P.x > q[0] and P.x < q[1] and P.z > q[2] and P.z < q[3] and not foes.any(func(f): return not f.dead and f.see > 0.2 and f.vis): S.pl.append(i); hud.ui.place_hy.text = q[5]; hud.ui.place_en.text = q[4]; hud.ui.place_en.position.y = 24 + 24.65 * hud.ui.place_hy.get_line_count() + (22.95 - hud.F.r.get_height(17)) / 2; place_t = 7; return
 
-func _puff(p: Vector3, n: int, c: Color, size: float, life: float, speed: float, d := Vector3.UP, glow := false, grav := 0.0) -> void:
-	var g := CPUParticles3D.new(); g.one_shot = true; g.explosiveness = 0.95; g.amount = n; g.lifetime = life; g.direction = d if d != Vector3.ZERO else Vector3.UP; g.spread = 180.0 if d == Vector3.ZERO else 28.0; g.initial_velocity_min = speed * 0.3; g.initial_velocity_max = speed; g.gravity = Vector3(0, -grav if grav > 0 else 0.25, 0); g.scale_amount_min = 0.6; g.scale_amount_max = 1.6
-	if grav == 0: g.damping_min = 1.0; g.damping_max = 2.0
-	var q := QuadMesh.new(); q.size = Vector2.ONE * size * (2.0 if grav > 0 else 4.0); var m := StandardMaterial3D.new(); m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES; m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.vertex_color_use_as_albedo = true; m.albedo_texture = _soft(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED if glow else BaseMaterial3D.SHADING_MODE_PER_PIXEL
-	if glow: m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD; m.albedo_color = Color(3, 3, 3)
-	q.material = m; g.mesh = q; var gr := Gradient.new(); gr.set_color(0, c); gr.set_color(1, Color(c.r, c.g, c.b, 0.0 if grav == 0 else c.a)); g.color_ramp = gr
-	add_child(g); g.global_position = p; g.emitting = true; get_tree().create_timer(life + 0.3).timeout.connect(g.queue_free)
+# ---------- the boat, the end, the arrest
+func _boat(dt: float) -> void:
+	var b: Node3D = city.g.boat; var sail := mode in ["sail", "end"]; if not sail: b.position = Vector3(-6, 0, -401.5 if S.boat else (lerpf(-401.5, -540, clampf(S.hold / 55, 0, 1)) if S.hold > 0 else -540.0))
+	b.position.y = sin(now * 1.3) * 0.07; row_a = lerpf(row_a, 1.0 if sail or (S.hold > 0 and not S.boat) else 0.1, minf(1, dt * 1.5)); row_p += dt * (0.7 + 1.35 * row_a); yusuf.hold = []
+	for s in [-1, 1]: var o: Node3D = city.g["oar%d" % s]; o.rotation = Vector3(0, s * sin(row_p) * 0.5 * row_a, -s * (0.22 + 0.12 * cos(row_p) * row_a)); yusuf.hold.append(o.global_transform * Vector3(-s * 0.62, 0, 0))
+	if yusuf.hold[0].x < yusuf.hold[1].x: yusuf.hold.reverse()
+	yusuf.root.position = b.position + Vector3(0, 0.84, 0.9); yusuf.root.rotation.y = PI; yusuf.lean = 0.1 - cos(row_p) * 0.2 * row_a; yusuf.hw = lerpf(yusuf.hw, 0.0 if mode == "talk" else 1.0, minf(1, dt * 4)); if yusuf.root.visible: yusuf.pose(dt, 0, 0)
+func _finish() -> void:
+	end_t = 0; for f in foes: f.m.free_it()
+	foes.clear(); hero.set_gun(""); hero.deck = true; hero.loop("sit"); hud.ui.score.text = "You carried out the registers and warned %d of %d households. Yusuf, a Muslim boatman, rowed you across. In 1915 some Muslims did hide and help Armenians, at great risk." % [S.warned.size(), Town.d.doors.size()]; show_mode("sail")
+func _sail(dt: float) -> void:
+	end_t += dt; var b: Node3D = city.g.boat; b.position = Vector3(-6 - end_t * 0.3, b.position.y, lerpf(-402, -520, clampf(end_t / 26, 0, 1))); hero.root.position = b.position + Vector3(0, 0.84, -1.6); hero.root.rotation.y = 0; hero.pose(dt, 0, 0); hero.show_it(true); var e := clampf((end_t - 3.2) / 6.3, 0, 1); e = e * e * (3 - 2 * e); var p := b.position; cam.global_position = Vector3(p.x + lerpf(2.3 + end_t * 0.05, 5.5, e), lerpf(2.15, 3.6, e), p.z + lerpf(2.0, -8, e)); var far := (Vector3(p.x - 4, 15, -300) - cam.global_position).normalized(); var close := (hero.root.position + Vector3(0.1, 0.62, 0.75) - cam.global_position).normalized(); cam.look_at(cam.global_position + close.lerp(far, e)); cam.fov = 60; city.time(1); if mode == "sail" and end_t > 9: show_mode("end")
+func _taken(dt: float) -> void:   # the weapon falls, he goes down with his hands on his head, they close in
+	taken_t += dt; if hero.weapon != "": hero.set_gun("")
+	if hero.busy != "": hero.release()
+	var P := hero.root.position; P.y = lerpf(P.y, Town.base(P.x, P.z), minf(1, dt * 10)); hero.root.position = P; hero.hop = false; hero.cw = Body.ss(0.15, 1.1, taken_t); hero.ill = 0; hero.tw = lerpf(hero.tw, 0, minf(1, dt * 5)); hero.sp = 0; hero.rl = -1; hero.look_on = false; hero.pose(dt, 0, 0, 0, 1.0); hero.show_it(true); var i := 0
+	for f in foes:
+		if f.dead: f.step(dt); continue
+		var v: Vector3 = P - f.pos(); v.y = 0; var d := v.length(); var want := 2.0 + (i % 3) * 0.45; i += 1; f.sp = lerpf(f.sp, minf(2.1, (d - want) * 1.6) if d > want and d < 45 else 0.0, minf(1, dt * 5)); if f.sp > 0.08: f.m.root.position = Town.walk(f.pos(), v.x / d * f.sp, v.z / d * f.sp, dt)
+		for o in foes: if o != f and not o.dead: var q: Vector3 = f.pos() - o.pos(); q.y = 0; if q.length() < 1 and q.length() > 0: f.m.root.position += q.normalized() * dt
+		f.m.face_to(atan2(v.x, v.z), dt, 6); f.m.tw = 0; f.m.rl = -1; f.m.sup = 0; f.m.pt = 0; f.m.look_on = true; f.m.look = P + Vector3.UP; if f.m.busy == "slash": f.m.release()
+		f.m.pose(dt, f.sp, 1.0 if f.kind != "sabre" and d < 14 and i < 3 else 0.0, -0.18)
+	var o := P + Vector3.UP; var dr := Vector3(sin(yaw), 0.52, cos(yaw)).normalized(); var L := minf(6.2, maxf(1.2, Town.cast(o, dr, 6.6) - 0.35)); cam.global_position = cam.global_position.lerp(o + dr * L, minf(1, dt * (0.35 + Body.ss(0, 1.5, taken_t) * 1.1))); var q := cam.global_basis.get_rotation_quaternion(); var t := cam.global_transform.looking_at(o - Vector3.UP * 0.25 - Vector3(cos(yaw), 0, -sin(yaw)) * L * 0.3 * Body.ss(0.2, 2, taken_t)).basis.get_rotation_quaternion(); cam.global_basis = Basis(q.slerp(t, minf(1, dt * 2.2)))
 
-var _soft_t: GradientTexture2D
-func _soft() -> GradientTexture2D:
-	if _soft_t == null:
-		_soft_t = GradientTexture2D.new(); _soft_t.fill = GradientTexture2D.FILL_RADIAL; _soft_t.fill_from = Vector2(0.5, 0.5); _soft_t.fill_to = Vector2(1.0, 0.5); var g := Gradient.new(); g.set_color(0, Color.WHITE); g.set_color(1, Color(1, 1, 1, 0)); _soft_t.gradient = g
-	return _soft_t
-
-func _trace(a: Vector3, b: Vector3) -> void:
-	var L := a.distance_to(b)
-	if L < 0.5: return
-	var m := MeshInstance3D.new(); var c := BoxMesh.new(); c.size = Vector3(0.012, 0.012, L); var q := StandardMaterial3D.new(); q.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; q.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; q.albedo_color = Color(1, 0.86, 0.6, 0.35); c.material = q; m.mesh = c; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(m); m.look_at_from_position((a + b) * 0.5, b, Vector3.UP if absf((b - a).normalized().y) < 0.98 else Vector3.RIGHT)
-	var t := create_tween(); t.tween_property(q, "albedo_color:a", 0.0, 0.12); t.tween_callback(m.queue_free)
-
-# ---------- signs on the screen
-func _hud() -> void:
-	var cl := CanvasLayer.new(); add_child(cl)
-	var red := ColorRect.new(); red.color = Color(0.5, 0.02, 0.02, 0.45); red.set_anchors_preset(Control.PRESET_FULL_RECT); red.modulate.a = 0; red.mouse_filter = Control.MOUSE_FILTER_IGNORE; cl.add_child(red); ui.red = red
-	var hud := Control.new(); hud.set_anchors_preset(Control.PRESET_FULL_RECT); hud.mouse_filter = Control.MOUSE_FILTER_IGNORE; hud.visible = false; cl.add_child(hud); ui.hud = hud
-	ui.say = _label(hud, "", 22, Control.PRESET_BOTTOM_WIDE, Vector4(120, -130, -120, -50), HORIZONTAL_ALIGNMENT_CENTER)
-	ui.ammo = _label(hud, "7", 34, Control.PRESET_BOTTOM_RIGHT, Vector4(-220, -76, -28, -24), HORIZONTAL_ALIGNMENT_RIGHT)
-	_label(hud, "Levon", 16, Control.PRESET_BOTTOM_LEFT, Vector4(28, -74, 200, -50), HORIZONTAL_ALIGNMENT_LEFT)
-	var back := ColorRect.new(); back.color = Color(0, 0, 0, 0.45); hud.add_child(back); back.set_anchors_preset(Control.PRESET_BOTTOM_LEFT); back.offset_left = 28; back.offset_top = -42; back.offset_right = 268; back.offset_bottom = -34
-	var bar := ColorRect.new(); bar.color = Color(0.97, 0.93, 0.84); back.add_child(bar); bar.size = Vector2(240, 8); ui.bar = bar
-	var dot := ColorRect.new(); dot.color = Color(1, 0.95, 0.85, 0.9); hud.add_child(dot); dot.set_anchors_preset(Control.PRESET_CENTER); dot.offset_left = -2; dot.offset_top = -2; dot.offset_right = 2; dot.offset_bottom = 2; ui.dot = dot
-	ui.fps = _label(hud, "", 14, Control.PRESET_TOP_RIGHT, Vector4(-200, 14, -20, 40), HORIZONTAL_ALIGNMENT_RIGHT)
-	var menu := ColorRect.new(); menu.color = Color(0.02, 0.03, 0.07, 0.5); menu.set_anchors_preset(Control.PRESET_FULL_RECT); menu.mouse_filter = Control.MOUSE_FILTER_IGNORE; cl.add_child(menu); ui.menu = menu
-	_label(menu, "1915", 110, Control.PRESET_CENTER, Vector4(-400, -170, 400, -40), HORIZONTAL_ALIGNMENT_CENTER)
-	_label(menu, "A trial in the Godot engine: one street, Levon and two policemen", 24, Control.PRESET_CENTER, Vector4(-500, -30, 500, 10), HORIZONTAL_ALIGNMENT_CENTER)
-	_label(menu, "W A S D walk   Shift run   right mouse button aim   left mouse button shoot   R reload\n\nClick to begin", 19, Control.PRESET_CENTER, Vector4(-560, 40, 560, 140), HORIZONTAL_ALIGNMENT_CENTER)
-
-func _label(p: Control, t: String, s: int, pre: int, o: Vector4, al: int) -> Label:
-	var l := Label.new(); l.text = t; l.add_theme_font_size_override("font_size", s); l.add_theme_color_override("font_color", Color(0.98, 0.94, 0.86)); l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.75)); l.add_theme_constant_override("outline_size", 6); l.horizontal_alignment = al; l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if s < 30 else TextServer.AUTOWRAP_OFF; l.mouse_filter = Control.MOUSE_FILTER_IGNORE; p.add_child(l); l.set_anchors_preset(pre); l.offset_left = o.x; l.offset_top = o.y; l.offset_right = o.z; l.offset_bottom = o.w; return l
-
-var say_t := 0.0
-func _say(t: String, s: float) -> void: ui.say.text = t; say_t = s
-
-func _hud_step(dt: float) -> void:
-	say_t -= dt
-	if say_t < 0: ui.say.text = ""
-	ui.red.modulate.a = move_toward(ui.red.modulate.a, 0.35 if hp > 0 and hp < 30 else 0.0, dt * 1.6)
-	ui.ammo.text = "..." if reload_t > 0 else "%d" % ammo; ui.bar.size.x = 240.0 * hp / 100.0; ui.dot.visible = aim > 0.3 and hp > 0; ui.fps.text = "%d fps" % Engine.get_frames_per_second()
-
-# ---------- for checking: it plays by itself, or takes pictures
-var bot_t := 0.0
-func _bot() -> Array:
-	bot_t += get_process_delta_time()
-	var f: Man = null
-	for q in foes:
-		if not q.dead and (f == null or q.root.position.distance_to(hero.root.position) < f.root.position.distance_to(hero.root.position)): f = q
-	if f == null or bot_t > 90.0: print("BOT ", "WON" if f == null else "TIME", " hp ", hp, " t ", snappedf(bot_t, 0.1), " fps ", Engine.get_frames_per_second()); get_tree().quit(); return [Vector2.ZERO, false, false]
-	var t := f.root.position + Vector3.UP * 1.25 - cam.global_position; var D := t.length()
-	yaw = lerp_angle(yaw, atan2(-t.x, -t.z), 0.2); pitch = lerpf(pitch, -asin(clampf(t.y / D, -1, 1)), 0.2)
-	if D < 22 and aim > 0.95 and absf(angle_difference(yaw, atan2(-t.x, -t.z))) < 0.01: _fire()
-	return [Vector2(0.6 if fmod(bot_t, 3) < 1.5 else -0.6, 1.0 if D > 16 else 0.0), D < 24, D > 30]
-
-func _shots() -> void:
-	ui.hud.visible = false
-	for i in 40: await get_tree().process_frame
-	var L := [["a", Vector3(1.2, 1.9, 7.6), Vector3(0, 1.4, -20)], ["b", Vector3(1.6, 1.6, 6.2), Vector3(0, 1.15, 4)], ["c", Vector3(0.6, 1.5, 1.6), Vector3(0, 1.3, 4)], ["d", Vector3(-1.0, 1.5, -34.2), Vector3(-3, 1.2, -38)], ["e", Vector3(-3, 1.7, -8), Vector3(7, 2.4, -16)]]
-	for q in L:
-		if q[0] == "c": aim = 1.0
-		hero.arms.aim = 1.0 if q[0] == "c" else 0.0; hero.arms.dir = Vector3(0, 0.02, -1); foes[0].root.position = Vector3(-3, _floor(-3, -38), -38); set_process(q[0] == "a")
-		cam.global_position = q[1] + Vector3.UP * _floor(q[1].x, q[1].z); cam.look_at(q[2] + Vector3.UP * _floor(q[2].x, q[2].z))
-		for i in 12: _guns(); await get_tree().process_frame
-		await RenderingServer.frame_post_draw
-		get_viewport().get_texture().get_image().save_jpg(OS.get_environment("SHOTS") + "/gd_%s.jpg" % q[0], 0.9)
-	print("SHOTS fps ", Engine.get_frames_per_second(), " ", RenderingServer.get_video_adapter_name(), " tris ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
-	get_tree().quit()
+func make_lamp() -> Node3D:
+	var n: Node3D = (load("res://assets/lamp.glb") as PackedScene).instantiate(); add_child(n); var m := MeshInstance3D.new(); var s := SphereMesh.new(); s.radius = 0.036; s.height = 0.11; m.mesh = s; var q := StandardMaterial3D.new(); q.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; q.albedo_color = Color(3.0, 1.7, 0.6); m.material_override = q; m.position.y = -0.215; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.add_child(m); var l := OmniLight3D.new(); l.light_color = Color(1, 0.66, 0.34); l.light_energy = 1.0; l.omni_range = 5.0; l.position.y = -0.2; n.add_child(l); return n

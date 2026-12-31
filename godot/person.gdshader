@@ -1,19 +1,56 @@
 shader_type spatial;
 render_mode cull_disabled;
-// Clothes from the model, the face from a large portrait laid over the front of the head
+#include "res://haze.gdshaderinc"
+varying vec3 wp;
+void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+// Clothes from the model, the face from a large portrait laid over the front of the head: eyes that close, a mouth that opens.
+// COLOR: r where the portrait lies, g where there is cloth, b above the belt. UV2 runs over the portrait.
 uniform sampler2D map : source_color, filter_linear_mipmap_anisotropic;
 uniform sampler2D nmap : hint_normal, filter_linear_mipmap_anisotropic;
 uniform sampler2D face : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
-uniform float hurt = 0.0;
+uniform float has_face = 0.0;
+uniform vec4 dye = vec4(1.0, 1.0, 1.0, 0.0);
+uniform vec4 dye2 = vec4(1.0, 1.0, 1.0, 0.0);
+uniform vec4 eye0;
+uniform vec4 eye1;
+uniform vec4 mouth;
+uniform float size = 0.36;
+uniform float blink = 0.0;
+uniform float talk = 0.0;
+void lid(inout vec3 c, vec4 e, vec2 u) {
+	vec2 q = (u - e.xy) / vec2(e.z * 1.12, e.w * 1.5 + 0.0015);
+	float in0 = 1.0 - smoothstep(0.8, 1.0, dot(q, q));
+	if (in0 <= 0.0) return;
+	float top = e.w * 1.25 * sqrt(max(1.0 - q.x * q.x, 0.0)), line = mix(top, -top * 0.75, blink), y = e.y - u.y;
+	vec3 s = textureLod(face, vec2(mix(e.x, u.x, 0.8), e.y - e.w * 1.75 - 0.012 - (y - line) * 0.25), 2.0).rgb;
+	vec3 l = mix(s * mix(0.88, 0.66, smoothstep(0.0, e.w * 2.2, y - line)), vec3(0.05, 0.03, 0.025), smoothstep(0.0045, 0.0, abs(y - line)) * 0.8);
+	c = mix(c, l, smoothstep(line - 0.0014, line + 0.0011, y) * in0);
+}
 void fragment() {
-	vec4 f = texture(face, UV2);
 	vec2 inside = step(vec2(0.0), UV2) * step(UV2, vec2(1.0));
-	float k = f.a * COLOR.r * inside.x * inside.y;
-	ALBEDO = mix(texture(map, UV).rgb, f.rgb, k);
-	ALBEDO = mix(ALBEDO, vec3(0.35, 0.02, 0.01), hurt * 0.25);
+	float on = inside.x * inside.y, dx = (UV2.x - mouth.x) / mouth.z, ly = mouth.y - mouth.w * min(dx * dx, 1.4);
+	vec2 u = UV2;   // the jaw drops: the lower face is taken from a little higher up
+	float low = smoothstep(ly - 0.006, ly + 0.010, UV2.y) * (1.0 - smoothstep(0.12, 0.2, UV2.y - ly)) * (1.0 - smoothstep(1.2, 2.4, abs(dx)));
+	u.y -= talk * low * 0.030;
+	vec4 f = texture(face, u, -0.5);
+	float k = f.a * COLOR.r * on * has_face;
+	vec3 base = texture(map, UV, -0.7).rgb;
+	vec4 dy = mix(dye2, dye, COLOR.b);
+	base = mix(base, dy.rgb * (dot(base, vec3(0.3, 0.6, 0.1)) * 1.7 + 0.02), dy.a * COLOR.g);
+	vec3 c = mix(base, f.rgb, k);
+	if (k > 0.05) {
+		vec3 e = f.rgb;
+		if (blink > 0.02) { lid(e, eye0, UV2); lid(e, eye1, UV2); }
+		float h = 0.026 * talk * max(0.0, 1.0 - dx * dx * 1.1), y = UV2.y - ly - h * 0.55;
+		if (h > 0.0008) e = mix(e, mix(vec3(0.045, 0.012, 0.012), vec3(0.42, 0.38, 0.33), smoothstep(-h * 0.2, -h * 0.8, y) * 0.55 * (1.0 - dx * dx)), smoothstep(h, h * 0.55, abs(y)));
+		c = mix(base, e, k);
+	}
+	ALBEDO = FRONT_FACING ? c : c * 0.34;
 	NORMAL_MAP = texture(nmap, UV).rgb;
-	NORMAL_MAP_DEPTH = mix(1.2, 0.2, k);
-	ROUGHNESS = mix(0.82, 0.5, k);
-	RIM = 0.08;
-	RIM_TINT = 0.6;
+	NORMAL_MAP_DEPTH = mix(1.25, 0.25, k);
+	ROUGHNESS = mix(0.82, 0.52, k);
+	SPECULAR = 0.5;
+	FOG = haze(wp, CAMERA_POSITION_WORLD);
+	float fz = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.2);
+	EMISSION = c * vec3(0.10, 0.035, 0.02) * k + (c * 0.8 + 0.035) * fz * mix(haze_cool, haze_warm, 0.35) * 0.75;
 }

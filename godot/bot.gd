@@ -1,0 +1,114 @@
+class_name Bot extends Node
+# For checking: plays the whole game by itself, or puts the camera somewhere and takes pictures.
+#   godot --path . -- bot quiet        plays to the end and prints how it went
+#   godot --path . -- shots=file.json  [{"n":"name","do":"any line of GDScript on g","t":seconds}, ...], pictures go to $SHOTS
+var g: Node
+var films := false
+var kind := ""
+var list: Array = []
+var t := 0.0
+var deaths := 0
+var side := 0.0
+var l := Vector2.ZERO
+var n := 0
+var t0 := 0
+var busy := false
+var watch: Watch
+var eye: Array = []   # [x, y, z, look x, y, z, fov] around Levon, forward is where he looks
+const PTS := [[0, 0], [-55, 0], [-86, -7], [-126, -7], [-155, 0], [-180, 3], [-228, 2], [-246, 0], [-275, 9], [-312, 0], [-340, -1]]
+
+func begin(a: PackedStringArray) -> void:
+	for x in a: if x.begins_with("shots="): kind = "shots"; list = JSON.parse_string(FileAccess.get_file_as_string(x.substr(6)))
+	if a.has("bot"): kind = "bot"; g.start(); t0 = Time.get_ticks_msec()
+	if kind == "shots": films = true; g.start()
+	if a.has("watch"): watch = Watch.new(); watch.g = g; g.add_child(watch); get_tree().process_frame.connect(watch.look)
+	if a.has("hands"): kind = "hands"; g.bot = null; _hands(); return
+	if kind == "": g.bot = null; queue_free()
+func ex(code: String) -> Variant:
+	var s := GDScript.new(); s.source_code = "extends RefCounted\nfunc run(g, b):\n\t" + code.replace("\n", "\n\t") + "\n"; var e := s.reload(); if e: print("BAD ", code); return null
+	return s.new().run(g, self)
+func frame(raw: float) -> void:
+	if kind == "shots":
+		g._cine_step(raw); g.step(raw * g.slow); _eye(); if not busy: busy = true; _shots()
+		return
+	if watch: if kind == "bot": g._cine_step(raw); _play(raw * g.slow)
+	if not watch: for i in 4: if kind == "bot": _play(0.045)
+func _eye() -> void:
+	if eye.is_empty(): return
+	var P: Vector3 = g.hero.root.position; var f: Vector3 = g.flat(); var r := Vector3(-f.z, 0, f.x); var q := func(a: float, b: float, c: float) -> Vector3: return P + r * a + Vector3.UP * b + f * c
+	g.cam.global_position = q.call(eye[0], eye[1], eye[2]); g.cam.look_at(q.call(eye[3], eye[4], eye[5])); g.cam.fov = eye[6]; g.hero.show_it(true)
+func _shots() -> void:
+	for q in list:
+		await ex(q.do); await get_tree().create_timer(q.get("t", 0.5)).timeout
+		await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_jpg(OS.get_environment("SHOTS") + "/%s.jpg" % q.n, 0.9); print("SHOT ", q.n, " fps ", Engine.get_frames_per_second(), " tris ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), " calls ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), " cpu ", snappedf(Performance.get_monitor(Performance.TIME_PROCESS) * 1000, 0.1))
+	get_tree().quit()
+# the same keys and clicks a player uses, one after the other; every line must say ok
+func key(k: int, on: bool) -> void: var e := InputEventKey.new(); e.physical_keycode = k as Key; e.keycode = k as Key; e.pressed = on; Input.parse_input_event(e)
+func tap(k: int) -> void: key(k, true); await wait(0.06); key(k, false)
+func mouse(b: int, on: bool) -> void: var e := InputEventMouseButton.new(); e.button_index = b as MouseButton; e.pressed = on; e.position = Vector2(640, 300); Input.parse_input_event(e)
+func wait(s: float) -> void:   # seconds of the game, so that a busy computer does not spoil the check
+	while s > 0: await get_tree().process_frame; s -= minf(get_process_delta_time(), 0.05)
+func near_keeper() -> Vector3:   # a free place from which one can speak with whoever keeps the room
+	var k: Vector3 = g.keeper.root.position; for r: float in [1.2, 1.6, 2.0, 2.4, 2.8]: for i in 16: var p := k + Vector3(sin(i * TAU / 16), 0, cos(i * TAU / 16)) * r; if Town.is_free(p.x, p.z, 0.4): return p
+	return g.hero.root.position
+func ok(n: String, c: bool) -> void: print("ok   " if c else "FAIL ", n); if not c: bad += 1
+var bad := 0
+func _hands() -> void:
+	ok("menu stands", g.mode == "menu" and g.hud.ui.menu.visible and not g.hud.ui.go.disabled); ok("menu music plays", g.snd.tr.menu.p.playing); g.hud.ui.go.pressed.emit(); await wait(0.8); ok("button opens the prologue", g.mode == "pro"); await tap(KEY_SPACE); await wait(0.4); ok("space ends it, the first picture comes", g.mode == "card"); await wait(0.6); await tap(KEY_X); await wait(0.3); ok("a key starts the street", g.mode == "play")
+	for i in 8: g.S.done[i] = 1
+	var p: Vector3 = g.hero.root.position; key(KEY_W, true); await wait(2.0); var d: float = g.hero.root.position.distance_to(p); ok("walks calmly %.2f m/s" % (d / 2), d / 2 > 1.0 and d / 2 < 1.8); key(KEY_SHIFT, true); await wait(0.8); p = g.hero.root.position; await wait(1.0); d = g.hero.root.position.distance_to(p); ok("shift runs %.2f m/s" % d, d > 4.5); key(KEY_SHIFT, false); key(KEY_W, false); await wait(0.8)
+	var e := InputEventMouseMotion.new(); e.relative = Vector2(100, 0); var y: float = g.yaw; Input.parse_input_event(e); await wait(0.1); ok("mouse turns the view", g.yaw < y - 0.1); g.yaw = 0.0; mouse(MOUSE_BUTTON_RIGHT, true); await wait(0.6); ok("right button aims", g.ads > 0.9); var a: int = g.S.am.revolver; mouse(MOUSE_BUTTON_LEFT, true); await wait(0.08); mouse(MOUSE_BUTTON_LEFT, false); await wait(0.2); ok("left button shoots", g.S.am.revolver == a - 1); mouse(MOUSE_BUTTON_RIGHT, false); await wait(1.8); await tap(KEY_R); await wait(2.2); ok("R reloads", g.S.am.revolver == 7)
+	await tap(KEY_H); await wait(0.8); ok("H hides the weapon", g.S.hid and g.hero.weapon == ""); await tap(KEY_H); await wait(0.8); ok("H takes it out", not g.S.hid and g.hero.weapon == "revolver"); await tap(KEY_3); await wait(0.8); ok("3 takes the knife", g.hero.weapon == "knife"); await tap(KEY_1); await wait(0.8); ok("1 takes the revolver", g.hero.weapon == "revolver"); await tap(KEY_M); await wait(0.4); ok("M opens the map", g.mode == "map" and g.hud.ui.map.visible); await tap(KEY_M); await wait(0.5); ok("M closes it", g.mode == "play"); await tap(KEY_ESCAPE); await wait(0.4); ok("Esc pauses", g.mode == "pause"); g.go_on(); await wait(0.4)
+	key(KEY_W, true); await wait(0.5); await tap(KEY_SPACE); await wait(0.1); ok("space steps aside", g.dash_t > 0 or g.busy_t > 0 or not g.hop.is_empty()); key(KEY_W, false); await wait(1.2); var dr: Dictionary = Town.d.doors[0]; g.fear = 0.0; g.hero.root.position = Town.on(dr.x + dr.nx * 1.1, dr.z + dr.nz * 1.1); await wait(0.3); ok("door: " + g.hud.ui.use.text, g.hud.ui.use.visible); key(KEY_E, true); await wait(4.6); ok("E knocks, somebody speaks", g.mode == "talk" and g.S.warned.has(0)); key(KEY_E, false); await wait(0.5); await tap(KEY_X); await wait(0.5); ok("a key ends the talk", g.mode == "play")
+	var J := func(b: int, on: bool): var j := InputEventJoypadButton.new(); j.button_index = b as JoyButton; j.pressed = on; Input.parse_input_event(j)
+	var X := func(b: int, v: float): var j := InputEventJoypadMotion.new(); j.axis = b as JoyAxis; j.axis_value = v; Input.parse_input_event(j)
+	var tp := func(b: int): J.call(b, true); await wait(0.08); J.call(b, false)
+	g.S.done = {0: 1, 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1}; g.hero.root.position = Town.on(1, -20); g.yaw = 0.0; g.S.am.revolver = 7; await wait(0.5); p = g.hero.root.position; X.call(JOY_AXIS_LEFT_Y, -1.0); await wait(1.5); ok("pad: left stick walks", g.hero.root.position.distance_to(p) > 1.2); X.call(JOY_AXIS_LEFT_Y, 0.0); y = g.yaw; X.call(JOY_AXIS_RIGHT_X, 1.0); await wait(0.4); X.call(JOY_AXIS_RIGHT_X, 0.0); ok("pad: right stick looks", g.yaw < y - 0.3); g.yaw = 0.0
+	X.call(JOY_AXIS_TRIGGER_LEFT, 1.0); await wait(0.6); ok("pad: L2 aims", g.ads > 0.9); a = g.S.am.revolver; X.call(JOY_AXIS_TRIGGER_RIGHT, 1.0); await wait(0.1); X.call(JOY_AXIS_TRIGGER_RIGHT, 0.0); await wait(0.2); ok("pad: R2 fires", g.S.am.revolver == a - 1); X.call(JOY_AXIS_TRIGGER_LEFT, 0.0); await wait(1.0); await tp.call(JOY_BUTTON_X); await wait(2.2); ok("pad: square reloads", g.S.am.revolver == 7); await tp.call(JOY_BUTTON_DPAD_UP); await wait(0.4); ok("pad: map", g.mode == "map"); await tp.call(JOY_BUTTON_B); await wait(0.4); ok("pad: circle closes it", g.mode == "play"); await tp.call(JOY_BUTTON_START); await wait(0.3); ok("pad: pause", g.mode == "pause"); await tp.call(JOY_BUTTON_A); await wait(0.3); ok("pad: cross goes on", g.mode == "play"); await tp.call(JOY_BUTTON_DPAD_DOWN); await wait(0.8); ok("pad: hides the weapon", g.S.hid); await tp.call(JOY_BUTTON_RIGHT_SHOULDER); await wait(0.5); ok("pad: R1 knife", g.S.w == "knife"); await wait(1.0)
+	await wait(1.0); g.reset(g.fresh()); for i in 8: g.S.done[i] = 1
+	g.show_mode("play"); g.S.card = ["press", "church", "tower", "stairs", "quay"]; g.S.got = 1; g.S.hold = -1.0; g.S.dd = ["A", "B", "C", "D", "E"]; await wait(0.6); var seen := {}
+	for w in Town.d.ways:
+		if seen.has(w.k): continue
+		seen[w.k] = 1; g.fear = 0.0; for f in g.foes: f.m.free_it()
+		g.foes.clear(); g.S.idle = 0.0; g.hero.root.position = Town.on(w.x, w.z); await wait(0.3); key(KEY_E, true); await wait(1.3); key(KEY_E, false); await wait(0.4); var i: bool = g.room == w.k; await wait(1.0); if g.keeper: g.hero.root.position = near_keeper()
+		await wait(0.3); var n: Dictionary = g.near(); if not n.is_empty(): key(KEY_E, true); await wait(1.3); key(KEY_E, false)
+		var done: bool = g.S.deed.has(w.k) or w.k == "hotel"; await wait(0.5); if g.room != "": g.hero.root.position = Vector3(Town.d.rx[w.k], Town.gh(5), Town.d.rz - 0.9); await wait(0.4); key(KEY_E, true); await wait(1.3); key(KEY_E, false); await wait(0.5)
+		ok("%s: in, does what one does there, out" % w.k, i and done and g.room == "")
+	var who := ""; g.hero.root.position = Town.on(1, -45); g.S.bk = Town.d.bark.keys()
+	for k in 40:
+		await wait(0.3); g.fear = 0.0; if who != "": break
+		for c in g.crowd.duplicate(): if c.down == 0 and c.mate == null and Town.d.folk.has(c.m.name): c.stop = 9.0; g.hero.root.position = Town.push(c.pos() + Vector3(1.1, 0, 0)); await wait(0.25); key(KEY_E, true); await wait(0.6); key(KEY_E, false); if not g.conv.is_empty(): who = c.m.name; break
+	ok("talks with " + who, who != "")
+	g.hero.root.position = Town.on(1, -30); await wait(1.0)
+	var f := Foe.make(g, "sabre", g.hero.root.position.z - 5.0, 0.0, g.hero.root.position.x); f.see = 1.0; g.S.hp = 100.0; g.yaw = 0.0; var won := false
+	for k in 400:
+		await wait(0.02); if g.hud.ui.par.visible and f.aim > 0.1 and f.aim < 0.45: await tap(KEY_F); won = true; break
+	await wait(2.6); ok("F at the ring turns the sabre and wins", won and f.dead); g.S.hp = 5.0; g.hurt(50.0, g.hero.root.position + Vector3(0, 0, -4)); await wait(3.2); ok("arrest, sign on the screen", g.mode == "dead" and g.hud.ui.dead.modulate.a > 0.9); g.again(); await wait(0.6); ok("try again", g.mode == "play" and g.S.hp > 90); g._finish(); await wait(10.0); ok("the crossing leads to the last page", g.mode == "end"); print("HANDS ", "all ok" if bad == 0 else "%d wrong" % bad); if watch: watch.tell()
+	get_tree().quit()
+func _end(m: String) -> void:
+	print("BOT ", m, " t ", roundi(t), " kills ", g.S.kills, " arrests ", deaths, " z ", roundi(g.hero.root.position.z), " real s ", (Time.get_ticks_msec() - t0) / 1000); kind = "done"; if watch: watch.tell()
+	get_tree().quit()
+func _play(dt: float) -> void:
+	t += dt; n += 1; var P: Vector3 = g.hero.root.position; g.keys.clear(); g.firing = false
+	if n % 1500 == 0: print("t ", roundi(t), " z ", roundi(P.z), " hp ", roundi(g.S.hp), " got ", g.S.got, " hold ", roundi(g.S.hold), " police ", g.foes.size(), " people ", g.crowd.size())
+	if g.mode == "dead": deaths += 1; print("arrest at z ", roundi(P.z), " t ", roundi(t)); if deaths > 12: _end("TOO MANY")
+	if g.mode == "dead": g.again(); return
+	if g.mode in ["sail", "end"]: _end("FINISHED"); return
+	if t > 900: _end("TIME"); return
+	var e: Foe = null; for f in g.foes: if not f.dead and f.vis and (e == null or f.pos().distance_to(P) < e.pos().distance_to(P)): e = f
+	var D := e.pos().distance_to(P) if e else 99.0; var C: Dictionary = Town.d.church; var to := Vector2(C.x - 1.8, C.z) if not g.S.got and P.z < -103 else (Vector2(-6.8, -106) if not g.S.got else (Vector2(-6, -394) if g.S.boat else (Vector2(-6, -349) if g.S.hold > 0 else Vector2(0, -345))))
+	if absf(P.z - to.y) > 14:
+		to.y = P.z + (-9 if to.y < P.z else 9); var a: Array = PTS[0]
+		for i in range(1, PTS.size()):
+			var c: Array = PTS[i]
+			if to.y >= c[0]: to.x = lerpf(a[1], c[1], maxf(0, (to.y - a[0]) / (c[0] - a[0]))); break
+			a = c
+	if n % 45 == 0: side = (-side if side != 0 else 1.0) if Vector2(P.x, P.z).distance_to(l) < 0.4 else 0.0; l = Vector2(P.x, P.z)
+	if e and D < 45:
+		var v: Vector3 = e.pos() + Vector3.UP * 1.2 - g.cam.global_position; g.yaw = atan2(-v.x, -v.z) + randf_range(-0.012, 0.012); g.pit = asin(clampf(v.normalized().y, -1, 1)); g.keys.ads = true; if n % 4 == 0: g.shoot()
+		g.keys[KEY_S if D < 6 else (KEY_A if n % 60 < 30 else KEY_D)] = true
+	else:
+		g.yaw = atan2(-(to.x - P.x), -(to.y - P.z)); g.pit = 0; var q: Dictionary = g.near(); if not q.is_empty() and not (q.t.begins_with("Go into") or q.t.begins_with("Talk") or q.t.begins_with("Take the cart")): g.keys[KEY_E] = true
+		elif Vector2(P.x, P.z).distance_to(to) > 1.2: g.keys[KEY_W] = true; g.keys[KEY_SHIFT] = true
+		if side != 0: g.keys[KEY_D if side > 0 else KEY_A] = true
+	g.step(dt)

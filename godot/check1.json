@@ -1,0 +1,92 @@
+[
+{
+"n": "01_menu",
+"do": "g.show_mode('menu')",
+"t": 3
+},
+{
+"n": "02_prologue",
+"do": "g.prologue()\ng.pro_t=19.7",
+"t": 2
+},
+{
+"n": "03_start",
+"do": "g.pro_end()\ng.start()",
+"t": 4
+},
+{
+"n": "03b_card",
+"do": "g.S.card=[]\ng.bot=null\ng.card('press')\ng.bot=b",
+"t": 2.0
+},
+{
+"n": "03c_pause",
+"do": "g.show_mode('play')\ng.hud.say('')\ng.show_mode('pause')",
+"t": 0.5
+},
+{
+"n": "03d_end",
+"do": "g.hud.ui.score.text='You carried out the registers and warned 3 of 9 households. Yusuf, a Muslim boatman, rowed you across. In 1915 some Muslims did hide and help Armenians, at great risk.'\ng.show_mode('end')",
+"t": 0.5
+},
+{
+"n": "03e_ppl",
+"do": "g.show_mode('menu')\ng.hud.ui.ppl.visible=true",
+"t": 0.6
+},
+{
+"n": "03f",
+"do": "g.show_mode('play')\ng.keys[KEY_W]=true",
+"t": 3
+},
+{
+"n": "05_aim",
+"do": "g.keys.clear()\ng.keys.ads=true",
+"t": 1.5
+},
+{
+"n": "06_shot",
+"do": "g.shoot()",
+"t": 0.05
+},
+{
+"n": "08_church",
+"do": "g.keys.clear()\ng.S.got=1\nfor i in 9: g.S.done[i]=1\ng.hero.root.position=Town.on(6,-108)\ng.yaw=-1.2",
+"t": 3
+},
+{
+"n": "09_talk",
+"do": "g.hero.root.position=Town.on(9,-106)\ng.bot=null\ng.talk(g.sexton,'priest','Father Ghevont')\ng.bot=b",
+"t": 2
+},
+{
+"n": "10_map",
+"do": "g.hush()\ng.show_mode('map')",
+"t": 0.6
+},
+{
+"n": "11_square",
+"do": "g.show_mode('play')\ng.hero.root.position=Town.on(3,-215)\ng.yaw=0.4",
+"t": 3
+},
+{
+"n": "12_stairs",
+"do": "g.hero.root.position=Town.on(4,-262)\ng.yaw=0.2",
+"t": 3
+},
+{
+"n": "13_quay",
+"do": "g.hero.root.position=Town.on(-4,-372)\ng.S.hold=30.0\ng.yaw=0.3",
+"t": 3
+},
+{
+"n": "14_cafe",
+"do": "g.S.hold=0.0\nfor f in g.foes: f.m.free_it()\ng.foes.clear()\ng._enter({'k':'cafe','x':5.0,'z':-40.0,'nx':-1.0,'nz':0.0})",
+"t": 3
+},
+{
+"n": "15_press",
+"do": "g._leave(false)\ng._enter({'k':'press','x':5.0,'z':-40.0,'nx':-1.0,'nz':0.0})",
+"t": 2.5
+}
+]

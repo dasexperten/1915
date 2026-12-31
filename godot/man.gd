@@ -1,0 +1,239 @@
+class_name Man
+# One person: the figure, the recorded movements, what is in the hands. The bodies' own logic is in body.gd.
+
+const NAT := {"walk": 0.69, "walkw": 0.9, "run": 5.76, "crouch": 1.35}
+const DYE := [[.62, .44, .3], [.36, .42, .58], [.46, .5, .36], [.62, .3, .28], [.5, .48, .46], [.72, .62, .44]]
+const DYE2 := [[.30, .27, .25], [.42, .40, .38], [.22, .25, .33], [.40, .30, .20], [.26, .31, .25], [.36, .20, .20], [.52, .47, .38]]
+static var scenes := {}
+static var stage: Node3D
+static var data: Dictionary
+var name := ""
+var root: Node3D
+var sk: Skeleton3D
+var an: AnimationPlayer
+var body: Body
+var mesh: MeshInstance3D
+var mat: ShaderMaterial
+var gun: Node3D
+var guns := {}
+var weapon := ""
+var hand: BoneAttachment3D
+var prop: Node3D
+var lamp: Node3D
+var muzzle := Vector3.ZERO
+var woman := false
+# state read by body.gd
+var cl := randf() * 9
+var ph := randf() * 9
+var hk := 1.0
+var gait := {}
+var calm := false
+var deck := false
+var lod := false
+var busy := ""
+var idle := 1.0
+var sp := 0.0
+var a := 0.0
+var pitch := 0.0
+var tw := 0.0
+var rev := false
+var st := 0
+var carry := ""
+var hunch := 0.0
+var stoop := 0.0
+var cw := 0.0
+var ill := 0.0
+var fl := Vector3.ZERO
+var fv := Vector3.ZERO
+var kick := 0.0
+var kv := 0.0
+var acc := Vector3.ZERO
+var vel := Vector3.ZERO
+var last := Vector3.INF
+var cut := 0.0
+var stab := 0.0
+var par := 0.0
+var grab := false
+var guard := 0.0
+var rl := -1.0
+var rw := 0.0
+var bolt := 0.0
+var cq := 0.0
+var sw := 0.0
+var sw_to := ""
+var sup := 0.0
+var pt := 0.0
+var pt_at := Vector3.ZERO
+var knock := 0.0
+var take := 0.0
+var take_at := Vector3.ZERO
+var hold: Array = []
+var hw := 1.0
+var lean := 0.0
+var hop := false
+var hop_p := 0.0
+var wk := 0.0
+var gs := 0.0
+var chat := false
+var fear := false
+var look := Vector3.ZERO
+var look_on := false
+var voice := 0.0
+var env: Array = []
+var env_t := 0.0
+var dead := false
+var live := false
+var sunk := 0.0
+var cur := ""
+var bl := 2.0
+var step_ph := 0.0
+var on_step := Callable()
+
+static func has(n: String) -> bool: return ResourceLoader.exists("res://assets/%s.glb" % n)
+
+static func load_one(n: String) -> void:
+	if scenes.has(n): return
+	var s: PackedScene = load("res://assets/%s.glb" % n); scenes[n] = {"s": s, "lib": null}
+
+func _init(n: String, w := "") -> void:
+	name = n; woman = n.begins_with("w_") or n == "anahit"; load_one(n)
+	root = Node3D.new(); stage.add_child(root); var b: Node3D = scenes[n].s.instantiate(); root.add_child(b)
+	sk = b.find_children("*", "Skeleton3D", true, false)[0]; an = b.find_children("*", "AnimationPlayer", true, false)[0]; mesh = b.find_children("*", "MeshInstance3D", true, false)[0]
+	if scenes[n].lib == null:
+		for k in an.get_animation_list(): _prepare(an.get_animation(k), k)
+		scenes[n].lib = true
+	var src: BaseMaterial3D = mesh.mesh.surface_get_material(0); var f: Dictionary = data.faces[n]
+	mat = ShaderMaterial.new(); mat.shader = load("res://person.gdshader"); mat.set_shader_parameter("map", src.albedo_texture); mat.set_shader_parameter("nmap", src.normal_texture)
+	if ResourceLoader.exists("res://assets/face_%s.webp" % n): mat.set_shader_parameter("face", load("res://assets/face_%s.webp" % n)); mat.set_shader_parameter("has_face", 1.0)
+	var c: Array = f.c; var uv := func(x: float, y: float): return Vector2((x - c[0]) / c[2] + 0.5, 0.5 - (y - c[1]) / c[2])
+	for i in 2: var e: Array = f.e[i]; var q: Vector2 = uv.call(e[0], e[1]); mat.set_shader_parameter("eye%d" % i, Vector4(q.x, q.y, e[2] / c[2], e[3] / c[2]))
+	var m0: Vector2 = uv.call(f.m[0], f.m[1]); mat.set_shader_parameter("mouth", Vector4(m0.x, m0.y, f.m[2] / c[2], f.m[3] / c[2])); mat.set_shader_parameter("size", c[2])
+	mesh.material_override = mat; mesh.extra_cull_margin = 1.0; mesh.visibility_range_end = 150.0
+	hk = clampf(sk.get_bone_global_rest(sk.find_bone("Hips")).origin.y / 0.985, 0.8, 1.1)
+	body = Body.new(); sk.add_child(body); body.setup(self)
+	hand = BoneAttachment3D.new(); hand.bone_name = "RightHand"; sk.add_child(hand)
+	if w != "": set_gun(w)
+	play("idle", 0.0)
+
+static func _prepare(q: Animation, k: String) -> void:
+	for t in q.get_track_count():
+		if q.track_get_type(t) == Animation.TYPE_SCALE_3D: q.track_set_enabled(t, false)
+	if k == "idle":   # one calm moment of the recording; breathing and shifting weight are added by body.gd
+		for t in q.get_track_count():
+			var v: Variant = null
+			match q.track_get_type(t):
+				Animation.TYPE_POSITION_3D: v = q.position_track_interpolate(t, 3.83)
+				Animation.TYPE_ROTATION_3D: v = q.rotation_track_interpolate(t, 3.83)
+			if v != null:
+				for i in range(q.track_get_key_count(t) - 1, -1, -1): q.track_remove_key(t, i)
+				if v is Vector3: q.position_track_insert_key(t, 0.0, v)
+				else: q.rotation_track_insert_key(t, 0.0, v)
+		q.length = 1.0
+	if k in ["idle", "walk", "walkw", "run", "crouch", "sit", "sitf", "drink", "talk1", "talk2", "angry", "listen", "aim"]: q.loop_mode = Animation.LOOP_LINEAR
+
+func blade() -> bool: return weapon == "knife" or weapon == "sabre"
+func phase() -> float: return an.current_animation_position / maxf(0.1, an.current_animation_length) if an.is_playing() else 0.0
+func play(n: String, fade := 0.2) -> void:
+	if cur == n: return
+	if an.has_animation(n): cur = n; an.play(n, fade)
+func once(n: String, fade := 0.12, speed := 1.0) -> void:
+	if not an.has_animation(n): return
+	busy = n; cur = n; an.speed_scale = speed
+	if an.current_animation == n: an.stop(true)
+	an.play(n, fade)
+func loop(n: String) -> void:
+	if busy != n: busy = n; cur = n; an.speed_scale = 1; an.play(n, 0.0); an.seek(randf() * 2)
+func release() -> void: busy = ""; cur = ""
+
+func set_gun(w: String) -> void:
+	for k in guns: guns[k].visible = false
+	weapon = w; gun = null
+	if w == "": return
+	if not guns.has(w): var g: Node3D = (load("res://assets/%s.glb" % w) as PackedScene).instantiate(); stage.add_child(g); guns[w] = g
+	gun = guns[w]; gun.visible = root.visible
+
+func dress(fisher := false) -> void:
+	gait = data.gait.get(name, {}); var h := absi(name.hash()); st = [0, 2, 2, 3, 2][h % 5] if woman else (2 if name in ["m_priest", "m_dervish"] else [0, 1, 3, 4, 5, 1, 4][h % 7])
+	carry = {"m_simit": "tray", "m_hamal": "load", "w_flowers": "basket", "m_grocer": "basket"}.get(name, "rod" if fisher else ""); hunch = 0.62 if name == "m_hamal" else 0.0
+	if carry != "": prop = (load("res://assets/prop_%s.glb" % name) as PackedScene).instantiate(); stage.add_child(prop)
+
+func dye(i: int) -> void:
+	var x: Array = DYE[i % 6]; var y: Array = DYE2[(i * 5 + 3) % 7]; mat.set_shader_parameter("dye", Vector4(x[0], x[1], x[2], 0.85)); mat.set_shader_parameter("dye2", Vector4(y[0], y[1], y[2], 0.85)); root.scale = Vector3.ONE * randf_range(0.93, 1.05)
+
+func say(e: Array) -> void: env = e; env_t = 0.0
+func hush() -> void: env = []; voice = 0.0
+func flinch(x: float, z: float, k := 1.0) -> void: fv += Vector3(x, 0, z).normalized() * k * 5
+func recoil(k := 1.0) -> void: kv += k * 14
+
+func face_to(yaw: float, dt: float, k := 10.0) -> void: root.rotation.y += angle_difference(root.rotation.y, yaw) * minf(1, dt * k)
+# which way hips and chest point when someone moves one way and looks another
+func steer(look_a: float, move: float, moving: bool, dt: float, k := 10.0) -> int:
+	var d := angle_difference(look_a, move) if moving else 0.0; rev = moving and absf(d) > (1.6 if rev else 1.85)
+	if rev: d = angle_difference(PI, d)
+	face_to(look_a + d * 0.5, dt, k); tw = clampf(angle_difference(root.rotation.y, look_a), -1.25, 1.25); return -1 if rev else 1
+
+func pose(dt: float, speed: float, aim: float, p := 0.0, crouch := 0.0, rel := 1) -> void:
+	cl += dt; a += (aim - a) * minf(1, dt * 11); pitch = p; sp = speed; var g := root.global_position
+	if last != Vector3.INF and dt > 1e-4:
+		var v := (g - last) / dt
+		if v.length() > 12: v = Vector3.ZERO
+		var o := vel; vel = vel.lerp(v, minf(1, dt * 12)); acc = acc.lerp((vel - o) / dt, minf(1, dt * 7))
+	last = g
+	for i in 2: var h := dt / 2; fv = (fv - fl * 150 * h) * (1 - 13 * h); fl += fv * h; kv = (kv - kick * 210 * h) * (1 - 17 * h); kick += kv * h
+	stab = maxf(0, stab - dt / 0.46); par = maxf(0, par - dt / 0.42); cut = maxf(0, cut - dt / 0.8); gs = lerpf(gs, 1.0 if env.size() > 0 or chat else 0.0, minf(1, dt * 4))
+	guard = lerpf(guard, 1.0 if weapon == "knife" else 0.0, minf(1, dt * 10)); cq = lerpf(cq, 1.0 if crouch > 0.5 and weapon != "" and not blade() and busy == "" else 0.0, minf(1, dt * 7))
+	rw = Body.ss(0, 0.1, rl) * (1 - Body.ss(0.9, 1, rl)) if rl >= 0 and rl < 1 and not blade() else 0.0
+	if busy == "" and not dead:
+		var t := "crouch" if crouch > 0.5 else ("idle" if speed < 0.15 else ("walk" if speed < 2.7 else "run"))
+		if t == "walk" and woman and an.has_animation("walkw"): t = "walkw"
+		play(t, 0.22); idle = lerpf(idle, 1.0 if t == "idle" else 0.0, minf(1, dt * 9))
+		if t == "idle": an.speed_scale = 1
+		elif t == "crouch" and speed < 0.15: an.speed_scale = 0.02
+		else:
+			var ts := 1.0; var w := maxf(speed, 0.12)
+			if t == "run": ts = clampf(pow(w / (NAT.run * hk), 0.58), 0.62, 1.3)
+			elif t == "crouch": ts = clampf(w / NAT.crouch, 0.35, 2.1)
+			else: ts = clampf((0.967 if t == "walkw" else 1.39) / clampf(1.18 - 0.10 * speed, 0.8, 1.15), 0.7, 1.75) * minf(1, 0.45 + speed * 0.9)
+			an.speed_scale = ts * rel
+	elif not dead: idle = 0.0
+	wk = lerpf(wk, (1 - idle) * (1 - Body.ss(1.9, 2.9, speed)) * (1 - cw) * (0.0 if fear or busy != "" or gait.is_empty() else 1.0), minf(1, dt * 5))
+	# feet that come down
+	if on_step.is_valid() and speed > 0.4 and busy == "": var q := phase() * 2; if int(q) != int(step_ph): on_step.call(g, speed); step_ph = q
+	# the face: blinking, and a mouth that follows the voice
+	bl -= dt; if bl < -0.16: bl = 1.4 + randf() * 4.2
+	if env.size() > 0:
+		env_t += dt; var i := int(env_t * 30)
+		if i >= env.size(): hush()
+		else: voice = lerpf(voice, float(env[i]) / 99.0, minf(1, dt * 24))
+	if not lod: mat.set_shader_parameter("blink", 1.0 if dead and not live else (sin(minf(1, -bl / 0.16) * PI) if bl < 0 else 0.0)); mat.set_shader_parameter("talk", voice * 0.75)
+
+# after the bones are set: weapon, lantern and goods follow the hands
+func things(dt: float) -> void:
+	var on := root.visible; var yw := root.rotation.y + tw; var f := Vector3(sin(yw), 0, cos(yw)); var rt := Vector3(-cos(yw), 0, sin(yw))
+	if gun and not dead:
+		gun.visible = on; var h := hand.global_transform; var hd := h.basis.y.normalized(); var grip := h.origin + hd * 0.075; var d := hd; var aim_d := (f * cos(pitch) + Vector3.UP * sin(pitch)).normalized(); var roll := 0.0
+		match weapon:
+			"knife": d = (hd * 0.6 + f * 0.75 + Vector3.UP * 0.25).normalized(); d = d.lerp(f + Vector3.UP * 0.05, sin(PI * clampf((1 - stab) * 1.25, 0, 1)) if stab > 0 else 0.0).normalized()
+			"sabre": d = (hd + f * 0.6).normalized() if busy == "slash" else (hd * 0.35 + Vector3.UP + f * 0.35).normalized()
+			"rifle": d = (f * 0.45 - rt * 0.75 + Vector3.UP * 0.55).normalized().lerp(aim_d, maxf(a, rw * 0.6)); d = (d + Vector3.UP * kick * 0.12).normalized(); roll = -rw * 0.5 - (0.35 * sin(PI * clampf((1 - bolt) * 1.1, 0, 1)) if bolt > 0 else 0.0)
+			_: d = (hd - Vector3.UP * 0.25).normalized().lerp(aim_d, a); d = (d.normalized().lerp((f * 0.55 + Vector3.UP * 0.6 - rt * 0.35).normalized(), rw) + Vector3.UP * kick * 0.55).normalized(); roll = -rw * 0.7
+		var x := Vector3.UP.cross(d); x = x.normalized() if x.length() > 0.02 else rt; gun.global_transform = Transform3D(Basis(x, d.cross(x).normalized(), d) * Basis(Vector3.BACK, roll), grip); muzzle = grip + d * (0.82 if weapon == "rifle" else 0.2) + Vector3.UP * 0.05
+	if prop:
+		prop.visible = on and carry != ""; var bone := func(n: String) -> Vector3: return body.where(n)
+		var p := Vector3.ZERO; var rx := 0.0
+		match carry:
+			"tray": p = bone.call("Head") + Vector3.UP * 0.27
+			"basket": p = bone.call("LeftForeArm").lerp(bone.call("LeftHand"), 0.55) - Vector3.UP * 0.05
+			"rod": p = bone.call("RightHand").lerp(bone.call("LeftHand"), 0.35); rx = sin(cl * 0.8) * 0.012
+			_: p = bone.call("Spine") - f * 0.33 + Vector3.UP * 0.12; rx = 0.31
+		if prop.visible: prop.global_transform = Transform3D(Basis(Vector3.UP, yw) * Basis(Vector3.RIGHT, rx), p)
+	if lamp and not dead:
+		lamp.visible = on; var h: Vector3 = body.where("LeftHand_End"); lamp.global_position = h - Vector3.UP * 0.02; lamp.rotation = Vector3(sin(cl * 2.3) * 0.08 * minf(1, sp), 0, sin(cl * 3.1) * 0.10 * minf(1, sp))
+
+func show_it(v: bool) -> void:
+	if root.visible != v: root.visible = v; an.active = v
+func free_it() -> void:
+	for k in guns: guns[k].queue_free()
+	if prop: prop.queue_free()
+	if lamp: lamp.queue_free()
+	root.queue_free()

@@ -19,10 +19,6 @@ jobs:
       url: ${{ steps.go.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      # the Godot trial is large, so it is kept with the releases and joined to the page here
-      - run: mkdir -p build/godot && gh release download godot-trial-1 -R "$GITHUB_REPOSITORY" -D build/godot -p 'index*'
-        env:
-          GH_TOKEN: ${{ github.token }}
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_back;
+#include "res://haze.gdshaderinc"
 // Every wall and stone: the photograph, weathering in world space, joints between dressed stones, and rain left between cobbles
 uniform sampler2D map : source_color, hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D nmap : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -13,8 +14,12 @@ uniform bool wet = false;
 uniform float metal = 0.0;
 uniform vec3 glow = vec3(0.0);
 uniform float cut = 0.0;
+uniform sampler2D emap : source_color, hint_default_white, filter_linear_mipmap, repeat_enable;
 varying vec3 wp;
-void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void vertex() {
+	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	//SWAY
+}
 float h2(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
 float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h2(i), h2(i + vec2(1.0, 0.0)), f.x), mix(h2(i + vec2(0.0, 1.0)), h2(i + vec2(1.0, 1.0)), f.x), f.y); }
 void fragment() {
@@ -47,13 +52,14 @@ void fragment() {
 		float w = n2(wp.xz * 0.27 + 3.0) * 0.72 + n2(wp.xz * 1.1) * 0.28;
 		float pud = smoothstep(0.60, 0.74, w), damp = smoothstep(0.38, 0.7, w);
 		c *= 1.0 - 0.38 * damp;
-		r = mix(mix(r, 0.5, damp * 0.7), 0.14, pud);
+		r = mix(mix(r, 0.5, damp * 0.7), mix(0.17, 0.46, haze_k), pud);
 		NORMAL_MAP_DEPTH *= 1.0 - pud * 0.93;
 	}
 	ALBEDO = c;
 	ROUGHNESS = clamp(r, 0.05, 1.0);
-	SPECULAR = 0.4;
+	SPECULAR = 0.5;
+	FOG = haze(wp, CAMERA_POSITION_WORLD);
 	METALLIC = metal;
-	EMISSION = glow * t.rgb;
+	EMISSION = glow * t.rgb * texture(emap, UV).rgb;
 	//CUT
 }
