@@ -76,10 +76,10 @@ func _chat(dt: float) -> void:
 		if not lead or D > 1.7: return
 		tk -= dt
 		if tk < 0:
-			var X: Array = Town.d.chat["f" if m.woman else "m"]
-			if TURKS.has(m.name) and TURKS.has(mate.m.name) and m.woman == mate.m.woman and g.mode == "play" and g.conv.is_empty() and pos().distance_squared_to(P) < 196:
-				if qs.is_empty(): qs = range(X.size()); qs.shuffle(); qs.erase(0); qs.push_front(0)
-				u += 1; var j: int = qs[(u >> 1) % qs.size()]; var e := u % 2; var a: Civ = mate if e else self; var b: Civ = self if e else mate; b.m.chat = false; a.m.chat = true; var q: Dictionary = g.snd.voice("%s%s_%d" % ["y" if e else "x", "f" if m.woman else "m", j], a.m, 0.5, X[j][e], a.pos() + Vector3.UP * 1.5, 1.2); tk = q.d + (randf_range(1, 2.6) if e else 0.25); ch = maxf(ch, 3); if a.pos().distance_squared_to(P) < 64 and g.say_t <= 0: g.say('"%s"' % X[j][e], q.d + 0.4)
+			var hy: bool = Town.d.folk.get(m.name, ["", ""])[1] == "hy" and Town.d.folk.get(mate.m.name, ["", ""])[1] == "hy"; var X: Array = Town.d.chat["a" if hy else ("f" if m.woman else "m")]
+			if (hy or (TURKS.has(m.name) and TURKS.has(mate.m.name) and m.woman == mate.m.woman)) and g.mode == "play" and g.conv.is_empty() and pos().distance_squared_to(P) < 196:
+				if qs.is_empty(): qs = range(X.size()); qs.shuffle()
+				u += 1; var j: int = qs[(u >> 1) % qs.size()]; var e := u % 2; var a: Civ = mate if e else self; var b: Civ = self if e else mate; b.m.chat = false; a.m.chat = true; var q: Dictionary = g.snd.voice(("a" if hy else "") + "%s%s_%d" % ["y" if e else "x", "f" if m.woman else "m", j], a.m, 0.5, X[j][e], a.pos() + Vector3.UP * 1.5, 1.2); tk = q.d + (randf_range(1, 2.6) if e else 0.25); ch = maxf(ch, 3); if a.pos().distance_squared_to(P) < 64 and g.say_t <= 0: g.say('"%s"' % X[j][e], q.d + 0.4, false, "" if hy else Town.d.tr.get(X[j][e], ""))
 			else: tk = randf_range(1.8, 4.5); m.chat = not m.chat; mate.m.chat = not m.chat
 		return
 	if g.fear > 0 or bark > 0 or cow > 0 or met > g.now or g.mode != "play" or hurt or talk: return

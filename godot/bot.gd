@@ -152,7 +152,7 @@ func quests() -> void:
 					var got := false
 					for c: Civ in g.crowd:
 						if Town.d.folk.has(c.m.name) and Town.d.folk[c.m.name][1] == "hy" and c.errand == Vector3.INF and not c.down:
-							c.m.root.position = Town.push(Q.at(q, [2, 8 if q.sq != "post" else -8])); g.hero.root.position = c.pos() + Vector3(0.9, 0, 0); g.fear = 0; var s: Dictionary = g.ways.second(); if s.has("f") and s.t == String(o.t) % Town.d.folk[c.m.name][0]: s.f.call(); got = true
+							c.m.root.position = Town.push(Q.at(q, [2, 8 if q.sq != "post" else -8])); g.hero.root.position = c.pos() + Vector3(0.9, 0, 0); g.fear = 0; var s: Dictionary = g.ways.second(); if s.has("f") and s.t == String(o.t) % c.m.who(): s.f.call(); got = true
 							else: why = "prompt was " + str(s.get("t"))
 							break
 					if not got and why == "": why = "no Armenian passer-by in 6 s"

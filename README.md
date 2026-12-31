@@ -94,3 +94,11 @@ In the Windows and Mac version every task can be solved in at least five ways (`
 `build/maha.js` is the plan of two more quarters (seven streets and seven cross lanes each, twelve squares); `blender/maha.py` their buildings. `test/plan.mjs` walks every street of the city and says which one is blocked. `blender/rooms.py` makes 23 rooms; every house door leads into one of them, some have stairs to an upper floor, and from the room under the roof one can climb out on to the flat roofs (Windows and Mac).
 
 `godot/quests.gd`: twelve tasks besides the registers, five ways each; Yusuf's boat comes after ten. `play.sh quests` tries all sixty ways, `play.sh bot` plays the whole story, `play.sh bot noquests` only the old one.
+
+## The crowd, the talk, the stalls
+
+`art/crowd/` holds 40 sheets of 10 invented faces (Nano Banana 2.1). `test/heads.mjs` and `test/crowdfaces.mjs` find the points of every head and face, `python blender/facefit.py crowd` lays the 400 faces on the 37 heads (`build/tex/f/<head>_<n>.webp`, `build/crowd.json`). In the game no face comes twice before all of that head have been seen.
+
+`build/tales.js`: 49 conversations and 28 exchanges between neighbours, from what Eugene Rogan tells of the city in 1914 and 1915; Turkish speakers speak Turkish. They have no recorded voice yet.
+
+`blender/tezgah.py`: seven market stalls and a hand cart.

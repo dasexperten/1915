@@ -120,7 +120,7 @@ func _sit_down() -> void:
 		for w in ["broom", "jug"]: if t.has(w): c.m.prop = (load("res://assets/%s.glb" % w) as PackedScene).instantiate(); add_child(c.m.prop)
 		sits.append(c)
 
-func fresh() -> Dictionary: return {"x": -1.6, "z": 4.0, "hp": 100.0, "got": 0, "warned": [], "kills": 0, "w": "revolver", "am": {"revolver": 7, "rifle": 0}, "res": {"revolver": 35, "rifle": 0}, "has": 0, "done": {}, "hold": 0.0, "boat": 0, "hid": false, "fails": 0, "cc": [], "card": [], "bk": [], "tk": {}, "dd": [], "pl": [], "rs2": [], "deed": [], "coat": 0, "nw": 6.0, "idle": 0.0, "lz": 4.0, "th": 0, "pb": 0, "sd": 0, "back": "", "up": false, "coins": 2, "used": {}, "asked": [], "sent": 0, "brought": 0, "bell": 0, "lit": 0, "roof1": 0, "pass_t": 0.0, "pass_h": 0.0, "tab": 0, "by": "", "qd": [], "qg": [], "qi": []}
+func fresh() -> Dictionary: return {"x": -1.6, "z": 4.0, "hp": 100.0, "got": 0, "warned": [], "kills": 0, "w": "revolver", "am": {"revolver": 7, "rifle": 0}, "res": {"revolver": 35, "rifle": 0}, "has": 0, "done": {}, "hold": 0.0, "boat": 0, "hid": false, "fails": 0, "cc": [], "card": [], "bk": [], "tk": {}, "dd": [], "pl": [], "rs2": [], "deed": [], "coat": 0, "nw": 6.0, "idle": 0.0, "lz": 4.0, "th": 0, "pb": 0, "sd": 0, "back": "", "up": false, "coins": 2, "used": {}, "asked": [], "sent": 0, "brought": 0, "bell": 0, "lit": 0, "roof1": 0, "pass_t": 0.0, "pass_h": 0.0, "tab": 0, "by": "", "qd": [], "qg": [], "qi": [], "tl": []}
 func check() -> void: S.fails = 0; S.x = hero.root.position.x; S.z = hero.root.position.z; save = S.duplicate(true)
 
 func reset(s: Dictionary) -> void:
@@ -152,7 +152,7 @@ func go_on() -> void: show_mode("play")
 func card(n: String) -> void:
 	if S.card.has(n) or bot: return
 	S.card.append(n); keys.clear(); firing = false; hud.ui.cimg.texture = load("res://assets/s_%s.jpg" % n); hud.ui.ct.text = Town.d.card[n][0]; hud.ui.cp.text = Town.d.card[n][1]; show_mode("card"); card_t = 0
-func say(t: String, s := 4.5, sh := false) -> void: hud.say(t); say_t = s; say_sh = sh
+func say(t: String, s := 4.5, sh := false, top := "") -> void: hud.say(t, top); say_t = s; say_sh = sh
 
 # ---------- input
 # a PlayStation (or any other) gamepad: left stick walks, right stick looks, L2 aims, R2 fires, R1 knife and block, L1 or the pressed left
@@ -566,7 +566,7 @@ func _crowd_step(dt: float) -> void:
 			var o := randf_range(0.3, ln.h - 0.8) if not ln.is_empty() else Town.wid(z, s) - randf_range(1, minf(3.4, Town.wid(z, s) * 0.7)); var x: float = ln.x + s * o if not ln.is_empty() else Town.cx(z) + s * o
 			var twin := func(c): return c.m.name == n and Vector2(c.pos().x - x, c.pos().z - z).length() < 30
 			if (menu or Vector2(x - P.x, z - P.z).length() > (5 if crowd_t < 3 else 13)) and not crowd.any(twin) and not sits.any(twin):
-				var c := Civ.new(); c.g = self; c.m = Man.new(n); c.m.root.position = Town.push(Town.on(x, z)); c.m.dress(); if had: c.m.dye(randi() % 6)
+				var c := Civ.new(); c.g = self; c.m = Man.new(n); c.m.root.position = Town.push(Town.on(x, z)); c.m.dress(); if c.m.new_face() > 0 and randf() < 0.6 or had: c.m.dye(randi() % 42)
 				c.ln = ln; c.s = s; c.o = o; c.d = -1.0 if randf() < 0.5 else 1.0; c.v = 0.75 if n in ["w_grandmother", "m_poet"] else randf_range(1, 1.45); c.stop = randf_range(3, 14) if randf() < 0.3 else 0.0; c.tells = n in ["m_clerk", "m_sailor", "m_levantine", "m_grocer", "w_lady", "m_hamal"] and randf() < 0.5; c.m.on_step = func(p, v): if p.distance_squared_to(hero.root.position) < 200: snd.play("run" if v > 3 else "step", 0.18, p)
 				crowd.append(c)
 	for i in range(crowd.size() - 1, -1, -1): var c: Civ = crowd[i]; if not c.step(dt): c.part(); c.gone(); crowd.remove_at(i)
@@ -578,12 +578,21 @@ func _talker() -> Dictionary:
 	if fear > 0 or foes.any(func(f): return not f.dead and f.see > 0.2): return {}
 	var b := {}; var D := 2.3; for q in crowd + sits: if q.down == 0 and not q.hurt and Town.d.folk.has(q.m.name): var L: float = q.pos().distance_to(hero.root.position); if L < D: D = L; b = {"m": q.m, "q": q}
 	return b
-func _chat_with(b: Dictionary) -> void:
+func _tales(n: String) -> Array:   # stories this person can tell and Levon has not heard
+	var a: String = Town.d.folk[n][1]; var w := a + ("w" if n.begins_with("w_") or n == "anahit" else "m"); var o := []
+	for i in Town.d.tales.size(): if not S.tl.has(i): for k in String(Town.d.tales[i][0]).split(" "): if k == n or k == a or k == w: o.append(i); break
+	return o
+func _chat_with(b: Dictionary) -> void:   # each time another story; the way and the police come up only now and then
 	var n: String = b.m.name; var f: Array = Town.d.folk[n]; var L: Array = Town.d.levon[f[1]]; S.tk[n] = S.tk.get(n, 0) + 1; var i: int = S.tk[n]
 	var A := func(j: int): return [L[j][0], L[j][1], 0]
 	var N := func(j: int): return ["t_%s_%d" % [n, j], f[j + 2], 1]
 	if b.q: b.q.part()
-	conv = {"m": b.m, "q": b.q, "i": -1, "t": 0.0, "L": [A.call(0), N.call(0), A.call(1), N.call(1), A.call(3)] if i == 1 else ([A.call(2), N.call(2), A.call(3)] if i == 2 else [A.call(i % 2 + 1), N.call(i % 2 + 1), A.call(3)])}
+	var F := _tales(n); var talk := []
+	if i % 5 == 0 or F.is_empty(): talk = [A.call(i % 2 + 1), N.call(i % 2 + 1), A.call(3)]
+	else:
+		var k: int = F.pick_random(); S.tl.append(k); talk = [A.call(0), N.call(0)]
+		for j in range(1, Town.d.tales[k].size()): var l: Array = Town.d.tales[k][j]; talk.append(["tale_%d_%d" % [k, j - 1], l[1], int(l[0])])
+	conv = {"m": b.m, "q": b.q, "i": -1, "t": 0.0, "L": talk, "tr": f[1] == "tr"}
 func _conv(dt: float) -> void:
 	if conv.is_empty(): return
 	var c := conv
@@ -594,7 +603,7 @@ func _conv(dt: float) -> void:
 	bark_t = maxf(bark_t, 3); if c.q: c.q.stop = 2; c.q.talk = true
 	c.t -= dt; if c.t > 0: return
 	c.i += 1; if c.i >= c.L.size(): end.call(); bark_t = 6; return
-	var q: Array = c.L[c.i]; c.m.chat = q[2] == 1; c.v = snd.voice(q[0], c.m if q[2] else hero, 1.05, q[1]); c.t = c.v.d + 0.22; say(("" if q[2] else "Levon: ") + '"%s"' % q[1], c.t + 0.3)
+	var q: Array = c.L[c.i]; c.m.chat = q[2] == 1; c.v = snd.voice(q[0], c.m if q[2] else hero, 1.05, q[1]); c.t = c.v.d + 0.22; say(("" if q[2] else "Levon: ") + '"%s"' % q[1], c.t + 0.3, false, Town.d.tr.get(q[1], "") if c.tr else "")
 
 # ---------- close-up conversations
 func talk(m: Man, k: String, text: String, done := Callable()) -> void:
@@ -623,7 +632,7 @@ func near() -> Dictionary:
 	for i in Town.d.caches.size(): var c: Dictionary = Town.d.caches[i]; if not S.cc.has(i) and Vector2(P.x - c.x, P.z - c.z).length() < 1.6: return {"t": "Take the cartridges", "d": 0.7, "f": func(): S.cc.append(i); S.coins += 2; S.res.revolver = mini(56, S.res.revolver + 14); S.hp = minf(100, S.hp + 25); snd.play("reload", 0.6); say("Two coins and fourteen cartridges, hidden under the lid by somebody who also expected this night.", 4)}
 	if S.boat and Vector2(P.x + 6, P.z - Town.QUAY).length() < 4.5: return {"t": "Get into the boat", "d": 0.8, "f": func(): talk(yusuf, "yusuf", 'Yusuf: "Get in. Keep your head down, and do not look back."', _finish)}
 	if S.hold <= 0 and not S.boat: for e in Town.d.ways: if absf(e.x - P.x) < 1.3 and absf(e.z - P.z) < 1.3: return {"t": "Go into " + Town.d.room[e.k][0], "d": 0.35, "f": _go_in.bind(e)}
-	var b := _talker(); return {"t": "Talk to " + Town.d.folk[b.m.name][0], "d": 0.3, "f": _chat_with.bind(b)} if not b.is_empty() else {}
+	var b := _talker(); return {"t": "Talk to " + b.m.who(), "d": 0.3, "f": _chat_with.bind(b)} if not b.is_empty() else {}
 func _books() -> void:
 	if not S.used.has("books"): ways.used("books", "yard")
 	S.got = 1; city.g.book.visible = false; snd.play("books", 0.8); snd.play("bell", 0.7); talk(sexton, "priest", 'Father Ghevont: "Three hundred families are in those books. They must not have them. Yusuf the boatman waits below the bridge."', func(): card("church"))
@@ -658,7 +667,8 @@ func _enter(e: Dictionary) -> void:
 	if e.get("foot", false): hero.root.position = Vector3(X + q.stair[0], Y, Z - q.stair[1] + 0.25)
 	hero.last = Vector3.INF; yaw = PI if e.get("foot", false) else 0.0; pit = -0.04; vel = Vector3.ZERO; cam_y = Y; conv = {}; firing = false; keys.clear()
 	var alt: Dictionary = {"home": ["w_seamstress", "w_matron", "m_printer", "w_widow"], "sofa": ["w_carsaf", "w_grandmother", "m_coffee"], "groc": ["m_grocer", "m_simit", "m_hamal"], "cafe": ["m_waiter", "m_coffee"], "hotel": ["m_clerk", "m_levantine"], "tail": ["c_jurgen", "w_seamstress"], "cake": ["w_matron", "w_greek"], "book": ["m_poet", "c_alfred"]}; var h := absi(roundi(e.x * 7 + e.z * 13)); var seen: bool = S.rs2.has(k); var n: String = alt[k][h % alt[k].size()] if seen and alt.has(k) else r[1]
-	keeper = Man.new(n); if seen and h % 3: keeper.dye(h)
+	keeper = Man.new(n); if seen: keeper.new_face()
+	if seen and h % 3: keeper.dye(h)
 	keeper.st = 2 if keeper.woman else 0; keeper.root.position = Vector3(X + q.keep[0], Y, Z - q.keep[1])
 	if k == "cafe": for w in [["m_tram", -0.6, 3.0, 0.4], ["c_alfred", 1.7, 4.2, 2.494]]: var m := Man.new(w[0]); m.deck = true; m.loop("drink"); m.root.position = Vector3(X + w[1] + sin(w[3]) * 0.66, Y + 0.13, Z - w[2] - cos(w[3]) * 0.66); m.root.rotation.y = atan2(-sin(w[3]), cos(w[3])); guests.append(m)
 	if not seen: S.rs2.append(k); after(0.8, func(): if room == k and keeper: var v := snd.voice("k_" + k, keeper, 1.0, r[2]); say('"%s"' % r[2], v.d + 1))
@@ -707,7 +717,7 @@ func _room_near() -> Dictionary:
 	if R.has("stair") and room_t > 0.6 and Vector2(P.x - X - R.stair[0], P.z - Town.d.rz + R.stair[1]).length() < 0.95: return {"t": "Go upstairs", "d": 0.35, "f": _floor.bind("up2" if room == "sofa2" else ("up3" if out.e.get("r", 0) == 1 and absi(roundi(out.e.x + out.e.z)) % 3 else "up1"))}
 	if absf(P.x - X) < 1.1 and P.z > Town.d.rz - 1.5 and room_t > 0.6: return {"t": "Go back out to the street", "d": 0.35, "f": _go_out}
 	if keeper and not S.deed.has(room) and keeper.root.position.distance_to(P) < 3.1 and room_t > 1.2: return {"t": Town.d.room[room][3], "d": 0.7, "f": _deed.bind(room)}
-	var b := _talker(); return {"t": "Talk to " + Town.d.folk[b.m.name][0], "d": 0.3, "f": _chat_with.bind(b)} if not b.is_empty() else {}
+	var b := _talker(); return {"t": "Talk to " + b.m.who(), "d": 0.3, "f": _chat_with.bind(b)} if not b.is_empty() else {}
 func _room_step(dt: float) -> void:
 	room_t += dt; for q in guests: q.pose(dt, 0, 0)
 	if keeper: var P := hero.root.position; var k := keeper.root.position; var d := k.distance_to(P); if d < 5: keeper.face_to(atan2(P.x - k.x, P.z - k.z), dt, 3)

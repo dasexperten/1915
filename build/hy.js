@@ -1,5 +1,6 @@
 // Armenian subtitles: the English line -> what stands above it. Lines spoken in Armenian are given as they are spoken.
 import {SHOUT} from './lines.js';
+import {TALES,MORE} from './tales.js';
 const S=[
 ['Գյավու՛ր։','Հա՛յ գյավուր։','Դո՛ւրս արի, գյավուր։','Շո՛ւն։','Ո՞ւր ես փախչում, գյավուր։','Դավաճա՛ն։','Կսատկեցնեմ քեզ։','Գյավուր-մավուր, բոլորդ նույնն եք։','Թաքնվե՛ք։','Խփեցի՛ն ինձ։','Լիցքավորում եմ, պահի՛ր ինձ։','Աջից շրջանցե՛ք։','Որտե՞ղ է այդ գյավուրը։','Կրակե՛ք։'],
 ['Կեղտո՛տ գյավուր։','Գյավուրի ծնո՛ւնդ։','Հանձնվի՛ր, գյավուր։','Հայրենիքի դավաճա՛ն։','Շա՛ն որդի շուն։','Մի՛ թաքնվիր, վախկո՛տ։','Անհավա՛տ։','Այս գիշեր վերջդ է, գյավուր։','Թաքնվի՛ր։','Ա՛խ, խփեցին ինձ։','Փամփուշտ չկա, պահի՛ր ինձ։','Ձախից շրջանցե՛ք։','Ո՞ւր գնաց։','Կրա՛կ։'],
@@ -43,5 +44,6 @@ const M={
 'They are in the next street already. The registers in Holy Trinity church list every family. Get there first.':'Նրանք արդեն հարևան փողոցում են։ Սուրբ Երրորդություն եկեղեցու մատյաններում բոլոր ընտանիքներն են։ Առաջինը դու հասիր։','Blue doors belong to people on the list. Knock and warn them.':'Կապույտ դռների հետևում ցուցակի մարդիկ են։ Թակիր ու զգուշացրու նրանց։','The registers are still in the church. If the police take them, they have every address.':'Մատյանները դեռ եկեղեցում են։ Եթե ոստիկանությունը վերցնի, բոլոր հասցեները կունենա։','Yusuf is rowing across. Hold the quay until he lands.':'Յուսուֆը թիավարում է այս կողմ։ Պահիր նավամատույցը, մինչև հասնի։','The lanes behind the street. The police watch them too, but there are fewer of them.':'Փողոցի հետևի նրբանցքներն են։ Ոստիկաններ այստեղ էլ կան, բայց ավելի քիչ։','He blocks. When the ring closes, press F to turn his blade aside.':'Պաշտպանվում է։ Երբ օղակը փակվի, սեղմիր F և շեղիր նրա սայրը։','They have gone past. Nobody saw which door it was.':'Անցան գնացին։ Ոչ ոք չտեսավ, թե որ դուռն էր։','Your weapon is under the coat. Walk, do not run, and keep a few steps away from the police.':'Զենքդ վերարկուի տակ է։ Քայլիր, մի՛ վազիր և ոստիկաններից մի քանի քայլ հեռու մնա։'};
 SHOUT.forEach((L,i)=>L.forEach((t,j)=>M[t]??=S[i][j]));
 export const HYS=S;
+for(const t of TALES)for(const l of t.slice(1))M[l[1]]??=l[2];for(const k in MORE)for(const p of MORE[k]){M[p[0]]??=p[2];M[p[1]]??=p[3]}
 // the words between the outer quotation marks, or the whole line
 export const hy=t=>{const a=t.indexOf('"'),b=t.lastIndexOf('"');return M[a>=0&&b>a?t.slice(a+1,b):t]||''};

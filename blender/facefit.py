@@ -34,6 +34,28 @@ def one(f):
     Image.merge('RGBA',[*Image.fromarray(fin.astype(np.uint8)).split(),Image.fromarray(al)]).save(ROOT+f'build/tex/f/{n}.webp',quality=88,method=6,exact=True)
     out[n]['f']=1;Image.composite(Image.fromarray(fin.astype(np.uint8)),Image.fromarray(mod.astype(np.uint8)),Image.fromarray(al)).save(T+n+'_fit.jpg')
     return out
+# ---- the crowd: 400 more faces from the sheets in art/crowd, each warped on to one of the heads.   python facefit.py crowd
+MIX=['m_tram','m_printer','c_julian','m_grocer','polis','m_tram','m_hamal','polis3','c_julian','m_poet']
+def crowd(a):
+    sheet,k,Lp,body,num=a;M2=384;o=json.load(open(T+body+'.json'));L=np.array(o['L'])[:,:2];im=Image.open(ROOT+f'art/crowd/sheet_{sheet}.webp').convert('RGB');W,H=im.width/5,im.height/2
+    ph=im.crop((int((k%5)*W),int((k//5)*H),int((k%5)*W)+int(W),int((k//5)*H)+int(H)));Q=np.array(Lp)[:,:2]*[ph.width,ph.height];c=L.mean(0)
+    A=np.c_[L,np.ones(len(L))];M,*_=np.linalg.lstsq(A,Q,rcond=None);an=np.array([[c[0]+.34*np.cos(t),c[1]+.4*np.sin(t)] for t in np.linspace(0,2*np.pi,16,endpoint=False)]);s=np.r_[L,an];d=np.r_[Q,np.c_[an,np.ones(16)]@M];w0=tps(s,d,2e-4)
+    g=(np.stack(np.meshgrid(np.arange(M2),np.arange(M2)),-1).reshape(-1,2)+.5)/M2;near=(np.abs(g-c)<[.27,.33]).all(1);r=np.zeros((len(g),2));gi=g[near];r[near]=np.concatenate([np.c_[U(((q[:,None]-s[None])**2).sum(-1)),np.ones(len(q)),q]@w0 for q in np.array_split(gi,12)])
+    P=np.asarray(ph).astype(np.float32);x=np.clip(r[:,0]-.5,0,ph.width-1.01);y=np.clip(r[:,1]-.5,0,ph.height-1.01);i=x.astype(int);j=y.astype(int);u=(x-i)[:,None];v=(y-j)[:,None];f=((P[j,i]*(1-u)+P[j,i+1]*u)*(1-v)+(P[j+1,i]*(1-u)+P[j+1,i+1]*u)*v).reshape(M2,M2,3)
+    m=Image.new('L',(M2,M2));ImageDraw.Draw(m).polygon([tuple(p*M2) for p in (L[OVAL]-c)*[.95,.965]+c],fill=255);h=(np.asarray(m)/255.)[...,None]
+    mod=np.asarray(Image.open(T+body+'.png').convert('RGB').resize((M2,M2),Image.LANCZOS)).astype(np.float32);q=blur(h,20)+1e-4;lm=blur(mod*h,20)/q;lp=blur(f*h,20)/q
+    # the edge must melt into the neck, but a face keeps some of its own complexion in the middle
+    mid=np.clip(blur(h,14)*1.25-.45,0,1)*(.38 if np.ptp(f[M2//2-30:M2//2+30,M2//2-40:M2//2+40],-1).mean()>18 else 0);fin=np.clip(f*np.clip(lm/np.maximum(lp,6),.45,2.2)**(1-mid),0,255);al=np.asarray(m.filter(ImageFilter.MinFilter(7)).filter(ImageFilter.GaussianBlur(7)))
+    Image.merge('RGBA',[*Image.fromarray(fin.astype(np.uint8)).split(),Image.fromarray(al)]).save(ROOT+f'build/tex/f/{body}_{num}.webp',quality=84,method=6)
+    Image.composite(Image.fromarray(fin.astype(np.uint8)),Image.fromarray(mod.astype(np.uint8)),Image.fromarray(al)).crop((74,60,310,320)).save(T+f'cr_{body}_{num}.jpg');return body
+if __name__=='__main__' and sys.argv[1:]==['crowd']:
+    D=json.load(open(T+'crowd.pts'));cnt={};job=[]
+    for sh in sorted(D,key=lambda q:(q[-1]=='2',q=='mixed',q)):
+        for k,L in enumerate(D[sh]):
+            b=MIX[k] if sh=='mixed' else {'w_seamstress2':'w_seamstress','w_matron2':'w_matron'}.get(sh,sh);cnt[b]=cnt.get(b,0)+1;job.append((sh,k,L,b,cnt[b]))
+    only=os.environ.get('ONLY','').split(',') if os.environ.get('ONLY') else None   # ONLY=polis,polis2 does just those heads again
+    with ProcessPoolExecutor(6) as x:list(x.map(crowd,[q for q in job if not only or q[3] in only],chunksize=2))
+    json.dump(cnt,open(ROOT+'build/crowd.json','w'),separators=(',',':'));print(sum(cnt.values()),'faces on',len(cnt),'heads');sys.exit()
 if __name__=='__main__':
     out={}
     with ProcessPoolExecutor(5) as x:

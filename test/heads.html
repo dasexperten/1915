@@ -4,7 +4,7 @@ import * as THREE from 'three';import{GLTFLoader}from'three/addons/loaders/GLTFL
 import{FaceLandmarker,FilesetResolver}from'/m/vision_bundle.mjs';
 const R=new THREE.WebGLRenderer({canvas:document.getElementById('c'),antialias:true,preserveDrawingBuffer:true});R.setSize(1024,1024,false);R.setClearColor(0x9a9a9a);
 const fs=await FilesetResolver.forVisionTasks('/m/wasm');const fl=await FaceLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:'/t/face_landmarker.task'},runningMode:'IMAGE',numFaces:1,minFaceDetectionConfidence:.2,minFacePresenceConfidence:.2});
-const det=c=>{const r=fl.detect(c);return r.faceLandmarks[0]?.map(p=>[p.x,p.y,p.z])||null};
+const det=self.det=c=>{const r=fl.detect(c);return r.faceLandmarks[0]?.map(p=>[p.x,p.y,p.z])||null};
 self.model=async n=>{const b=(await import(`/c_${n}.js`)).default,g=await new GLTFLoader().parseAsync(Uint8Array.from(atob(b),c=>c.charCodeAt(0)).buffer,'');let m;g.scene.traverse(o=>{if(o.isSkinnedMesh)m=o});
  const P=i=>{const k=m.skeleton.bones.findIndex(b=>b.name===i);return new THREE.Vector3().setFromMatrixPosition(m.skeleton.boneInverses[k].clone().invert())};
  m.geometry.computeBoundingBox();const H=m.geometry.boundingBox.max.y-m.geometry.boundingBox.min.y,h=P('Head'),f=P('headfront'),e=P('head_end');const S=H*.21,cx=h.x,cy=h.y+H*.045;

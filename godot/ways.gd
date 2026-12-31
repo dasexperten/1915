@@ -105,11 +105,11 @@ func second() -> Dictionary:
 	for i in Town.d.doors.size(): var d: Dictionary = Town.d.doors[i]; if not g.S.warned.has(i) and flat2(d.x, d.z) < 2.2: return {"t": "Slip a note under the door", "d": 0.5, "f": _warn.bind(i, "note", "The note is gone under the door. Inside a lamp goes out.")}
 	if g.fear > 0 or _seen(): return {}
 	for c: Civ in g.crowd:
-		if c.down or c.hurt or c.errand != Vector3.INF or g.S.asked.has(c.m.name) or not Town.d.folk.has(c.m.name) or Town.d.folk[c.m.name][1] != "hy" or c.pos().distance_to(P()) > 2.4: continue
+		if c.down or c.hurt or c.errand != Vector3.INF or g.S.asked.has(c.m.id) or not Town.d.folk.has(c.m.name) or Town.d.folk[c.m.name][1] != "hy" or c.pos().distance_to(P()) > 2.4: continue
 		var qa: Dictionary = g.quests.ask(c); if not qa.is_empty(): return qa
-		if g.foes.any(func(f): return not f.dead and f.pos().distance_to(P()) < 60): return {"t": "Ask %s to lead the police away" % Town.d.folk[c.m.name][0], "d": 0.5, "f": _lead.bind(c)}
-		if not g.S.got and not g.S.sent and g.S.warned.size() >= 2: return {"t": "Ask %s for the registers" % Town.d.folk[c.m.name][0], "d": 0.6, "f": _send.bind(c)}
-		var i := _next(); if i >= 0: return {"t": "Ask %s to warn %s" % [Town.d.folk[c.m.name][0], Town.d.doors[i].name], "d": 0.5, "f": _word.bind(c, i)}
+		if g.foes.any(func(f): return not f.dead and f.pos().distance_to(P()) < 60): return {"t": "Ask %s to lead the police away" % c.m.who(), "d": 0.5, "f": _lead.bind(c)}
+		if not g.S.got and not g.S.sent and g.S.warned.size() >= 2: return {"t": "Ask %s for the registers" % c.m.who(), "d": 0.6, "f": _send.bind(c)}
+		var i := _next(); if i >= 0: return {"t": "Ask %s to warn %s" % [c.m.who(), Town.d.doors[i].name], "d": 0.5, "f": _word.bind(c, i)}
 	return {}
 func _next() -> int:
 	var b := -1; var D := 1e9; for i in Town.d.doors.size(): var d: Dictionary = Town.d.doors[i]; if not g.S.warned.has(i) and flat2(d.x, d.z) < D: D = flat2(d.x, d.z); b = i
@@ -117,7 +117,7 @@ func _next() -> int:
 func _warn(i: int, how: String, text: String) -> void:
 	if g.S.warned.has(i): return
 	g.S.warned.append(i); used("warn", how); if text != "": g.say(text, 4)
-func _speak(c: Civ, text: String) -> void: g.S.asked.append(c.m.name); c.part(); c.m.say([30, 70, 60, 80, 40, 70, 55, 75, 50, 66, 30, 72, 44, 60, 20, 50, 70, 40, 60, 30]); g.say("%s: \"%s\"" % [String(Town.d.folk[c.m.name][0]).capitalize(), text], 3.5)
+func _speak(c: Civ, text: String) -> void: g.S.asked.append(c.m.id); c.part(); c.m.say([30, 70, 60, 80, 40, 70, 55, 75, 50, 66, 30, 72, 44, 60, 20, 50, 70, 40, 60, 30]); g.say("%s: \"%s\"" % [String(c.m.who()).capitalize(), text], 3.5)
 func _word(c: Civ, i: int) -> void: _speak(c, "I will tell them. Go!"); var d: Dictionary = Town.d.doors[i]; c.errand = Town.on(d.x + d.nx, d.z + d.nz); c.errand_f = func(): _warn(i, "word", "")
 func _send(c: Civ) -> void: _speak(c, "Wait by the cross stone. I will bring the books."); g.S.sent = 1; c.errand = Town.on(6, -106); c.errand_f = func(): g.S.brought = 1; g.say("The books are by the cross stone, on the square of the well.", 5)
 func _lead(c: Civ) -> void:

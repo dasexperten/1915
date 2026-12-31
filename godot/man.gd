@@ -98,7 +98,7 @@ static func load_one(n: String) -> void:
 	var s: PackedScene = load("res://assets/%s.glb" % n); scenes[n] = {"s": s, "lib": null}
 
 func _init(n: String, w := "") -> void:
-	name = n; woman = n.begins_with("w_") or n == "anahit"; load_one(n)
+	name = n; id = n; woman = n.begins_with("w_") or n == "anahit"; load_one(n)
 	root = Node3D.new(); stage.add_child(root); var b: Node3D = scenes[n].s.instantiate(); root.add_child(b)
 	sk = b.find_children("*", "Skeleton3D", true, false)[0]; an = b.find_children("*", "AnimationPlayer", true, false)[0]; mesh = b.find_children("*", "MeshInstance3D", true, false)[0]
 	if scenes[n].lib == null:
@@ -162,6 +162,16 @@ func dress(fisher := false) -> void:
 func dye(i: int) -> void:
 	var x: Array = DYE[i % 6]; var y: Array = DYE2[(i * 5 + 3) % 7]; mat.set_shader_parameter("dye", Vector4(x[0], x[1], x[2], 0.85)); mat.set_shader_parameter("dye2", Vector4(y[0], y[1], y[2], 0.85)); root.scale = Vector3.ONE * randf_range(0.93, 1.05)
 
+# 400 more faces: each head has ten or more of its own; none comes twice before all have been seen
+static var bag := {}
+var id := ""
+func new_face() -> int:
+	var N: int = int(Town.d.crowd.get(name, 0)); if N == 0: return 0
+	if bag.get(name, []).is_empty(): var b := range(1, N + 1); b.shuffle(); bag[name] = b
+	var i: int = bag[name].pop_back(); id = "%s_%d" % [name, i]; mat.set_shader_parameter("face", load("res://assets/face_%s.webp" % id)); return i
+# somebody with another face is not the Mrs. Manukian one knows
+func who() -> String:
+	var n: String = Town.d.folk[name][0]; return {"w_seamstress": "the seamstress", "w_matron": "the housewife", "m_poet": "the old man", "anahit": "the young woman"}.get(name, n) if id != name else n
 func say(e: Array) -> void: env = e; env_t = 0.0
 func hush() -> void: env = []; voice = 0.0
 func flinch(x: float, z: float, k := 1.0) -> void: fv += Vector3(x, 0, z).normalized() * k * 5

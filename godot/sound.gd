@@ -35,7 +35,10 @@ func _start(s: AudioStream, vol: float, at: Variant, rate: float, far: float) ->
 # a line somebody says: returns how long it is and the player, and moves the mouth
 func voice(k: String, who: Man, vol := 1.0, text := "", at: Variant = null, far := 2.2) -> Dictionary:
 	var f := "res://assets/v_%s.mp3" % k
-	if not ResourceLoader.exists(f): return {"d": 1.2 + text.length() * 0.055, "p": null, "who": who}
+	if not ResourceLoader.exists(f):   # not recorded: the lips move as long as one needs to say it
+		var d := 1.2 + text.length() * 0.055; var e := []; for i in int((d - 0.3) * 30): e.append(clampf(50 + 45 * sin(i * 0.57) * (0.5 + 0.5 * sin(i * 0.177)), 0, 99))
+		if who: who.say(e)
+		return {"d": d, "p": null, "who": who}
 	var s: AudioStream = load(f); var p: Node = null
 	if not main.quiet: p = _start(s, vol * 1.5, at, 1.0, far)
 	if who: who.say(Town.d.env.get(k, []))

@@ -3,6 +3,10 @@
 import os
 src2=open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'hay.py'),encoding='utf8').read()
 exec(src2[:src2.index("L=[('ter1',ter1)")])
+for n in('plank','brass'):
+    q=bpy.data.materials.new(n);q.use_nodes=True;MATS[n]=q
+src3=open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'tezgah.py'),encoding='utf8').read();R1=random.uniform;pk=random.choice;pi=math.pi;mul=lambda c,f:tuple(v*f for v in c);W1=(1.0,.84,.64);W2=(.98,.76,.54);BR=(.72,.5,.2);WH=(.86,.82,.72)
+exec(src3[src3.index("def rod("):src3.index("def fruit()")])   # baskets, crates, fruit and scales as on the market stalls
 random.seed(1908)
 R1=random.uniform
 def arcpts(cx,sp,a,k=1,n=12):return[(cx+a*math.cos(math.pi*i/n),sp+a*k*math.sin(math.pi*i/n)) for i in range(n+1)]
@@ -115,7 +119,8 @@ def dukkan():   # a vaulted shop under a small lead dome, 4 by 4.6 m; the market
     for z in(1.0,1.6,2.2):
         k.box('timber',-1.55,1.55,d-.85,d-.42,z-.05,z,(1.4,1.2,1))
         for i in range(12):u=-1.42+i*.25;k.cyl('plain',u,d-.62,z,z+R1(.16,.4),R1(.07,.11),R1(.05,.1),8,random.choice([(.45,.24,.08),(.30,.09,.05),(.12,.20,.28),(.55,.47,.3),(.12,.22,.10),(.6,.36,.1)]))
-    for i in range(6):k.cyl('plain',-1.2+i*.48,-.05,.7,.7+R1(.12,.3),R1(.1,.17),R1(.08,.16),9,random.choice([(.5,.2,.06),(.58,.45,.16),(.14,.24,.08),(.42,.07,.05)]))
+    for x,c in((-1.12,[(.80,.30,.03),(.85,.36,.05)]),(-.62,[(.55,.05,.04),(.62,.12,.05)]),(.62,[(.46,.55,.10),(.52,.60,.16)]),(1.12,[(.86,.66,.08)])):basket(k,x,-.04,.70,.44,.40,.15,tilt=.08);heap(k,x,-.04,.79,.38,.34,.040,c,1,2)
+    scales(k,.0,.05,.70);garland(k,-1.25,-.02,2.0,9,(.78,.72,.60));garland(k,1.25,-.02,2.0,10,(.55,.07,.04),.026,1)
     k.cyl('lit',.9,1.2,2.5,2.8,.1,.13,8);k.cyl('iron',.9,1.2,2.8,3.6,.012,.012,5);k.poly('timber',[(-1.6,.4,3.6),(-1.6,d-.4,3.6),(1.6,d-.4,3.6),(1.6,.4,3.6)],(.8,.7,.6))
     k.box('trim',-w/2,w/2,-.14,.1,h-.12,h+.12);k.poly('trim',[(-w/2,0,h+.1),(w/2,0,h+.1),(w/2,d,h+.1),(-w/2,d,h+.1)],(.62,.55,.5));k.poly('wall',[(w/2,d,-4),(-w/2,d,-4),(-w/2,d,h+.1),(w/2,d,h+.1)])
     for s in(-1,1):q=[(s*w/2,0,-4),(s*w/2,d,-4),(s*w/2,d,h+.1),(s*w/2,0,h+.1)];k.poly('wall',q if s>0 else q[::-1])

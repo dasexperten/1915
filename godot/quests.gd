@@ -114,13 +114,13 @@ func near() -> Dictionary:   # E; when two fit one place, the one he can do
 func _do(q: Dictionary, w: Array) -> void:
 	var c: String = w[5].get("need", ""); if c.begins_with("coin"): g.S.coins -= int(c.split(":")[1])
 	done_by(q, w)
-func _asked(q: Dictionary, w: Array, c: Civ) -> void: g.S.asked.append(c.m.name); c.part(); c.m.say([30, 70, 60, 80, 40, 70, 55, 75, 50, 66, 30, 72, 44, 60, 20, 50]); c.errand = at(q, [0, 3]); c.errand_f = done_by.bind(q, w)
+func _asked(q: Dictionary, w: Array, c: Civ) -> void: g.S.asked.append(c.m.id); c.part(); c.m.say([30, 70, 60, 80, 40, 70, 55, 75, 50, 66, 30, 72, 44, 60, 20, 50]); c.errand = at(q, [0, 3]); c.errand_f = done_by.bind(q, w)
 func ask(c: Civ) -> Dictionary:   # V; the task nearest to that person
 	var b := {}; var D := 45.0
 	for q in ALL:
 		if not q.has("w") or done(q.id) or not on.has(q.id): continue
 		var d := c.pos().distance_to(at(q, [0, 0])); if d > D: continue
-		for w in q.w: if w[3] == "ask": D = d; b = {"t": w[5].t % Town.d.folk[c.m.name][0], "d": 0.7, "f": _asked.bind(q, w, c)}
+		for w in q.w: if w[3] == "ask": D = d; b = {"t": w[5].t % c.m.who(), "d": 0.7, "f": _asked.bind(q, w, c)}
 	return b
 # what can be done from within: the list on the desk, the operator, the lantern
 func inside(k: String) -> void:

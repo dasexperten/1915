@@ -122,9 +122,9 @@ func show_mode(m: String) -> void:
 	since = 0; for k in ["menu", "pause", "dead", "end", "pro", "map", "card"]: ui[k].visible = k == m
 	ui.ppl.visible = false; ui.hud.visible = m == "play"; ui.bars.visible = m == "talk"; ui.say.visible = m in ["play", "talk"]; ui.graded.visible = m != "pro"; if m == "dead": ui.dead.modulate.a = 0.0
 var say_on := false
-func say(t: String) -> void:
+func say(t: String, top := "") -> void:
 	say_on = t != ""; if t == "": return
-	var a := t.find('"'); var b := t.rfind('"'); var k := t.substr(a + 1, b - a - 1) if a >= 0 and b > a else t; ui.hy.text = Town.d.hy.get(k, ""); ui.en.text = t
+	var a := t.find('"'); var b := t.rfind('"'); var k := t.substr(a + 1, b - a - 1) if a >= 0 and b > a else t; ui.hy.text = top if top != "" else Town.d.hy.get(k, ""); ui.en.text = t
 
 func _marks(c: Control) -> void:
 	var cam: Camera3D = g.cam; var P: Vector3 = g.hero.root.position; var V := c.size; var L: Array = []; var o: Array = g.goal(); var far: float = P.z + 340 if o[1] == "Reach the quay" else o[0].distance_to(P); L.append([o[0], "%d m" % roundi(far) if far > 3 else "", RED])

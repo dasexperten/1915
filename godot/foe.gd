@@ -71,7 +71,7 @@ func v2() -> Vector2: return Vector2(m.root.position.x, m.root.position.z)
 
 static func make(main: Node, kd: String, z: float, off := 0.0, at: Variant = null) -> Foe:
 	if main.foes.filter(func(q): return not q.dead).size() >= 11: return null
-	var f := Foe.new(); f.g = main; f.kind = kd; f.k = Town.d.kind[kd]; f.m = Man.new((f.k.m as Array).pick_random(), f.k.w)
+	var f := Foe.new(); f.g = main; f.kind = kd; f.k = Town.d.kind[kd]; f.m = Man.new((f.k.m as Array).pick_random(), f.k.w); f.m.new_face()
 	var x: float = at if at != null else Town.cx(z) + clampf(off, -Town.wid(z, -1) + 0.8, Town.wid(z, 1) - 0.8); var p := Town.push(Vector3(x, 0, z)); p.y = Town.base(p.x, p.z); f.m.root.position = p; f.goal = p; f.hp = f.k.hp; f.mag = 5 if f.k.w == "rifle" else randi_range(2, 6)
 	if f.k.w == "revolver" and z < -240 and (kd == "komiser" or main.foes.filter(func(q): return q.m.lamp and not q.dead).size() < 3): f.m.lamp = main.make_lamp()
 	f.m.on_step = func(q, v): main.snd.play("run" if v > 3 else "step", 0.34 if v > 3 else 0.2, q)
