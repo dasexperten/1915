@@ -215,7 +215,7 @@ static func body(root: Node3D) -> void:
 		else: var s := BoxShape3D.new(); s.size = Vector3(o.hx * 2, h, o.hz * 2); c.shape = s
 		c.position = Vector3(o.x, (o.y0 + o.y1) / 2, o.z); sb.add_child(c)
 	# walls: every half metre that is not street but touches the street, joined into long boxes
-	var S := 0.5; var X0 := -56.0; var nx := 356; var nz := int((Z0 - QUAY) / S) + 4
+	var S := 0.5; var X0 := -216.0; var nx := 1000; var nz := int((Z0 - QUAY) / S) + 4
 	var g := PackedByteArray(); g.resize(nx * nz)
 	for k in nz:
 		var z := Z0 + 1 - (k + 0.5) * S
@@ -242,7 +242,7 @@ static func body(root: Node3D) -> void:
 	# the ground, in strips that follow the slope
 	for k in range(1, GH.size()):
 		var a: Array = GH[k - 1]; var b: Array = GH[k]; var q := ConvexPolygonShape3D.new(); var P := PackedVector3Array()
-		for x: float in [-60.0, 125.0]:
+		for x: float in [-230.0, 295.0]:
 			for e in [a, b]: P.append(Vector3(x, e[1], e[0] if e[0] < 0 else 20.0)); P.append(Vector3(x, e[1] - 2.0, e[0] if e[0] < 0 else 20.0))
 		q.points = P; var c := CollisionShape3D.new(); c.shape = q; sb.add_child(c)
 	_box(sb, Vector3(0, 0.8, (QUAY - 340) / 2), Vector3(120, 2, -QUAY - 340)); _box(sb, Vector3(0, -1.0, -700), Vector3(900, 2, 610))

@@ -55,6 +55,7 @@ func count() -> int:
 	return n
 func total() -> int:
 	var n := 0; for k in LIST: n += LIST[k][1].size()
+	for q in Quests.ALL: n += q.get("w", []).size()
 	return n
 func busy() -> bool: return not climbing.is_empty() or not leap.is_empty() or nest >= 0 or aboard
 func reset() -> void:
@@ -72,6 +73,7 @@ func near() -> Dictionary:
 		var L: Dictionary = Town.d.ladders[i]
 		if not S.up and flat2(L.x + L.nx * 0.4, L.z + L.nz * 0.4) < 0.95: return {"t": "Climb up to the roofs", "d": 0.2, "f": _climb.bind(i, true)}
 		if S.up and flat2(L.x - L.nx * 0.9, L.z - L.nz * 0.9) < 1.0: return {"t": "Climb down", "d": 0.2, "f": _climb.bind(i, false)}
+	if not S.up: var qn: Dictionary = g.quests.near(); if not qn.is_empty(): return qn
 	for i in hides.size():
 		var h: Dictionary = hides[i]; var d := flat2(h.x, h.z)
 		if S.up and h.hay and d < 4.6: return {"t": "Leap into the hay", "d": 0.2, "f": _leap.bind(i)}
@@ -88,8 +90,8 @@ func near() -> Dictionary:
 	if flat2(80.2, -130.3) < 1.9 and not S.bell: return {"t": "Ring the chapel bell", "d": 1.8, "f": _bell}
 	if S.got and flat2(TUN.x, TUN.y) < 2.4: return {"t": "Take the Tünel down to Galata", "d": 0.5, "f": _tunnel}
 	if S.hold > 0 and absf(p.x + 6) < 3.5 and p.z < -391.5 and not S.lit: return {"t": "Show Yusuf a light", "d": 1.4, "f": _light}
-	if S.got and flat2(13.2, -393.4) < 2.4 and S.coins >= 2: return {"t": "Take the fisherman's boat (2 coins)", "d": 0.9, "f": _other.bind("fisher")}
-	if S.got and flat2(-27, -393) < 3.0 and S.hid and (S.coat or S.coins >= 2) and not _seen(): return {"t": "Go aboard the evening steamer", "d": 1.0, "f": _other.bind("steamer")}
+	if S.got and flat2(13.2, -393.4) < 2.4 and S.coins >= 2 and g.quests.ready(): return {"t": "Take the fisherman's boat (2 coins)", "d": 0.9, "f": _other.bind("fisher")}
+	if S.got and flat2(-27, -393) < 3.0 and g.quests.ready() and S.hid and (S.coat or S.coins >= 2) and not _seen(): return {"t": "Go aboard the evening steamer", "d": 1.0, "f": _other.bind("steamer")}
 	return {}
 const TUN := Vector2(12.0, -180.6)
 func _seen() -> bool: return g.foes.any(func(f): return not f.dead and f.see > 0.2 and f.vis)
@@ -104,6 +106,7 @@ func second() -> Dictionary:
 	if g.fear > 0 or _seen(): return {}
 	for c: Civ in g.crowd:
 		if c.down or c.hurt or c.errand != Vector3.INF or g.S.asked.has(c.m.name) or not Town.d.folk.has(c.m.name) or Town.d.folk[c.m.name][1] != "hy" or c.pos().distance_to(P()) > 2.4: continue
+		var qa: Dictionary = g.quests.ask(c); if not qa.is_empty(): return qa
 		if g.foes.any(func(f): return not f.dead and f.pos().distance_to(P()) < 60): return {"t": "Ask %s to lead the police away" % Town.d.folk[c.m.name][0], "d": 0.5, "f": _lead.bind(c)}
 		if not g.S.got and not g.S.sent and g.S.warned.size() >= 2: return {"t": "Ask %s for the registers" % Town.d.folk[c.m.name][0], "d": 0.6, "f": _send.bind(c)}
 		var i := _next(); if i >= 0: return {"t": "Ask %s to warn %s" % [Town.d.folk[c.m.name][0], Town.d.doors[i].name], "d": 0.5, "f": _word.bind(c, i)}
@@ -150,7 +153,7 @@ func _pebble(dt: float) -> void:
 	g.hero.pt = maxf(0, g.hero.pt - dt * 2.2); peb_t -= dt; if peb.is_empty(): return
 	var a: Vector3 = peb.n.position; peb.v.y -= 9.8 * dt; peb.t += dt; var b: Vector3 = a + peb.v * dt; var h := Town.ray(a, b)
 	if h.is_empty() and peb.t < 4: peb.n.position = b; return
-	var at: Vector3 = h.position if not h.is_empty() else b; peb.n.queue_free(); peb = {}; g.snd.play("stone", 0.8, at); g.fx.dust(at, Vector3.UP); noise(at)
+	var at: Vector3 = h.position if not h.is_empty() else b; peb.n.queue_free(); peb = {}; g.snd.play("stone", 0.8, at); g.fx.dust(at, Vector3.UP); noise(at); g.quests.pebble(at)
 	for i in Town.d.doors.size(): var d: Dictionary = Town.d.doors[i]; if not g.S.warned.has(i) and Vector2(at.x - d.x, at.z - d.z).length() < 2.7: _warn(i, "window", "A curtain moves. They have understood.")
 func noise(at: Vector3, far := 18.0) -> void:
 	for f in g.foes: if not f.dead and f.see <= 0.2 and f.pos().distance_to(at) < far: f.inv = at; f.inv_t = 9.0; f.gt = 0; used("police", "pebble")
@@ -221,4 +224,6 @@ func story(dt: float) -> void:   # the second prompt, and what he has achieved w
 	if g.room == "" and g.fear <= 0 and not S.tab: S.pass_h += dt; if S.pass_h > 26 and g.say_t <= 0: S.tab = 1; g.say("There is always another way. Tab shows them all.", 5)
 	if S.hold > 0 and nest < 0 and S.hold < 25 and not S.lit: used("leave", "hold")
 # which list matters most just now
-func task() -> String: return "books" if not g.S.got else ("leave" if g.S.hold > 0 or g.S.boat or P().z < -330 else "quay")
+func task() -> String:
+	var q: Dictionary = g.quests.now(); if q.has("w") and P().z > -330: return q.id
+	return "books" if not g.S.got else ("leave" if g.S.hold > 0 or g.S.boat or P().z < -330 else "quay")

@@ -9,6 +9,8 @@ var list: Array = []
 var t := 0.0
 var deaths := 0
 var side := 0.0
+var last_q := ""
+var q_t := 0.0
 var l := Vector2.ZERO
 var n := 0
 var t0 := 0
@@ -23,6 +25,7 @@ func begin(a: PackedStringArray) -> void:
 	if kind == "shots": films = true; g.start()
 	if a.has("watch"): watch = Watch.new(); watch.g = g; g.add_child(watch); get_tree().process_frame.connect(watch.look)
 	if a.has("hands"): kind = "hands"; g.bot = null; _hands(); return
+	if a.has("quests"): kind = "quests"; g.start(); g.bot = null; quests(); return
 	if kind == "": g.bot = null; queue_free()
 func ex(code: String) -> Variant:
 	var s := GDScript.new(); s.source_code = "extends RefCounted\nfunc run(g, b):\n\t" + code.replace("\n", "\n\t") + "\n"; var e := s.reload(); if e: print("BAD ", code); return null
@@ -94,7 +97,7 @@ func _play(dt: float) -> void:
 	if g.mode == "dead": deaths += 1; print("arrest at z ", roundi(P.z), " t ", roundi(t)); if deaths > 12: _end("TOO MANY")
 	if g.mode == "dead": g.again(); return
 	if g.mode in ["sail", "end"]: _end("FINISHED"); return
-	if t > 900: _end("TIME"); return
+	if t > 3600: _end("TIME"); return
 	var e: Foe = null; for f in g.foes: if not f.dead and f.vis and (e == null or f.pos().distance_to(P) < e.pos().distance_to(P)): e = f
 	var D := e.pos().distance_to(P) if e else 99.0; var C: Dictionary = Town.d.church; var to := Vector2(C.x - 1.8, C.z) if not g.S.got and P.z < -103 else (Vector2(-6.8, -106) if not g.S.got else (Vector2(-6, -394) if g.S.boat else (Vector2(-6, -349) if g.S.hold > 0 else Vector2(0, -345))))
 	if absf(P.z - to.y) > 14:
@@ -103,12 +106,63 @@ func _play(dt: float) -> void:
 			var c: Array = PTS[i]
 			if to.y >= c[0]: to.x = lerpf(a[1], c[1], maxf(0, (to.y - a[0]) / (c[0] - a[0]))); break
 			a = c
+	# the tasks: by the lanes to the square, and there whatever needs nothing but nerve
+	var qu: Dictionary = g.quests.now(); var mine := ""; var far := P.x > 34 or P.x < -23
+	if qu.has("w") and not g.S.boat and g.S.hold <= 0:
+		if last_q != qu.id: print("task ", qu.id, " t ", roundi(t), " hp ", roundi(g.S.hp), " kills ", g.S.kills, " arrests ", deaths); last_q = qu.id; q_t = t
+		if t - q_t > 400: print("STUCK at ", P, " task ", qu.id); _end("STUCK"); return
+		var w: Array = qu.w[0] if qu.w[0][4] != null else qu.w[1]; for x in qu.w: if x[3] == "spot" and String(x[5].get("need", "quiet")) == "quiet": w = x; break
+		var a3: Vector3 = g.quests.at(qu, w[4]); mine = w[5].get("t", w[1]); to = Vector2(a3.x, a3.z)
+	if mine != "" or far:
+		if mine == "" and g.S.got: to = Vector2(-2, -200)
+		var p2 := Vector2(P.x, P.z); to = Town.way(p2, Town.route(p2, to))
 	if n % 45 == 0: side = (-side if side != 0 else 1.0) if Vector2(P.x, P.z).distance_to(l) < 0.4 else 0.0; l = Vector2(P.x, P.z)
 	if e and D < 45:
 		var v: Vector3 = e.pos() + Vector3.UP * 1.2 - g.cam.global_position; g.yaw = atan2(-v.x, -v.z) + randf_range(-0.012, 0.012); g.pit = asin(clampf(v.normalized().y, -1, 1)); g.keys.ads = true; if n % 4 == 0: g.shoot()
 		g.keys[KEY_S if D < 6 else (KEY_A if n % 60 < 30 else KEY_D)] = true
 	else:
-		g.yaw = atan2(-(to.x - P.x), -(to.y - P.z)); g.pit = 0; var q: Dictionary = g.near(); if not q.is_empty() and not (q.t.begins_with("Go into") or q.t.begins_with("Talk") or q.t.begins_with("Take the cart")): g.keys[KEY_E] = true
+		g.yaw = atan2(-(to.x - P.x), -(to.y - P.z)); g.pit = 0; var q: Dictionary = g.near(); if not q.is_empty() and (q.t.begins_with(mine) if mine != "" else not far) and not (q.t.begins_with("Go into") or q.t.begins_with("Talk") or q.t.begins_with("Take the cart")): g.keys[KEY_E] = true
 		elif Vector2(P.x, P.z).distance_to(to) > 1.2: g.keys[KEY_W] = true; g.keys[KEY_SHIFT] = true
 		if side != 0: g.keys[KEY_D if side > 0 else KEY_A] = true
 	g.step(dt)
+
+# every way of every task, one after the other, each on a fresh page: play.sh quests
+func quests() -> void:
+	var Q: Quests = g.quests; var nbad := 0; var cnt := 0
+	for q in Quests.ALL:
+		if not q.has("w"): continue
+		for w in q.w:
+			cnt += 1; for f in g.foes: f.m.free_it()
+			g.foes.clear(); Q.reset(); Q.wt = {}; g.S = g.fresh(); g.S.coins = 3; for i in 12: g.S.done[i] = 1
+			for k in Town.d.streets: g.S.dd.append(k)
+			g.S.sd = 1; g.fear = 0; g.S.card = ["press", "church", "tower", "stairs", "quay"]; g.ways.reset(); var o: Dictionary = w[5]; var need := String(o.get("need", ""))
+			g.hero.root.position = Town.push(Q.at(q, [0, 9 if q.sq != "post" else -8])); g.hero.last = Vector3.INF; await wait(0.4)
+			if not Q.on.has(q.id): print("BAD  ", q.id, " ", w[0], ": nobody there"); nbad += 1; continue
+			if w[3] != "kill": for f in g.foes: f.m.root.position = Town.on(300, -200); f.see = 0; f.paid = 900
+			g.S.hid = need == "hid" or need.begins_with("coin"); g.S.coat = 1 if need == "coat" else 0; if need.begins_with("deed"): g.S.deed.append(need.split(":")[1])
+			var why := ""
+			match w[3]:
+				"kill": for f in g.foes.duplicate(): g.hurt_foe(f, 999, Vector3.FORWARD, false)
+				"in": Q.inside(o.room)
+				"peb": g.ways.noise(Q.at(q, w[4])); Q.pebble(Q.at(q, w[4]))
+				"ask":
+					g.crowd_t = 0
+					for i in 60:
+						await wait(0.1); if g.crowd.size() > 4: break
+					var got := false
+					for c: Civ in g.crowd:
+						if Town.d.folk.has(c.m.name) and Town.d.folk[c.m.name][1] == "hy" and c.errand == Vector3.INF and not c.down:
+							c.m.root.position = Town.push(Q.at(q, [2, 8 if q.sq != "post" else -8])); g.hero.root.position = c.pos() + Vector3(0.9, 0, 0); g.fear = 0; var s: Dictionary = g.ways.second(); if s.has("f") and s.t == String(o.t) % Town.d.folk[c.m.name][0]: s.f.call(); got = true
+							else: why = "prompt was " + str(s.get("t"))
+							break
+					if not got and why == "": why = "no Armenian passer-by in 6 s"
+				_:
+					var p := Q.at(q, w[4]); var u := Town.push(p); g.hero.root.position = u; g.hero.last = Vector3.INF; await wait(0.25); if Vector2(u.x - p.x, u.z - p.z).length() > 1.2 or not Town.inside(u.x, u.z, 0.3): why = "place is %.1f m off" % u.distance_to(p)
+					if w[3] == "spot":
+						var s: Dictionary = g.near(); if s.get("t", "").begins_with(o.t) and s.d < 100: s.f.call()
+						else: why = "prompt was " + str(s.get("t"))
+			for i in 260:
+				await wait(0.1); if Q.done(q.id): break
+			var ok: bool = Q.done(q.id) and g.S.used.get(q.id, []).has(w[0]); if not ok or why != "": nbad += 1
+			print("ok   " if ok and why == "" else "BAD  ", q.id, " ", w[0], " ", why)
+	print("QUESTS ", cnt, " ways, bad ", nbad); get_tree().quit()

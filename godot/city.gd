@@ -142,11 +142,15 @@ func leaf_box(i: int) -> AABB:   # the door leaf in its own space
 	return _lb[i]
 func quarter(p: Vector3) -> void:   # side quarters are drawn only when one can look into them
 	var roof := p.x < 400 and p.y > Town.gh(p.z) + 5
+	var out := p.x < 400 and (p.x > 105 or (p.x < -30 and p.z > -215) or (p.x < -15 and p.z < -176 and p.z > -215))
+	for k in Town.d.zones:
+		var q: Dictionary = Town.d.zones[k]; var dx := maxf(0, maxf(q.x0 - p.x, p.x - q.x1)); var dz := maxf(0, maxf(q.z0 - p.z, p.z - q.z1))
+		if g.has("q_" + k): g["q_" + k].visible = (dx < 95 and dz < 95) if roof else (out or (dx < 6 and dz < 6)) and ((dx < 3 and dz < 130) or (dz < 6 and dx < 120) or (dx < 30 and dz < 34))
 	for k in ["A", "B", "C", "D", "E", "F", "G"]:
 		var on := false
 		for L in Town.lanes:
 			if L.d != k: continue
-			var m := 85.0 if roof else 48.0 if p.x > -2 and p.x < 26 and p.z < -88 and p.z > -124 else (26.0 if L.has("way") else (24.0 if Town.lane(p.x, p.z) else 9.0))
+			var m := 85.0 if roof else 48.0 if p.x > -2 and p.x < 26 and p.z < -88 and p.z > -124 else ((70.0 if p.x > 111 else 26.0) if L.has("way") else (24.0 if Town.lane(p.x, p.z) else 9.0))
 			if p.z > L.z0 - m and p.z < L.z1 + m and p.x > L.x0 - m and p.x < L.x1 + m: on = true; break
 		if g.has("q_" + k): g["q_" + k].visible = on
 

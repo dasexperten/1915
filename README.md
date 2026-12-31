@@ -88,3 +88,9 @@ No new characters, movements or voices for credits without a price and the Owner
 Two more groups of lanes lie behind the church (models: `blender/hay.py`): row houses with walkable flat roofs, a khan, a market lane, and a square with a chapel, a well and a plane tree. Both versions have them.
 
 In the Windows and Mac version every task can be solved in at least five ways (`godot/ways.gd`). `Tab` lists them, `G` throws a pebble, `V` asks somebody for help or slips a note under a door, `E` climbs ladders, hides in the hay, pays, rides the tram. `godot/shots.sh check5.json` tries many of them one by one.
+
+## The outer quarters, the tasks, the houses
+
+`build/maha.js` is the plan of two more quarters (seven streets and seven cross lanes each, twelve squares); `blender/maha.py` their buildings. `test/plan.mjs` walks every street of the city and says which one is blocked. `blender/rooms.py` makes 23 rooms; every house door leads into one of them, some have stairs to an upper floor, and from the room under the roof one can climb out on to the flat roofs (Windows and Mac).
+
+`godot/quests.gd`: twelve tasks besides the registers, five ways each; Yusuf's boat comes after ten. `play.sh quests` tries all sixty ways, `play.sh bot` plays the whole story, `play.sh bot noquests` only the old one.

@@ -22,7 +22,16 @@ home:['the house','w_seamstress','Quick, come inside. The curtains are drawn.','
 sofa:['the wooden house','w_carsaf','Take off your shoes, my child. Nobody will look for you here.','Drink a glass of tea'],
 school:['the school','w_student','The classrooms are empty. Nobody came today.','Read what is on the blackboard'],
 bath:['the bath house','m_hamal','The bath is closed, but the door is open. Warm yourself.','Wash at the marble basin'],
-masj:['the mosque','m_dervish','This is the house of God. Here nobody hunts anybody.','Sit down for a moment']};
+masj:['the mosque','m_dervish','This is the house of God. Here nobody hunts anybody.','Sit down for a moment'],
+ home2:['the big kitchen','w_matron','There is soup on the fire. Eat first, then run.','Eat a bowl of soup'],
+ home3:['the cobbler\'s house','m_coffee','A man who runs all night needs good soles. Sit.','Let him mend the boots'],
+ sofa2:['the blue house','w_grandmother','My son is upstairs asleep. You have not seen this house.','Warm your hands at the brazier'],
+ post:['the telegraph room','c_alfred','The orders go out at nine. My hand can be very slow tonight.','Ask him to be slow'],
+ karak:['the police post','m_hamal','I only sweep here. The officer is out. Be quick.','Read the list on the desk'],
+ kule:['the fire watch','m_fisher','From here one sees every street. And every street sees two lanterns.','Hang the second lantern'],
+ up1:['the bedroom upstairs','w_widow','The child has just fallen asleep. Speak softly.','Lie down for a minute'],
+ up2:['the room over the street','w_student','From this window one sees both ends of the lane.','Look out through the lattice'],
+ up3:['the room under the roof','m_poet','The ladder goes to the roof. I used it in 1896.','Look into the trunk']};
 export const HELP={hw:['Help!','My God.','Do not leave me.'],hm:['Help!','I am wounded.','Mother.']};
 // two neighbours: question and answer
 export const CHAT={m:[['Peace be upon you!','And upon you peace!'],['Hello, hello! How are you?','Thank God, I am well. And you?'],['Did you hear? They are rounding up the Armenians tonight.','I heard. Quiet, the walls have ears.'],['Bread has gone up again.','It is war, brother. Everything is dear.'],['My son is at Gallipoli. No word.','God protect him.'],['My neighbour is Armenian. A good man.','Leave your door open tonight.'],['Who are these police looking for?','Whoever is on the list.'],['Why has the tram stopped?','There are soldiers on the square.']],

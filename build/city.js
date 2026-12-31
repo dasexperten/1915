@@ -1,5 +1,6 @@
 // The city: a street corridor from Pera down to the Galata quay, and Stamboul across the water.
 // Facing -z is south, +x is west. Everything playable is described by cx (street centre), wid (half widths) and gh (ground height).
+import{LANES2,ROOFS2,KEMER2,PLANKS2,LADDERS2,HIDES2,STREETS2,zoneAt,outer}from'./maha.js';
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {patch,pbr,room,wet,ashlar,wind,tex as ptex,SKYGL,HAZE,G as HU} from './mat.js';
@@ -30,14 +31,15 @@ export const LANES=[
  {d:'F',x0:62,x1:67,z0:-188,z1:-68,st:1},{d:'F',x0:45,x1:110.5,z0:-96.2,z1:-91.2,way:1},{d:'F',x0:45,x1:62.5,z0:-125.8,z1:-120.8,way:1},{d:'F',x0:62,x1:89,z0:-152,z1:-120.8},{d:'F',x0:70.45,x1:80.55,z0:-179.55,z1:-155.45},{d:'F',x0:66,x1:71.5,z0:-167.05,z1:-164.05,low:1},{d:'F',x0:30,x1:89,z0:-188,z1:-183,way:1},
  {d:'G',x0:84,x1:89,z0:-188,z1:-68,st:1},{d:'G',x0:106,x1:110.5,z0:-152,z1:-91.2},{d:'G',x0:88,x1:110.5,z0:-125.8,z1:-120.8},{d:'G',x0:88,x1:110.5,z0:-152,z1:-147},{d:'G',x0:79.5,x1:85,z0:-175.05,z1:-172.05,low:1},
  {d:'D',x0:-21.9,x1:-17.1,z0:-319,z1:-226.8,st:1},{d:'D',x0:-21.9,x1:4.6,z0:-287.3,z1:-283.2,way:1},{d:'D',x0:-23.1,x1:-19.3,z0:-330.4,z1:-316,way:1,low:1}];
+LANES.push(...LANES2);
 export const lane=(x,z,r=0)=>{for(const L of LANES)if(x>L.x0+r&&x<L.x1-r&&z>L.z0+r&&z<L.z1-r)return L;return null};
-export const STREETS=Object.fromEntries(LANES.filter(L=>L.st).map(L=>[L.d,{x:(L.x0+L.x1)/2,h:(L.x1-L.x0)/2,z0:L.z0,z1:L.z1}]));
+export const STREETS=Object.fromEntries(LANES.filter(L=>L.st).map(L=>[L.d,{x:(L.x0+L.x1)/2,h:(L.x1-L.x0)/2,z0:L.z0,z1:L.z1}]));for(const q of STREETS2)STREETS[q.d]=q;
 // flat roofs of that quarter, all at one height, joined by arches, planks and decks; ladders up to them; carts and corners to hide in
 export const ROOF=8.92,ROOFS=[[54,62,-91.2,-68],[54,62,-120.8,-96.2],[54,62,-147,-125.8],[54,62,-183,-152],[67,84,-91.2,-68],[67,84,-120.8,-96.2],[67,70.5,-183,-152],[80.5,84,-183,-152],[67,84,-155.5,-152],[67,84,-183,-179.5],
- [89,97,-91.2,-68],[89,106,-120.8,-96.2],[89,106,-147,-125.8],[89,97,-183,-152],[110.5,118.5,-152,-91.2],[31,89,-196,-188],[31,54,-183,-175]].map(([x0,x1,z0,z1])=>({x0,x1,z0,z1})),
- KEMER=[[64.5,-80,0],[86.5,-107,0],[64.5,-139,0]],PLANKS=[[64.5,-110.5,0],[86.5,-76,0],[75.5,-93.7,1],[58,-123.3,1],[58,-149.5,1],[93,-149.5,1],[93,-93.7,1],[98,-123.3,1],[108.25,-114,0],[108.25,-136,0],[69,-185.5,1],[44,-185.5,1],[86.5,-170,0],[64.5,-168,0]],   /* x, z, along z */
- LADDERS=[[66.95,-84.2,-1,0],[62.05,-119.75,1,0],[62.05,-130.8,1,0],[83.95,-103,1,0],[88.95,-103.2,-1,0],[88.95,-140.25,-1,0],[106.05,-127.2,1,0],[110.45,-109.4,-1,0],[41.4,-187.95,0,1],[71.5,-187.95,0,1],[53.4,-187.95,0,1],[42.2,-183.05,0,-1],[73.5,-179.4,0,1],[88.95,-164,-1,0]].map(([x,z,nx,nz])=>({x,z,nx,nz})),
- HIDES=[[60.2-.1+3.2,-100.4],[87.6,-130.6],[47.8+3,-94.6],[79.2,-157.4],[107.2,-143.4],[56,-184.4],[65.6,-178.6]].map(([x,z])=>({x,z}));
+ [89,97,-91.2,-68],[89,106,-120.8,-96.2],[89,106,-147,-125.8],[89,97,-183,-152],[31,89,-196,-188],[31,54,-183,-175],...ROOFS2].map(([x0,x1,z0,z1])=>({x0,x1,z0,z1})),
+ KEMER=[[64.5,-80,0],[86.5,-107,0],[64.5,-139,0],...KEMER2],PLANKS=[[64.5,-110.5,0],[86.5,-76,0],[75.5,-93.7,1],[58,-123.3,1],[58,-149.5,1],[93,-149.5,1],[93,-93.7,1],[98,-123.3,1],[108.25,-114,0],[108.25,-136,0],[69,-185.5,1],[44,-185.5,1],[86.5,-170,0],[64.5,-168,0],...PLANKS2],   /* x, z, along z */
+ LADDERS=[[66.95,-84.2,-1,0],[62.05,-119.75,1,0],[62.05,-130.8,1,0],[83.95,-103,1,0],[88.95,-103.2,-1,0],[88.95,-140.25,-1,0],[106.05,-127.2,1,0],[110.45,-109.4,-1,0],[41.4,-187.95,0,1],[71.5,-187.95,0,1],[53.4,-187.95,0,1],[42.2,-183.05,0,-1],[73.5,-179.4,0,1],[88.95,-164,-1,0],...LADDERS2].map(([x,z,nx,nz])=>({x,z,nx,nz})),
+ HIDES=[[60.2-.1+3.2,-100.4],[87.6,-130.6],[55.55,-94.55],[79.2,-157.4],[107.2,-143.4],[56,-184.4],[65.6,-178.6],...HIDES2].map(([x,z])=>({x,z}));
 export const CACHES=[{x:108.6,z:-93},{x:71.6,z:-178.4},{x:-30.9,z:-55.6},{x:30.9,z:-76.6},{x:29.9,z:-129.2},{x:-18.1,z:-300},{x:44.9,z:-125.4}];
 // what a place is, in two languages: shown the first time one comes there. Dates and names are from the record; the plan of the streets is condensed.
 export const PLACES=[
@@ -79,7 +81,7 @@ function facade(kind){
 }
 function flat(S,base,fn,o={}){const[c,g]=cv(S);g.fillStyle=base;g.fillRect(0,0,S,S);fn(g,S);return new THREE.MeshStandardMaterial({map:tex(c),bumpMap:tex(c,0),bumpScale:3,roughness:.85,vertexColors:true,...o})}
 
-export function buildCity(scene,kit,props,kit2,kit3){
+export function buildCity(scene,kit,props,kit2,kit3,kit4){
   const M={
     stone:facade('stone'),wood:facade('wood'),brick:facade('brick'),
     cob:wet(pbr('cob',{b:1.1,grime:.9,rough:.85,nrm:1.4})),ash:pbr('stone',{b:1.3,grime:.7,c:0xd2d8e6}),pave:pbr('pave',{b:1.05,grime:.8}),
@@ -139,11 +141,11 @@ export function buildCity(scene,kit,props,kit2,kit3){
   let sn=0;const hangs=[];
   const pastel=[0xf2dfbd,0xe9c9a4,0xd9b8a8,0xc9cfc6,0xe6d6c6,0xf0e3cf,0xbfc4cf],timber=[0xd9ae7c,0xb98a66,0xe6cda0,0xa9b3a0,0xc98468,0xa8988a,0xeedcbc];
   // Buildings come from quarter.glb, modelled in Blender. One instance per lot, stretched slightly to fit.
-  const KW={stone1:9,stone2:10.5,stone3:9,stone4:11,wood1:7,wood2:7.5,wood3:7,wood4:8.4,church:1,tower:1,fountain:1,pass1:10,passw:7,stone5:7.5,stone6:9.5,wood5:7.5,wood6:6.5,school:17,han:19,hamam:15,masjid:10,gwall:6,arcade:5.5,flanks:8.7,flankw:7.8,bgs1:10,bgs2:8.5,bgw1:8,bgw2:7,ter1:6,ter2:5.2,ter3:6.6,ter4:5.6,khanb:4,khang:4,kemer:5,chapel:7,khach:1,well:1,deck:5,ladder:1,plank:5.6},put={};
+  const KW={stone1:9,stone2:10.5,stone3:9,stone4:11,wood1:7,wood2:7.5,wood3:7,wood4:8.4,church:1,tower:1,fountain:1,pass1:10,passw:7,stone5:7.5,stone6:9.5,wood5:7.5,wood6:6.5,school:17,han:19,hamam:15,masjid:10,gwall:6,arcade:5.5,flanks:8.7,flankw:7.8,bgs1:10,bgs2:8.5,bgw1:8,bgw2:7,ter1:6,ter2:5.2,ter3:6.6,ter4:5.6,khanb:4,khang:4,kemer:5,chapel:7,khach:1,well:1,deck:5,ladder:1,plank:5.6,konak:12,ahsap1:5.4,ahsap2:6.6,ahsap3:6,cesme:1,kule:1,bazar:5,dukkan:4,cardak:1,ptt:1,karakol:1,bahce:6,firin:1},put={};
   const place=(n,P,w,c=0xffffff,sh=5,hy=1)=>{const m=P.clone().multiply(new THREE.Matrix4().makeScale((w??KW[n])/KW[n],hy,1)),z=m.elements[14];(put[n+'|'+(zone||(z>-125?0:z>-229?1:2))]||=[]).push([m,c,sh])};
   const SHOPS=[2,2,0,4,3,1,2,4],posters=[];
   // every front door one can go in by: where it is on the plot, and what lies behind it
-  const DX={stone1:1/3,stone2:-.375,stone3:-1/3,stone4:1/3,wood1:-1/3,wood2:-1/3,wood3:-.25,wood4:-1/3,stone5:0,stone6:0,wood5:1/3,wood6:0,school:0,hamam:0,masjid:-.125,han:0,ter1:-.308,ter2:-.308,ter3:.379,ter4:0},SIGNS=['press','book','farm','cafe','tail','cake','foto','hotel'],ways=[];let wn=0;
+  const DX={stone1:1/3,stone2:-.375,stone3:-1/3,stone4:1/3,wood1:-1/3,wood2:-1/3,wood3:-.25,wood4:-1/3,stone5:0,stone6:0,wood5:1/3,wood6:0,school:0,hamam:0,masjid:-.125,han:0,ter1:-.308,ter2:-.308,ter3:.379,ter4:0,konak:0,ahsap1:-.343,ahsap2:-.371,ahsap3:-.358},SIGNS=['press','book','farm','cafe','tail','cake','foto','hotel'],ways=[];let wn=0;
   const way=(n,P,w,k)=>{const v=new THREE.Vector3(DX[n]*w,0,1).applyMatrix4(P),d=new THREE.Vector3(0,0,1).transformDirection(P);wn++;ways.push({x:v.x,z:v.z,nx:d.x,nz:d.z,k:k??({wood6:'groc',han:'groc',stone6:'groc',school:'school',hamam:'bath',masjid:'masj'}[n]||(n[0]==='w'?['sofa','home'][wn%2]:['home','groc'][wn%2]))})};
   let hv=0,gap=0;   // gap: a plot left open for a side street
   function house(P,w,fl,kind,o={}){
@@ -153,7 +155,7 @@ export function buildCity(scene,kit,props,kit2,kit3){
     {const pier={stone1:1.5,stone2:0,stone3:1.5,stone4:1.83}[n];if(pier!==undefined)for(const q of pier?[-1,1]:[0])if((hv*3+q+1)%4)posters.push([P.clone().multiply(T(q*pier*w/KW[n],1.85,.035)),(hv+q+6)%6])}
     if(sg){const m=new THREE.Mesh(new THREE.PlaneGeometry(Math.min(w-2,4.6),.62),patch(new THREE.MeshStandardMaterial({map:signTex[sn%8],roughness:.6}),.5));sn++;m.applyMatrix4(P.clone().multiply(T(0,3.74,.16)));signs.push(m);hangs.push([P.clone(),w,(sn-1)%8])}
   }
-  const MOUTH={'-1|-23.05':1,'-1|-41.41':'pass1','1|-35.78':'pass1','1|-64.86':1,'1|-159.17':'pass1','1|-82.66':'pass1','1|-183.60':1,'-1|-286.51':1};
+  const MOUTH={'-1|-23.05':1,'-1|-41.41':'pass1','-1|-183.60':1,'1|-35.78':'pass1','1|-64.86':1,'1|-159.17':'pass1','1|-82.66':'pass1','1|-183.60':1,'-1|-286.51':1};
   const front=(z,s)=>{const k=(cx(z+.5)-cx(z-.5));return T(cx(z)+s*wid(z,s),gh(z),z,Math.atan2(-s,s*k))};
   const DOOR={'-30-1':1,'-721':1,'-146-1':1,'-2681':1,'-306-1':1};
   const wants=[[-30,-1,'The Garabedian family'],[-72,1,'Dr. Nersesian'],[-146,-1,'Miss Arshaluys, the teacher'],[-268,1,'The Manukian family'],[-306,-1,'Old Mihran, the poet']];
@@ -189,7 +191,7 @@ export function buildCity(scene,kit,props,kit2,kit3){
   // hillside behind
   for(let x=-300;x<=300;x+=13)for(let z=-20;z>-386;z-=14){const X=x+R(-3,3),Zz=z+R(-3,3),a=Math.abs(X);
     if(a<(Zz<-322?66:Zz<-236?18:Zz<-170?40:34))continue;if(Zz>-236&&a<60&&Zz<-215)continue;
-    const y=gh(Zz),k=Zz<-236?pick(['wood','wood','wood','stone']):pick(['wood','stone','stone']);const nearby=kit2&&a<112,taken=X<-5&&X>-52&&Zz>-68&&Zz<-4||X>5&&X<60&&Zz<-18&&Zz>-138||X>5&&X<52&&Zz<-116&&Zz>-202||kit3&&X>40&&X<128&&Zz<-54&&Zz>-206||X<-5&&X>-39&&Zz<-216&&Zz>-334;mute=nearby||taken?1:0;far(k,X,y,Zz,pick(k==='wood'?timber:pastel),pick([0,0,1.57,-1.57,3.14])+R(-.12,.12));mute=0;if(taken){chim.pop();if(rnd()<.16){R(0,1);R(0,1);R(0,1);R(0,1)}continue}if(nearby)place((k==='wood'?['bgw1','bgw2']:['bgs1','bgs2'])[Math.abs(Math.round(X*7))%2],T(X,y,Zz,(Math.round(Zz)%2?Math.PI/2*(X<0?1:-1):0)+((X*13)%1)*.12),undefined,(k==='wood'?timber:pastel)[Math.abs(Math.round(X+Zz))%7]);if(rnd()<.16){const x2=X+R(5.5,7)*(X<0?-1:1);cyl('plain',.05,R(1,1.5),R(8,14),x2,y,Zz+R(-4,4),0x24382c,null,9)}}
+    const y=gh(Zz),k=Zz<-236?pick(['wood','wood','wood','stone']):pick(['wood','stone','stone']);const nearby=kit2&&a<112,taken=X<-5&&X>-52&&Zz>-68&&Zz<-4||X>5&&X<60&&Zz<-18&&Zz>-138||X>5&&X<52&&Zz<-116&&Zz>-202||kit3&&X>40&&X<128&&Zz<-54&&Zz>-206||(X>112&&X<290||X<-30&&X>-222)&&Zz<8&&Zz>-206||X<-5&&X>-39&&Zz<-216&&Zz>-334;mute=nearby||taken?1:0;far(k,X,y,Zz,pick(k==='wood'?timber:pastel),pick([0,0,1.57,-1.57,3.14])+R(-.12,.12));mute=0;if(taken){chim.pop();if(rnd()<.16){R(0,1);R(0,1);R(0,1);R(0,1)}continue}if(nearby)place((k==='wood'?['bgw1','bgw2']:['bgs1','bgs2'])[Math.abs(Math.round(X*7))%2],T(X,y,Zz,(Math.round(Zz)%2?Math.PI/2*(X<0?1:-1):0)+((X*13)%1)*.12),undefined,(k==='wood'?timber:pastel)[Math.abs(Math.round(X+Zz))%7]);if(rnd()<.16){const x2=X+R(5.5,7)*(X<0?-1:1);cyl('plain',.05,R(1,1.5),R(8,14),x2,y,Zz+R(-4,4),0x24382c,null,9)}}
 
   // ---------- Galata Tower. The cone was lost in the storm of 1875 and only came back in the 1960s.
   {const{x,z}=TOWER,y=gh(z);place('tower',T(x,y,z,.9),1);
@@ -397,7 +399,7 @@ export function buildCity(scene,kit,props,kit2,kit3){
 
     // ---- A: the lane of the Armenian school
     zone='A';gutter(-29,-18.6,-56.9);
-    row(-32,-17,E,[['stone5',7.6],['wood5',9],['school',17,3.4],['stone5',8]]);row(-26,-27.15,-E,[['wood2',6.1],['stone5',6.1]]);row(-26,-43.6,-E,[['wood5',7],['stone5',7]]);
+    row(-32,-17,E,[['gwall',1.6],[null,4.4],['gwall',1.6],['wood5',9],['school',17,3.4],['gwall',1.8],[null,4.4],['gwall',1.8]]);row(-26,-27.15,-E,[['wood2',6.1],['stone5',6.1]]);row(-26,-43.6,-E,[['wood5',7],['stone5',7]]);
     H('stone4',-20.9,-19.05,Math.PI,10.2);H('wood5',-29.3,-18.45,Math.PI,6.6);H('stone5',-29,-57,0,6.6);
     side('flanks',-11.6,-19.08,Math.PI,8.7);side('flanks',-11.6,-27.02,0,8.7);side('flankw',-21.6,-27.04,0,8);
     for(const z of[-39.46,-43.49])side('flanks',-21.4,z,z>-41?Math.PI:0,8.8);for(const z of[-33,-51])box('ash',1.2,7,z<-50?12.6:11.6,-16.5,gh(z)-.5,z-(z<-50?-0.4:.1),0xb5aa98);
@@ -460,7 +462,7 @@ export function buildCity(scene,kit,props,kit2,kit3){
     const fishStall=(x,z,s,c)=>{const y=gh(z);for(const j of[-1.2,1.2])for(const i of[-.5,.5])box('plank',.09,2.5,.09,x+i,y,z+j,0x5b4630);const P=T(x,y+.82,z,s>0?E:-E,.22);box('plank',2.7,.07,1.15,0,0,0,0x7d6a52,P);box('plain',2.55,.035,1.02,0,.07,0,0xc8d6da,P);for(let i=0;i<26;i++){const v=new THREE.Vector3(R(-1.15,1.15),.14,R(-.42,.42)).applyMatrix4(P),big=i<5;fish(v.x,v.y,v.z,R(-.35,.35)+(s>0?E:-E),big?R(.8,1.05):R(.38,.6),pick([0x5d6c76,0x465a68,0x6f7a7c,0x6d4a42]))}
       for(let i=0;i<8;i++){const g=new THREE.PlaneGeometry(1.7,.34,6,1);g.rotateX(-E);g.rotateY(0);const p=g.attributes.position;for(let q=0;q<p.count;q++)p.setY(q,-.28*(p.getX(q)*s/1.7+.5));add('cloth',g,T(x-s*.0,y+2.62,z-1.2+i*.343),i%2?0xe6dcc4:c)}
       lan(x,y+1.95,z,.85);lamps.push([x-s*.3,y+2,z]);solid(x,z,1.3,2.8,.95);prop('wooden_bucket_01',x-s*.9,y,z+1.6,rnd()*6);cyl('plank',.3,.26,.4,x-s*.75,y,z-1.75,0x8a6848,null,16);for(let i=0;i<7;i++)fish(x-s*.75+R(-.13,.13),y+.42,z-1.75+R(-.13,.13),rnd()*6,.4,0x5d6c76)};
-    fishStall(44.6,-90.5,1,0x2f5f8a);fishStall(41.3,-94.5,-1,0x9c3329);fishStall(44.6,-99.6,1,0x2f6a5c);fishStall(44.6,-112.4,1,0xc09a48);fishStall(41.3,-117.6,-1,0x2f5f8a);stall(30.4,-84.9,0x9c3329);
+    fishStall(44.6,-90.5,1,0x2f5f8a);fishStall(41.3,-94.5,-1,0x9c3329);fishStall(44.6,-103,1,0x2f6a5c);fishStall(44.6,-112.4,1,0xc09a48);fishStall(41.3,-117.6,-1,0x2f5f8a);stall(30.4,-84.9,0x9c3329);
     for(const[z,c]of[[-89,0xd8c9a8],[-93.4,0x2f7f7a],[-97.8,0xb5482e],[-111.4,0xd9b26a],[-115.8,0xa8402c]])awning(43,6,z,c,4.9);
     board(43,gh(-87)+4.9,-86.9,0,5.4,1.05,'#1b2c50',[['ՁԿԱՆ ՇՈՒԿԱՅ',AF,.34],['MARCHÉ AUX POISSONS',"60px Federo,serif",.74]]);for(const e of[-1,1])box('iron',.04,1.6,.04,43+e*2.5,gh(-87)+5.4,-86.95,0x1c1e23);
     barrel(45.3,-104.4);barrel(45.3,-105.4);crate(45.2,-108.2,1,2);crate(26.6,-85.6,1);cart(33.6,-124.4);barrel(39,-121.6);for(const[x,z]of[[40.7,-90.2],[45.4,-122.4],[33.4,-85.8],[26.4,-121.4]])pot(x,z);
@@ -490,16 +492,16 @@ export function buildCity(scene,kit,props,kit2,kit3){
      const terrace=(fix,a,b,ry,along)=>{const L=[];let q=0;while(b-a-q>2.6){const n=SH[(n0+L.length)%8],w=KW[n];if(q+w>b-a+1.6&&L.length)break;L.push(n);q+=w}const k=(b-a)/q;let u=a;for(const n of L){const w=KW[n]*k;along?ter(n,fix,u+w/2,ry,w):ter(n,u+w/2,fix,ry,w);u+=w}};
      const gable=(xa,xb,z,ry)=>{const n=Math.max(1,Math.round((xb-xa)/8.6)),w=(xb-xa)/n;for(let i=0;i<n;i++)place('flanks',T(xa+(i+.5)*w,gh(z),z+(ry?-.02:.02),ry),w,WS[(n0++*5)%8],5,.62)};
      for(const[a,b]of[[-91.2,-68],[-120.8,-96.2],[-147,-125.8],[-183,-152]])terrace(62,a,b,E,1);for(const[a,b]of[[-91.2,-68],[-120.8,-96.2]]){terrace(67,a,b,-E,1);}
-     zone='G';for(const[a,b]of[[-91.2,-68],[-120.8,-96.2]])terrace(84,a,b,E,1);for(const[a,b]of[[-91.2,-68],[-120.8,-96.2],[-147,-125.8],[-183,-152]])terrace(89,a,b,-E,1);for(const[a,b]of[[-120.8,-96.2],[-147,-125.8]])terrace(106,a,b,E,1);terrace(110.5,-152,-91.2,-E,1);terrace(-91.2,97,110.5,Math.PI,0);terrace(-152,97,110.5,0,0);ter('ter2',86.5,-68,Math.PI,5);
+     zone='G';for(const[a,b]of[[-91.2,-68],[-120.8,-96.2]])terrace(84,a,b,E,1);for(const[a,b]of[[-91.2,-68],[-120.8,-96.2],[-147,-125.8],[-183,-152]])terrace(89,a,b,-E,1);for(const[a,b]of[[-120.8,-96.2],[-147,-125.8]])terrace(106,a,b,E,1);for(const[a,b]of[[-120.8,-96.2],[-147,-125.8]])terrace(110.5,a,b,-E,1);terrace(-91.2,97,110.5,Math.PI,0);terrace(-152,97,110.5,0,0);ter('ter2',86.5,-68,Math.PI,5);
      zone='F';ter('ter2',64.5,-68,Math.PI,5);terrace(-188,31,89,0,0);terrace(-183,31,54,Math.PI,0);
      // the ends of the blocks, seen from the cross lanes
      for(const[xa,xb]of[[54,62],[67,84]]){gable(xa,xb,-91.2,Math.PI);gable(xa,xb,-96.2,0)}gable(46,54,-91.2,Math.PI);gable(46,54,-96.2,0);gable(46,62,-120.8,Math.PI);gable(46,62,-125.8,0);gable(67,84,-120.8,Math.PI);gable(54,62,-183,Math.PI);
      zone='G';for(const[a,b]of[[89,97]]){gable(a,b,-91.2,Math.PI);gable(a,b,-152,0);}gable(89,106,-96.2,0);gable(89,106,-120.8,Math.PI);gable(89,106,-125.8,0);gable(89,106,-147,Math.PI);
      for(const z of[-108.5,-136.4])box('plank',1.3,.14,z<-120?21:24.4,97.5,gh(z)+ROOF-.14,z,0x8a6a48);zone='F';box('plank',1.3,.14,23,75.5,gh(-79.6)+ROOF-.14,-79.6,0x8a6a48);box('plank',1.3,.14,24.4,75.5,gh(-108.5)+ROOF-.14,-108.5,0x8a6a48);
      // arches with rooms over the lanes, planks, ladders, drying decks
-     for(const[x,z]of KEMER){zone=x>80?'G':'F';place('kemer',T(x,gh(z)+.0,z+2.1,0),5,WT[n0++%7]);lamps.push([x,gh(z)+3,z])}
-     for(const[x,z,a]of PLANKS){zone=x>84?'G':'F';place('plank',T(x,gh(z)+ROOF+.02,z,a?E:0),5.6)}for(const L of LADDERS){zone=L.x>84?'G':'F';place('ladder',T(L.x,gh(L.z),L.z,Math.atan2(L.nx,L.nz)),1)}
-     for(const[x,z,ry]of[[58.4,-79,E],[74.6,-83,0],[80,-110,E],[58,-108,0],[93,-84,E],[101.5,-137,0],[96,-104.6,E],[93,-166,E],[114.5,-121,E],[46,-192.3,0],[66,-192.4,0],[57.8,-161,E],[114.6,-103,0]]){zone=x>84?'G':'F';place('deck',T(x,gh(z)+ROOF,z,ry),5);for(const u of[-2.4,0,2.4])for(const v of[.1,3.3]){const a=new THREE.Vector3(u,0,-v).applyMatrix4(T(x,0,z,ry));obst.push({x:a.x,z:a.z,r:.07,y0:gh(z)+ROOF-.2,y1:gh(z)+ROOF+2.3,up:1})}}
+     for(const[x,z]of KEMER){if(x>111)continue;zone=x>80?'G':'F';place('kemer',T(x,gh(z)+.0,z+2.1,0),5,WT[n0++%7]);lamps.push([x,gh(z)+3,z])}
+     for(const[x,z,a]of PLANKS){if(x>111)continue;zone=x>84?'G':'F';place('plank',T(x,gh(z)+ROOF+.02,z,a?E:0),5.6)}for(const L of LADDERS){if(L.x>111)continue;zone=L.x>84?'G':'F';place('ladder',T(L.x,gh(L.z),L.z,Math.atan2(L.nx,L.nz)),1)}
+     for(const[x,z,ry]of[[58.4,-79,E],[74.6,-83,0],[80,-110,E],[58,-108,0],[93,-84,E],[101.5,-137,0],[96,-104.6,E],[93,-166,E],[114.5,-118,E],[46,-192.3,0],[66,-192.4,0],[57.8,-161,E],[114.6,-103,0]]){zone=x>84?'G':'F';place('deck',T(x,gh(z)+ROOF,z,ry),5);for(const u of[-2.4,0,2.4])for(const v of[.1,3.3]){const a=new THREE.Vector3(u,0,-v).applyMatrix4(T(x,0,z,ry));obst.push({x:a.x,z:a.z,r:.07,y0:gh(z)+ROOF-.2,y1:gh(z)+ROOF+2.3,up:1})}}
      // the khan: galleries on four sides, two gates
      zone='F';{const zc=-167.5,b=4.02;for(let i=0;i<6;i++){const z=-155.45-(i+.5)*b;place(i===2?'khang':'khanb',T(70.45,gh(z),z,E),b);zone='G';place(i===4?'khang':'khanb',T(80.55,gh(z),z,-E),b);zone='F'}for(let i=0;i<3;i++){const x=70.45+(i+.5)*10.1/3;place('khanb',T(x,gh(-155.45),-155.45,Math.PI),10.1/3);place('khanb',T(x,gh(-179.55),-179.55,0),10.1/3)}
       for(const x of[68.72,82.28])for(const z of[-153.72,-181.28])box('ash',3.46,ROOF+4,3.46,x,gh(z)-4,z,0xc9bfae,null,1);for(const[xa,xb,z,ry]of[[67,84,-152,0],[67,84,-183,Math.PI]])gable(xa,xb,z,ry);void zc;
@@ -529,7 +531,7 @@ export function buildCity(scene,kit,props,kit2,kit3){
      for(const[x,z]of[[62.6,-70.5],[66.5,-79.2],[66.5,-104.4],[62.6,-113.6],[62.6,-145],[66.5,-157],[62.6,-171.5],[88.5,-73],[84.5,-83.6],[88.4,-99.4],[84.5,-114],[88.5,-126.8],[88.5,-157.4],[84.5,-160.4],[88.5,-180.6],[106.5,-109],[110,-119],[106.5,-128.6],[110,-133],[34,-183.5],[48.6,-187.4],[60,-187.5],[73.6,-187.5],[78.4,-183.5],[50.6,-121.3],[56.6,-125.3],[95,-121.3],[102,-125.3],[95.4,-151.4],[102.6,-147.5]]){zone=x>84?'G':'F';pot(x,z,R(.28,.42),pick([0xd8465a,0xf0e6d8,0xe58a3a,0xc05a9a]))}
      for(const[x,z]of[[66.4,-99.4],[62.7,-108.4],[66.4,-160.6],[62.7,-176.4],[84.6,-79.4],[88.4,-109.4],[84.6,-155.4],[88.4,-165.6],[106.6,-98.4],[110,-126.4],[110,-141.6],[42.4,-187.3],[66,-187.4],[49.4,-183.7],[52.6,-125.2],[98.6,-121.4]]){zone=x>84?'G':'F';barrel(x,z)}
      for(const[x,z,q=1]of[[66.3,-89.6],[62.8,-98.4,2],[66.3,-117.6],[62.8,-155],[66.3,-173.6,2],[88.3,-89.4,2],[84.7,-98.6],[88.3,-118.6],[84.7,-168],[88.3,-186.6,2],[109.9,-107.4],[106.7,-117.4,2],[106.7,-146.6],[38,-184],[56.4+6,-186.8,2],[80.6,-184],[49,-125],[104.8,-151.2]]){zone=x>84?'G':'F';crate(x,z,1.02,q)}
-     for(const h of HIDES){zone=h.x>84?'G':'F';cart(h.x,h.z);const y=gh(h.z)+1.15;{const g=new THREE.SphereGeometry(1,20,12),p=g.attributes.position;for(let i=0;i<p.count;i++){const a=p.getX(i),b=p.getY(i),c=p.getZ(i),k=1+.10*Math.sin(a*9+c*7)+.07*Math.sin(b*13+a*5);p.setXYZ(i,Math.sign(a)*Math.pow(Math.abs(a),.7)*.82*k,Math.max(-.1,b)*.62*k,Math.sign(c)*Math.pow(Math.abs(c),.7)*1.42*k)}g.computeVertexNormals();add('sackc',g,T(h.x,y,h.z),0xb8933f)}for(let i=0;i<420;i++){const a=rnd()*6.28,q=Math.pow(rnd(),.5),e=Math.sqrt(1-q*q),g=new THREE.PlaneGeometry(R(.3,.75),R(.012,.03));add('cloth',g,T(h.x+Math.cos(a)*q*.86,y+e*.62+R(-.03,.08),h.z+Math.sin(a)*q*1.46,rnd()*6,R(-1.5,-.5),R(-.5,.5)),pick([0xd9b65c,0xc79f47,0xe8d08a,0xa8803a]))}}
+     for(const h of HIDES){zone=h.x>120||h.x<0?zoneAt(h.x,h.z):h.x>84?'G':'F';cart(h.x,h.z);const y=gh(h.z)+1.15;{const g=new THREE.SphereGeometry(1,20,12),p=g.attributes.position;for(let i=0;i<p.count;i++){const a=p.getX(i),b=p.getY(i),c=p.getZ(i),k=1+.10*Math.sin(a*9+c*7)+.07*Math.sin(b*13+a*5);p.setXYZ(i,Math.sign(a)*Math.pow(Math.abs(a),.7)*.82*k,Math.max(-.1,b)*.62*k,Math.sign(c)*Math.pow(Math.abs(c),.7)*1.42*k)}g.computeVertexNormals();add('sackc',g,T(h.x,y,h.z),0xb8933f)}for(let i=0;i<420;i++){const a=rnd()*6.28,q=Math.pow(rnd(),.5),e=Math.sqrt(1-q*q),g=new THREE.PlaneGeometry(R(.3,.75),R(.012,.03));add('cloth',g,T(h.x+Math.cos(a)*q*.86,y+e*.62+R(-.03,.08),h.z+Math.sin(a)*q*1.46,rnd()*6,R(-1.5,-.5),R(-.5,.5)),pick([0xd9b65c,0xc79f47,0xe8d08a,0xa8803a]))}}
      for(const[x,z,h,q]of[[62.12,-72,5.4,1],[66.9,-93.0+2.6,4,1],[66.9,-115,6,1],[62.12,-142,5.4,1],[84.1,-105,6,1],[88.9,-138,5,1],[88.9,-154.6,6,1],[106.1,-134.4,6,1],[110.4,-122.6,5,1],[70,-120.9,4.6,0],[92.6,-125.7,5,0],[58,-125.7,4.4,0],[45,-183.1,4.6,0],[64.6,-187.9,5,0]]){zone=x>84?'G':'F';vine(x,z,h,q)}
      let li=0;for(const[x,za,zb]of[[64.5,-72,-186],[86.5,-74,-186],[108.25,-95,-150]])for(let z=za;z>zb;z-=9.4){zone=x>80?'G':'F';if(x<70&&z<-120.8&&z>-152&&li%2)li++;const s=li++%2?1:-1,h=x>100?2.25:2.5;if((s>0&&x<70||s<0&&x>70&&x<100)&&z<-120.8&&z>-152)continue;light(x+s*h,z,-s,0,2.9,.95)}
      for(const[x,z,oz]of[[54,-91.2,-1],[75,-96.2,1],[96,-91.2,-1],[50,-120.8,-1],[59,-125.8,1],[76,-120.8,-1],[97,-125.8,1],[92,-152,1],[36.5,-183,-1],[47,-188,1],[58,-183,-1],[70,-188,1],[79,-183,-1]]){zone=x>84?'G':'F';light(x,z,0,oz,2.9,.95)}
@@ -537,7 +539,7 @@ export function buildCity(scene,kit,props,kit2,kit3){
      // corners from behind which men can lean out
      for(const[x,z]of[[61.5,-90.7],[67.5,-90.7],[61.5,-96.7],[67.5,-96.7],[83.5,-90.7],[89.5,-90.7],[83.5,-96.7],[89.5,-96.7],[61.5,-120.3],[61.5,-126.3],[89.5,-120.3],[89.5,-126.3],[89.5,-146.5],[89.5,-152.5],[61.5,-182.5],[67.5,-182.5],[83.5,-182.5],[105.5,-96.7],[105.5,-120.3],[105.5,-126.3],[105.5,-146.5]])post(x,z);
      zone=''}
-    zone=''}
+    zone='';if(kit4){seed=1864;outer({T,box,cyl,ball,place,KW,way,obst,gh,rnd,R,pick,ribbon,crown,solid,crate,barrel,cart,stall,pot,wash,vine,light,prop,setZone:z=>{zone=z},ROOF,grp,THREE,cv,tex,patch,plane,lamps});zone=''}}
   // families in the side streets: more blue doors
   if(kit2){const keep=seed;seed=5150;for(const[z,name,x,ry,q]of[[-30.2,'Miss Siranush, the teacher',-26,-1,'A'],[-53.6,'Hagop the baker',26,1,'B'],[-145.9,'The Terzian family',25,1,'C'],[-276.1,'Sister Takuhi',-21.9,1,'D']]){zone=q;doorway(z,name,T(x,gh(z)+(q==='D'?.45:0),z,ry*Math.PI/2))}zone='';seed=keep}
   crate(-14,-391.6,1.2,1);crate(-12.7,-391.8,1.2,2);
@@ -638,13 +640,13 @@ export function buildCity(scene,kit,props,kit2,kit3){
   const KM={wall:pbr('wall',{s:.6,b:1.5,grime:.9}),tower:pbr('stone',{s:.7,c:0xe8e0d2,b:1.45,grime:.9}),boards:pbr('boards',{s:.9,c:0xd6e0e6,b:3.1,grime:.8,nrm:1.4}),trim:ashlar(pbr('trim',{b:1.4,grime:.85})),block:ashlar(pbr('stone',{s:.5,c:0xe9e0d0,b:1.5,grime:.9}),.52,1.1),roof:pbr('roof',{s:.8,b:1.1,grime:.7}),timber:pbr('timber',{c:0xc6c2ba,b:1.35,grime:.5}),door:pbr('timber',{s:1.3,c:0xb08a68,b:1,grime:.6}),
     lit:room(ptex('tex/rooms.jpg',1,0),2,2),shop:room(ptex('tex/shops.jpg',1,0),3,2,{shop:1}),shutter:pbr('timber',{s:1.6,b:2.2,grime:.8}),dark:patch(new THREE.MeshStandardMaterial({color:0x141a22,roughness:.08,metalness:.0,envMapIntensity:1.7})),iron:patch(new THREE.MeshStandardMaterial({color:0x25272e,vertexColors:true,roughness:.5,metalness:.4})),
     leaf:M.leafc,cloth:wind(pbr('cloth',{c:0xc4563c,b:1.25,side:2,grime:.5}),'awn')};
-  if(props){props.updateMatrixWorld(true);lampP.forEach(([x,y,z])=>prop('street_lamp_01',x,y,z,0,1));for(const n in pput)props.getObjectByName(n)?.traverse(q=>{if(!q.isMesh)return;if(!q.material.userData.p){patch(q.material,.3);q.material.userData.p=1;q.material.metalness=Math.min(q.material.metalness,1)}const by={};pput[n].forEach(m=>{const z=m.elements[14];(by[m.zone||(z>-125?0:z>-229?1:2)]||=[]).push(m)});for(const k in by){const im=new THREE.InstancedMesh(q.geometry,q.material,by[k].length);by[k].forEach((m,i)=>im.setMatrixAt(i,m));im.castShadow=im.receiveShadow=true;im.computeBoundingSphere();(/[A-G]/.test(k)?grp(k):scene).add(im)}})}
+  if(props){props.updateMatrixWorld(true);lampP.forEach(([x,y,z])=>prop('street_lamp_01',x,y,z,0,1));for(const n in pput)props.getObjectByName(n)?.traverse(q=>{if(!q.isMesh)return;if(!q.material.userData.p){patch(q.material,.3);q.material.userData.p=1;q.material.metalness=Math.min(q.material.metalness,1)}const by={};pput[n].forEach(m=>{const z=m.elements[14];(by[m.zone||(z>-125?0:z>-229?1:2)]||=[]).push(m)});for(const k in by){const im=new THREE.InstancedMesh(q.geometry,q.material,by[k].length);by[k].forEach((m,i)=>im.setMatrixAt(i,m));im.castShadow=im.receiveShadow=true;im.computeBoundingSphere();(/[A-Za-w]/.test(k)?grp(k):scene).add(im)}})}
   M.pics=patch(new THREE.MeshStandardMaterial({map:ptex('tex/pics.jpg',1,0),vertexColors:true,roughness:.35}),.1);
   M.room=pbr('wall',{s:.5,b:2.6,grime:.12});
   const SHUT=[0x5f8a78,0x4f6f8c,0x7d8f5e,0x9a6a4c,0x6b7f86,0xa8a088];
   const leafD=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map:leafM.map,alphaTest:.35});
-  for(const k in put){const[n,zn]=k.split('|'),root=kit.getObjectByName(n)||kit2?.getObjectByName(n)||kit3?.getObjectByName(n),L=put[k];if(!root)continue;root.traverse(q=>{if(!q.isMesh)return;const mn=q.material.name,im=new THREE.InstancedMesh(q.geometry,mn==='wall'&&n==='tower'?KM.tower:mn==='wall'&&n==='church'?KM.block:KM[mn]||M[mn],L.length);
-    L.forEach(([m,c],i)=>{im.setMatrixAt(i,m);mn==='shop'?col.setRGB(L[i][2]/10,0,0):col.set(mn==='wall'||mn==='boards'?c:mn==='shutter'?SHUT[(i*7+k.length)%6]:0xffffff);im.setColorAt(i,col)});im.castShadow=!/lit|shop|dark|iron/.test(mn);if(mn==='leaf')im.customDepthMaterial=leafD;im.receiveShadow=true;im.computeBoundingSphere();(/[A-G]/.test(zn)?grp(zn):scene).add(im)})}
+  for(const k in put){const[n,zn]=k.split('|'),root=kit.getObjectByName(n)||kit2?.getObjectByName(n)||kit3?.getObjectByName(n)||kit4?.getObjectByName(n),L=put[k];if(!root)continue;root.traverse(q=>{if(!q.isMesh)return;const mn=q.material.name,im=new THREE.InstancedMesh(q.geometry,mn==='wall'&&n==='tower'?KM.tower:mn==='wall'&&n==='church'?KM.block:KM[mn]||M[mn],L.length);
+    L.forEach(([m,c],i)=>{im.setMatrixAt(i,m);mn==='shop'?col.setRGB(L[i][2]/10,0,0):col.set(mn==='wall'||mn==='boards'?c:mn==='shutter'?SHUT[(i*7+k.length)%6]:0xffffff);im.setColorAt(i,col)});im.castShadow=!/lit|shop|dark|iron/.test(mn);if(mn==='leaf')im.customDepthMaterial=leafD;im.receiveShadow=true;im.computeBoundingSphere();(/[A-Za-w]/.test(zn)?grp(zn):scene).add(im)})}
 
   for(const k in bat){const[m,gz]=k.split('|'),me=new THREE.Mesh(mergeGeometries(bat[k]),M[m]);me.name=k;me.castShadow=!/^(glow|cob|paper|rail)$/.test(m);if(m==='leafc')me.customDepthMaterial=leafD;if(m==='bloom')me.customDepthMaterial=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map:M.bloom.map,alphaTest:.45});me.receiveShadow=true;if(gz[0]==='@')grp(gz[1]).add(me);else if(gz[0]==='!'){const[,i,x,z]=gz.split('!').map(Number);let q=moor[i];if(!q){q=moor[i]=new THREE.Group();q.position.set(x,0,z);scene.add(q)}me.position.set(-x,0,-z);q.add(me)}else if(gz[0]==='~'){if(gz==='~tram')tram.add(me);else{let w=tramWheels.find(w=>w.name===gz);if(!w){w=new THREE.Group();w.name=gz;w.position.set(0,.4,+gz.slice(6));tram.add(w);tramWheels.push(w)}w.add(me)}}else scene.add(me);bat[k]=0}
   signs.forEach(s=>scene.add(s));
@@ -705,5 +707,7 @@ export function buildCity(scene,kit,props,kit2,kit3){
   // chimneys that smoke: a few near the street, the ferry and two steamers
   const ch=chim.filter(p=>p.z>-420).filter((_,i)=>i%2===0).slice(0,34).map((p,i)=>[p.x,p.y,p.z,.8+(i*7%5)*.12,(i*3%4)/5]);chim.filter(p=>p.z<-780&&p.z>-880).filter((_,i)=>i%60===0).forEach(p=>ch.push([p.x,p.y,p.z,3.2,.5]));{const f=new THREE.Vector3(0,12.6,-1.6).applyMatrix4(T(-34,.1,-416,1.45));ch.push([f.x,f.y,f.z,2.6,1])}
   for(const k in quarters)scene.add(quarters[k]);
+  // no two neighbours alike: three kinds of family house, two of wood; r: a flat roof lies over the house
+  ways.forEach((w,i)=>{if(w.k==='home')w.k=['home2','home','home3'][i%3];else if(w.k==='sofa')w.k=['sofa2','sofa'][i%2];const x=w.x-w.nx*4,z=w.z-w.nz*4;w.r=ROOFS.some(q=>x>q.x0&&x<q.x1&&z>q.z0&&z<q.z1)?1:0});
   return{ways,M,quarters,U,sky,flags,lit,glow,KM,tram,tramWheels,chim:ch,bloom,seats,fires,spouts,flames,crane,hang,moor:Object.values(moor),horses,hullG,hullM:M.hull};
 }
