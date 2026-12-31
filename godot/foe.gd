@@ -61,6 +61,10 @@ var last_j := -1
 var stuck := 0.0
 var sxz := Vector2.INF
 var gun_v := 0.0
+var level := false      # keeps watch on the roofs
+var paid := 0.0          # has taken a coin and looks the other way
+var inv := Vector3.INF   # something to look into
+var inv_t := 0.0
 
 func pos() -> Vector3: return m.root.position
 func v2() -> Vector2: return Vector2(m.root.position.x, m.root.position.z)
@@ -141,7 +145,7 @@ func melee() -> void:
 	if mel > 0 or dead: return
 	mel = 0.56; aim = 0; rl = 0; m.rl = -1; pt = 0; m.set_gun("knife"); kn = true; g.snd.play("cloth", 0.6, pos())
 func _mel(dt: float) -> void:
-	var P: Vector3 = g.hero.root.position; var D := v2().distance_to(Vector2(P.x, P.z))
+	var P: Vector3 = g.hero.root.position; var D := v2().distance_to(Vector2(P.x, P.z)) + (9.0 if absf(P.y - pos().y) > 2 else 0.0)
 	if mel > 0:
 		cd = maxf(cd, 0.5); var m0 := mel; mel -= dt; m.face_to(atan2(P.x - pos().x, P.z - pos().z), dt, 12)
 		if m0 > 0.2 and mel <= 0.2: m.stab = 1; m.grab = false
@@ -158,7 +162,8 @@ func die(d: Vector3, heavy: bool) -> void:
 	var L := ["shotb", "dief", "dief"] if q > 0.35 and rm.call(1.5) else ((["blown", "blown", "dieb"] if heavy else ["dieb", "dieb", "dead", "fall"]) if q < -0.2 and rm.call(-2.0) else ["dead", "fall"]); m.once(L.pick_random(), 0.1)
 	if g.fear < 9: g.fear = 9
 
-func step(dt: float) -> bool:
+func step(dt: float) -> bool: Town.up = level; var a := _step(dt); Town.up = false; return a
+func _step(dt: float) -> bool:
 	var P: Vector3 = g.hero.root.position; var p := pos()
 	if dead:
 		dt0 += dt; m.pose(dt, 0, 0)
@@ -168,9 +173,13 @@ func step(dt: float) -> bool:
 			if o.position.y > fy + 0.002: gun_v += dt * 9.8; o.position.y = maxf(fy, o.position.y - gun_v * dt); if o.position.y <= fy + 0.002: o.rotation = Vector3(-atan(Town.slope(p.x, p.z)), randf() * 6, PI / 2); if o == m.gun: g.snd.play("drop", 0.6, p)
 		if dt0 > 16: m.sunk = 1; m.root.position.y -= dt * 0.25
 		return dt0 < 19
-	var dx := P.x - p.x; var dz := P.z - p.z; var D := sqrt(dx * dx + dz * dz); lt -= dt; cd -= dt; gt -= dt; fl = maxf(0, fl - dt); shot = maxf(0, shot - dt)
-	if lt < 0: lt = 0.22; vis = D < 75 and Town.los(p + Vector3.UP * (1.6 - 0.68 * dk), P + Vector3.UP * (0.95 if g.crouch else 1.4))
-	var hid: bool = g.S.hid and not g.S.hold > 0
+	var dx := P.x - p.x; var dz := P.z - p.z; var D := sqrt(dx * dx + dz * dz); var apart: bool = absf(P.y - p.y) > 3.0; if apart: D = maxf(D, 9.5) + 3
+	lt -= dt; cd -= dt; gt -= dt; fl = maxf(0, fl - dt); shot = maxf(0, shot - dt)
+	if lt < 0: lt = 0.22; vis = D < (75 if not apart or see > 0.2 else 22) and not g.ways.unseen(self) and Town.los(p + Vector3.UP * (1.6 - 0.68 * dk), P + Vector3.UP * (0.95 if g.crouch else 1.4))
+	var hid: bool = (g.S.hid and not g.S.hold > 0) or g.ways.nest >= 0 or g.ways.aboard
+	if paid > 0: paid -= dt; see = 0; sus = 0; if g.fear > 8.6: paid = 0
+	if paid > 0: vis = false
+	if inv_t > 0: inv_t -= dt
 	if hid and see <= 0.2:   # they look him over; only haste, creeping or coming too close makes them wonder
 		var q := 0.0
 		if vis: q = 0.95 if D < (3.6 if g.S.got else 2.6) else (0.55 if g.hero.sp > 5 and D < 16 else (0.35 if g.crouch and D < 13 else 0.0))
@@ -178,13 +187,14 @@ func step(dt: float) -> bool:
 		if sus >= 1: sus = 0; see = 0.21; told = true; pt = 1.0 if k.w == "revolver" else 0.0; cd = maxf(cd, 1.2); squad.x = P.x; squad.z = P.z; squad.t = g.now; var v: Dictionary = g.snd.voice("w0", m, 1.0, "", p + Vector3.UP * 1.5); if g.say_t <= 0.5: g.say('"You! Stop! Papers!"', v.d + 0.6)
 	elif hid and (not vis or (D > 8 and g.crowd.filter(func(c): return c.down == 0 and c.m.root.position.distance_squared_to(P) < 12).size() > 1)):
 		lost += dt; if lost > 3.6: lose()
-	elif (vis and D < 48) or D < 9:
+	elif (vis and D < 48) or (D < 9 and paid <= 0):
 		if vis and not (g.S.hid and D > 8): lost = 0
 		var w := see; see += dt
 		if w <= 0.2 and see > 0.2 and not told and k.w == "revolver" and D > 7 and not g.foes.any(func(o): return o.pt > 0): pt = 1.25; cd = maxf(cd, 1.1); shout(0)
 		if see > 0.2: told = true; if vis: squad.x = P.x; squad.z = P.z; squad.t = g.now
 	var smart := see > 0.2 and kind != "sabre"
-	if smart: _mind(dt, D)
+	if smart and level: st = "open"; cv = {}; ct = 9
+	elif smart: _mind(dt, D)
 	_mel(dt); if dead: return true
 	sup = maxf(0, sup - dt); pt = maxf(0, pt - dt)
 	if rl > 0:
@@ -201,6 +211,7 @@ func step(dt: float) -> bool:
 	elif smart and st != "open":
 		if cv.is_empty(): t = me
 		else: t = Vector2(cv.px, cv.pz) if st == "peek" else Vector2(cv.x, cv.z); fast = 1.7 if st == "go" else 1.0
+	elif inv_t > 0 and not alert: t = Vector2(inv.x, inv.z); fast = 1.9
 	elif gt < 0:
 		gt = randf_range(2.4, 4.6)
 		if Town.lane(P.x, P.z) or Town.lane(p.x, p.z): goal = (Town.around(p, 4) if vis and D < k.range else Town.around(P, minf(9, k.range * 0.5), 2)) if alert else Town.around(p, 5, 1)
@@ -222,7 +233,7 @@ func step(dt: float) -> bool:
 	p.y = Town.base(p.x, p.z); m.root.position = p; var look_a := atan2(dx, dz); var wy := atan2(v.x, v.y); var rv := 1
 	if kind == "sabre": m.face_to(wy if mv else look_a, dt, 8)
 	else: rv = m.steer(look_a if alert else (wy if mv else m.root.rotation.y + m.tw), wy, mv, dt, 8)
-	m.look_on = alert or sus > 0.15; m.look = P + Vector3.UP * 1.62
+	m.look_on = alert or sus > 0.15 or inv_t > 0; m.look = P + Vector3.UP * 1.62 if inv_t <= 0 or alert else inv
 	if sus > 0.25 and not alert: m.face_to(look_a, dt, 4)
 	dk = lerpf(dk, (1.0 if cv.get("low", false) else 0.12) if smart and st == "hide" else (0.0 if smart and st == "peek" and cv.get("low", false) else (1.0 if (kind == "sabre" and cv.get("low", false) and not rush and sp < 0.4) or (sup > 0 and kind != "sabre") else (0.28 if rl > 0 and sp < 0.8 else (1.0 if sp < 0.6 and k.w == "rifle" and kneel and alert else 0.0)))), minf(1, dt * 7))
 	if kind == "sabre":

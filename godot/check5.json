@@ -1,0 +1,162 @@
+[
+{
+"n": "a0",
+"do": "for f in g.foes: f.m.free_it()\ng.foes.clear()\nfor i in 8: g.S.done[i]=1\ng.S.coins=9",
+"t": 1.5
+},
+{
+"n": "a1",
+"do": "var d=Town.d.doors[0]\ng.ways.reset()\ng.hero.root.position=Town.on(d.x+d.nx*0.9,d.z+d.nz*0.9)\nvar n=g.ways.second()\nprint('V ',n.get('t'))\nif n.has('f'): n.f.call()",
+"t": 1.0
+},
+{
+"n": "a2",
+"do": "var d=Town.d.doors[1]\ng.ways.reset()\ng.hero.root.position=Town.on(d.x+d.nx*0.9,d.z+d.nz*0.9)\nvar n=g.near()\nprint('USE ',n.get('t'))\nif n.has('f'): n.f.call()",
+"t": 2
+},
+{
+"n": "a3",
+"do": "g._go_out() if g.room!='' else null\nvar d=Town.d.doors[2]\ng.hero.root.position=Town.on(d.x+d.nx*4.5,d.z+d.nz*4.5)\ng.yaw=atan2(d.nx,d.nz)\ng.pit=-0.12",
+"t": 1.5
+},
+{
+"n": "a4",
+"do": "g.ways.throw()",
+"t": 2
+},
+{
+"n": "a5",
+"do": "for c in g.crowd:\n\tif Town.d.folk.has(c.m.name) and Town.d.folk[c.m.name][1]=='hy' and not c.down and not g.S.asked.has(c.m.name) and c.errand==Vector3.INF:\n\t\tg.hero.root.position=c.pos()+Vector3(0.9,0,0)\n\t\tvar n=g.ways.second()\n\t\tprint('V ',n.get('t'))\n\t\tif n.has('f'): n.f.call()\n\t\tbreak",
+"t": 1
+},
+{
+"n": "a6",
+"do": "for c in g.crowd:\n\tif Town.d.folk.has(c.m.name) and Town.d.folk[c.m.name][1]=='hy' and not c.down and not g.S.asked.has(c.m.name) and c.errand==Vector3.INF:\n\t\tg.hero.root.position=c.pos()+Vector3(0.9,0,0)\n\t\tvar n=g.ways.second()\n\t\tprint('V ',n.get('t'))\n\t\tif n.has('f'): n.f.call()\n\t\tbreak",
+"t": 8
+},
+{
+"n": "a7",
+"do": "print('sent ',g.S.sent,' brought ',g.S.brought)",
+"t": 16
+},
+{
+"n": "a8",
+"do": "g.ways.reset()\ng.S.up=false\ng.hero.root.position=Town.on(74.4,-127.6)\nprint('brought ',g.S.brought)\nvar n=g.near()\nprint('USE ',n.get('t'))\nif n.has('f'): n.f.call()",
+"t": 1
+},
+{
+"n": "b1",
+"do": "g.S.hid=true\ng.ways.reset()\ng.S.up=false\ng.hero.root.position=Town.on(70,-93.7)\nFoe.make(g,'polis',-94,0,72)\nvar f=g.foes[-1]\nf.m.root.position=Town.on(71.6,-93.7)\nf.m.root.rotation.y=PI/2\nf.see=0\nvar n=g.near()\nprint('USE ',n.get('t'))\nif n.has('f'): n.f.call()",
+"t": 1
+},
+{
+"n": "b2",
+"do": "for f in g.foes: f.m.free_it()\ng.foes.clear()\nfor i in 8: g.S.done[i]=1\ng.ways.reset()\ng.S.up=false\ng.hero.root.position=Town.on(95,-93.7)\nFoe.make(g,'polis',-94,0,106)\nvar f=g.foes[-1]\nf.m.root.position=Town.on(106,-93.7)\nf.see=0\nf.m.root.rotation.y=PI/2\ng.ways.noise(Town.on(102,-93.7))",
+"t": 1
+},
+{
+"n": "b3",
+"do": "for f in g.foes: f.m.free_it()\ng.foes.clear()\nfor i in 8: g.S.done[i]=1\nFoe.make(g,'polis',-60,0,0.0)\ng.foes[-1].m.root.position=Town.on(0,-60)\nfor c in g.crowd:\n\tif Town.d.folk.has(c.m.name) and Town.d.folk[c.m.name][1]=='hy' and not c.down and not g.S.asked.has(c.m.name) and c.errand==Vector3.INF:\n\t\tg.hero.root.position=c.pos()+Vector3(0.9,0,0)\n\t\tvar n=g.ways.second()\n\t\tprint('V ',n.get('t'))\n\t\tif n.has('f'): n.f.call()\n\t\tbreak",
+"t": 1
+},
+{
+"n": "b4",
+"do": "for f in g.foes: f.m.free_it()\ng.foes.clear()\nfor i in 8: g.S.done[i]=1\nvar T=g.city.tram\nT.v=0.0\ng.ways.reset()\ng.hero.root.position=Town.on(Town.cx(T.z)+1.8,T.z)\nvar n=g.near()\nprint('USE ',n.get('t'))\nif n.has('f'): n.f.call()",
+"t": 1.5
+},
+{
+"n": "b5",
+"do": "var n=g.near()\nprint('USE ',n.get('t'))\nif n.has('f'): n.f.call()",
+"t": 1
+},
+{
+"n": "b6",
+"do": "g.ways.reset()\ng.S.up=false\ng.hero.root.position=Town.on(66,-84.2)\nvar n=g.near()\nprint('USE ',n.get('t'))\nif n.has('f'): n.f.call()",
+"t": 6
+},
+{
+"n": "b7",
+"do": "g.ways.reset()\ng.S.up=false\ng.hero.root.position=Town.on(80.2,-129.0)\nvar n=g.near()\nprint('USE ',n.get('t'))\nif n.has('f'): n.f.call()",
+"t": 1
+},
+{
+"n": "c0",
+"do": "for f in g.foes: f.m.free_it()\ng.foes.clear()\nfor i in 8: g.S.done[i]=1\ng.S.got=0\ng.S.sent=1\ng.ways.reset()\ng.S.up=false\ng.hero.root.position=Town.on(41.4,-106)\nvar n=g.near()\nprint('USE ',n.get('t'))\nif n.has('f'): n.f.call()",
+"t": 1.5
+},
+{
+"n": "c0x",
+"do": "print('AT ',g.hero.root.position,' free ',Town.is_free(g.hero.root.position.x,g.hero.root.position.z))",
+"t": 0.2
+},
+{
+"n": "c1",
+"do": "for f in g.foes: f.m.free_it()\ng.foes.clear()\nfor i in 8: g.S.done[i]=1\ng.S.got=0\ng.S.sent=1\ng.ways.reset()\ng.S.up=false\ng.hero.root.position=Town.on(41.0,-98.4)\nvar n=g.near()\nprint('USE ',n.get('t'))\nif n.has('f'): n.f.call()",
+"t": 1.5
+},
+{
+"n": "c1x",
+"do": "print('AT ',g.hero.root.position,' free ',Town.is_free(g.hero.root.position.x,g.hero.root.position.z))",
+"t": 0.2
+},
+{
+"n": "c3",
+"do": "for f in g.foes: f.m.free_it()\ng.foes.clear()\nfor i in 8: g.S.done[i]=1\ng.S.got=0\ng.room='press'\ng.hero.root.position=Vector3(Town.d.rx.press-2.6,Town.gh(5),Town.d.rz-5.6)\nprint('ROOM ',g.ways.cellar().get('t'))\nvar q=g.ways.cellar()\nq.f.call()",
+"t": 2
+},
+{
+"n": "c3x",
+"do": "print('AT ',g.hero.root.position,' room ',g.room)",
+"t": 0.2
+},
+{
+"n": "d1",
+"do": "for f in g.foes: f.m.free_it()\ng.foes.clear()\nfor i in 8: g.S.done[i]=1\ng.S.got=1\ng.ways.reset()\ng.S.up=false\ng.hero.root.position=Town.on(12,-182)\nvar n=g.near()\nprint('USE ',n.get('t'))\nif n.has('f'): n.f.call()",
+"t": 2
+},
+{
+"n": "d1x",
+"do": "print('AT ',g.hero.root.position)",
+"t": 0.2
+},
+{
+"n": "d2",
+"do": "for f in g.foes: f.m.free_it()\ng.foes.clear()\nfor i in 8: g.S.done[i]=1\nvar h=g.ways.hides[5]\nprint('H5 ',h)\ng.ways.reset()\ng.hero.root.position=Town.on(h.x,h.z-1.9)\nvar n=g.near()\nprint('USE ',n.get('t'))\nif n.has('f'): n.f.call()",
+"t": 2
+},
+{
+"n": "d2x",
+"do": "print('AT ',g.hero.root.position)",
+"t": 0.2
+},
+{
+"n": "d3",
+"do": "for f in g.foes: f.m.free_it()\ng.foes.clear()\nfor i in 8: g.S.done[i]=1\ng.ways.reset()\ng.S.up=false\ng.hero.root.position=Town.on(-19.5,-285)\n",
+"t": 1.2
+},
+{
+"n": "d4",
+"do": "g.ways.reset()\ng.S.up=false\ng.hero.root.position=Town.on(0,-280)\ng.hero.root.position.x=Town.cx(-280)",
+"t": 1.2
+},
+{
+"n": "e1",
+"do": "for f in g.foes: f.m.free_it()\ng.foes.clear()\nfor i in 8: g.S.done[i]=1\ng.S.hold=60.0\ng.ways.reset()\ng.S.up=false\ng.hero.root.position=Town.on(-6,-393)\nvar n=g.near()\nprint('USE ',n.get('t'))\nif n.has('f'): n.f.call()",
+"t": 1.2
+},
+{
+"n": "e2",
+"do": "g.ways.reset()\ng.S.up=false\ng.hero.root.position=Town.on(-20,-374)\nvar n=g.near()\nprint('USE ',n.get('t'))\nif n.has('f'): n.f.call()",
+"t": 2
+},
+{
+"n": "e3",
+"do": "for f in g.foes: f.m.free_it()\ng.foes.clear()\nfor i in 8: g.S.done[i]=1\ng.S.hold=0.0\ng.S.coins=2\ng.ways.reset()\ng.S.up=false\ng.hero.root.position=Town.on(13.2,-393)\nvar n=g.near()\nprint('USE ',n.get('t'))\nif n.has('f'): n.f.call()",
+"t": 2
+},
+{
+"n": "e4",
+"do": "print('MODE ',g.mode,' coins ',g.S.coins,' by ',g.S.by)\nfor k in g.S.used: print('GOT ',k,' ',g.S.used[k])\nfor k in Ways.LIST:\n\tfor q in Ways.LIST[k][1]:\n\t\tif not g.S.used.get(k,[]).has(q[0]): print('MISSING ',k,' ',q[0])",
+"t": 0.3
+}
+]

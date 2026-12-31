@@ -11,6 +11,10 @@ static var lanes: Array = []
 static var astar := AStar2D.new()
 static var room_h := 3.0
 static var ob: Array = []
+# the flat roofs of the Armenian quarter are a second ground; whoever is up there sets this for as long as his own step lasts
+static var up := false
+static var roofs: Array = []
+const ROOF := 8.92
 
 class Ob:
 	var x := 0.0
@@ -20,10 +24,14 @@ class Ob:
 	var hz := 0.0
 	var y0 := 0.0
 	var y1 := 0.0
+	var up := false
 
 static func ready(j: Dictionary) -> void:
 	d = j; lanes = j.lanes; cells = {}; ob = []; astar = AStar2D.new()
-	for o in j.obst: add(o.x, o.z, o.r, o.hx, o.hz, o.y0, o.y1)
+	for o in j.obst: var q := add(o.x, o.z, o.r, o.hx, o.hz, o.y0, o.y1); q.up = o.up == 1
+	roofs = []; for q in j.roofs: roofs.append({"d": "roof", "x0": q.x0, "x1": q.x1, "z0": q.z0, "z1": q.z1, "thin": q.x1 - q.x0 < 4 or q.z1 - q.z0 < 4})
+	for q in j.kemer: roofs.append({"d": "roof", "x0": q[0] - 3.7, "x1": q[0] + 3.7, "z0": q[1] - 2.7, "z1": q[1] + 2.7, "thin": true})
+	for q in j.planks: var a := 4.1 if q[2] == 0 else 0.86; var b := 0.86 if q[2] == 0 else 4.1; roofs.append({"d": "roof", "x0": q[0] - a, "x1": q[0] + a, "z0": q[1] - b, "z1": q[1] + b, "thin": true, "plank": true})
 	for i in j.nav.size(): astar.add_point(i, Vector2(j.nav[i][0], j.nav[i][1]))
 	for i in range(0, j.edges.size(), 2): astar.connect_points(int(j.edges[i]), int(j.edges[i + 1]))
 
@@ -67,10 +75,12 @@ static func _kerb(x: float, z: float) -> float:
 # where a sole really lands: pavements, and the raised treads of the stepped streets
 static func floor_at(x: float, z: float) -> float:
 	var y := gh(z)
+	if up: return y + ROOF
 	if (x < -17 and x > -22 and z < -229.2 and z > -317) or (z < -229.7 and z > -325.8 and absf(x - cx(z)) < 4.8):
 		var c := roundf(z); return maxf(y, gh(c) + 0.08) if absf(z - c) < 0.21 else y
 	var e := _kerb(x, z); return y + 0.14 if e > 0 and e < 2.05 else y
 static func base(x: float, z: float) -> float:
+	if up: return gh(z) + ROOF
 	if not _paved(z): return gh(z)
 	var e := _kerb(x, z)
 	if e <= -0.3: return gh(z)
@@ -79,11 +89,12 @@ static func slope(_x: float, z: float) -> float: return (gh(z + 0.35) - gh(z - 0
 static func on(x: float, z: float) -> Vector3: return Vector3(x, base(x, z), z)
 
 static func lane(x: float, z: float, r := 0.0) -> Variant:
-	for L in lanes:
+	for L in (roofs if up else lanes):
 		if x > L.x0 + r and x < L.x1 - r and z > L.z0 + r and z < L.z1 - r: return L
 	return null
 
 static func inside(x: float, z: float, r := 0.4) -> bool:
+	if up: return lane(x, z, r) != null
 	if z > Z0 - 1 or z < QUAY + 1: return false
 	if absf(x) < 60:
 		var q := x - cx(z)
@@ -92,6 +103,7 @@ static func inside(x: float, z: float, r := 0.4) -> bool:
 
 static func push(p: Vector3, r := 0.38) -> Vector3:
 	for o: Ob in near(p.x, p.z):
+		if o.up != up: continue
 		var dx := p.x - o.x; var dz := p.z - o.z
 		if o.r > 0:
 			var q := sqrt(dx * dx + dz * dz); var m := o.r + r
@@ -114,6 +126,9 @@ static func walk(p: Vector3, vx: float, vz: float, dt: float) -> Vector3:
 		if lane(p.x, p.z) == null and absf(c - p.x) < 0.5 and inside(c, nz): p.x = c; p.z = nz
 		elif inside(nx, p.z): p.x = nx
 	p = push(p)
+	if up:
+		if not inside(p.x, p.z, 0.36): p = o
+		p.y = base(p.x, p.z); return p
 	if not inside(p.x, p.z, 0.36):
 		if lane(o.x, o.z) != null or lane(p.x, p.z) != null: p.x = o.x; p.z = o.z
 		else: p.x = _clampx(p.x, p.z)
@@ -122,6 +137,7 @@ static func walk(p: Vector3, vx: float, vz: float, dt: float) -> Vector3:
 static func is_free(x: float, z: float, m := 0.36) -> bool:
 	if not inside(x, z, 0.42): return false
 	for o: Ob in near(x, z):
+		if o.up != up: continue
 		var dx := absf(x - o.x); var dz := absf(z - o.z)
 		if (sqrt(dx * dx + dz * dz) < o.r + m) if o.r > 0 else (dx < o.hx + m and dz < o.hz + m): return false
 	return true
@@ -136,7 +152,7 @@ static func clear(a: Vector2, b: Vector2, r := 0.34) -> bool:
 
 # the next point to walk to on the way from p to t
 static func route(p: Vector2, t: Vector2) -> Vector2:
-	if clear(p, t): return t
+	if up or clear(p, t): return t
 	var a := astar.get_closest_point(p); var b := astar.get_closest_point(t)
 	if a < 0 or b < 0: return t
 	var L := astar.get_point_path(a, b)
@@ -155,7 +171,7 @@ static func way(p: Vector2, t: Vector2) -> Vector2:
 	for s in range(0, ceili(minf(L, 18.0) / 3.0) + 1):
 		var c := p + u * minf(L, s * 3.0)
 		for o: Ob in near(c.x, c.y):
-			if seen.has(o): continue
+			if seen.has(o) or o.up != up: continue
 			seen[o] = 1
 			var hx := o.hx + 0.4; var hz := o.hz + 0.4
 			if absf(p.x - o.x) < hx - 0.03 and absf(p.y - o.z) < hz - 0.03 or absf(t.x - o.x) < hx and absf(t.y - o.z) < hz: continue
@@ -199,7 +215,7 @@ static func body(root: Node3D) -> void:
 		else: var s := BoxShape3D.new(); s.size = Vector3(o.hx * 2, h, o.hz * 2); c.shape = s
 		c.position = Vector3(o.x, (o.y0 + o.y1) / 2, o.z); sb.add_child(c)
 	# walls: every half metre that is not street but touches the street, joined into long boxes
-	var S := 0.5; var X0 := -56.0; var nx := 224; var nz := int((Z0 - QUAY) / S) + 4
+	var S := 0.5; var X0 := -56.0; var nx := 356; var nz := int((Z0 - QUAY) / S) + 4
 	var g := PackedByteArray(); g.resize(nx * nz)
 	for k in nz:
 		var z := Z0 + 1 - (k + 0.5) * S
@@ -217,12 +233,16 @@ static func body(root: Node3D) -> void:
 				w = (i > 0 and g[k * nx + i - 1] == 1) or (i < nx - 1 and g[k * nx + i + 1] == 1) or (k > 0 and g[(k - 1) * nx + i] == 1) or (k < nz - 1 and g[(k + 1) * nx + i] == 1)
 			if w and st < 0: st = k
 			if st >= 0 and (not w or k - st >= 20):
-				var za := Z0 + 1 - st * S; var zb := Z0 + 1 - k * S; var y := gh(zb); var y2 := gh(za) + 16
+				var za := Z0 + 1 - st * S; var zb := Z0 + 1 - k * S; var y := gh(zb); var y2 := gh(za) + 16; var wx := X0 + (i + 0.5) * S
+				if wx > 28: for q in roofs: if wx > q.x0 - 0.9 and wx < q.x1 + 0.9 and za > q.z0 - 0.9 and zb < q.z1 + 0.9: y2 = gh(za) + (ROOF - 0.1 if not q.thin else 3.0); break
 				_box(sb, Vector3(X0 + (i + 0.5) * S, (y - 3 + y2) / 2, (za + zb) / 2), Vector3(S, y2 - y + 3, za - zb)); st = k if w else -1
+	for q in roofs:   # the roofs themselves, in lengths that follow the slope
+		var z: float = q.z0; var w: float = 0.4 if q.has("plank") else 0.0
+		while z < q.z1: var e := minf(z + 6, q.z1); var h := 0.3 if q.thin else 5.4; _box(sb, Vector3((q.x0 + q.x1) / 2, gh((z + e) / 2) + ROOF - h / 2, (z + e) / 2), Vector3(maxf(0.6, q.x1 - q.x0 - (w if q.x1 - q.x0 < 3 else 0.0)), h, e - z)); z = e
 	# the ground, in strips that follow the slope
 	for k in range(1, GH.size()):
 		var a: Array = GH[k - 1]; var b: Array = GH[k]; var q := ConvexPolygonShape3D.new(); var P := PackedVector3Array()
-		for x: float in [-60.0, 60.0]:
+		for x: float in [-60.0, 125.0]:
 			for e in [a, b]: P.append(Vector3(x, e[1], e[0] if e[0] < 0 else 20.0)); P.append(Vector3(x, e[1] - 2.0, e[0] if e[0] < 0 else 20.0))
 		q.points = P; var c := CollisionShape3D.new(); c.shape = q; sb.add_child(c)
 	_box(sb, Vector3(0, 0.8, (QUAY - 340) / 2), Vector3(120, 2, -QUAY - 340)); _box(sb, Vector3(0, -1.0, -700), Vector3(900, 2, 610))
@@ -243,7 +263,7 @@ static func safe(c: Dictionary, t: Vector3) -> bool:
 static func find(p: Vector3, t: Vector3, want := 14.0, avoid: Array = [], nearest := 5.0, side := false, mx := 24.0) -> Dictionary:
 	var best := {}; var bs := 1e9
 	for o: Ob in ob:
-		if o.r > 3 or o.y1 - o.y0 > 30 or absf(o.x - p.x) > mx + o.hx or absf(o.z - p.z) > mx + o.hz: continue
+		if o.up or o.r > 3 or o.y1 - o.y0 > 30 or absf(o.x - p.x) > mx + o.hx or absf(o.z - p.z) > mx + o.hz: continue
 		var h := o.y1 - base(o.x, o.z)
 		if h < 0.72: continue
 		var C: Array[Vector2] = []; var m := 0.52

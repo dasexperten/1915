@@ -1,0 +1,77 @@
+[
+{
+"n": "w0",
+"do": "for f in g.foes: f.m.free_it()\ng.foes.clear()\nfor i in 8: g.S.done[i]=1\ng.S.dd=['A','B','C','D','E','F','G']\ng.S.card=['press','church','tower','stairs','quay']\ng.say('',0.1)\ng.hero.root.position=Town.on(64.5,-101)\ng.yaw=0.0",
+"t": 3
+},
+{
+"n": "w1_lane",
+"do": "pass",
+"t": 0.2
+},
+{
+"n": "w2_climb",
+"do": "g.hero.root.position=Town.on(63.0,-87.5)\ng.yaw=1.2\nvar n=g.near()\nprint('NEAR ',n)\nn.f.call()",
+"t": 2.2
+},
+{
+"n": "w3_top",
+"do": "pass",
+"t": 3.4
+},
+{
+"n": "w4_roof",
+"do": "print('UP ',g.S.up,' ',g.hero.root.position)\ng.yaw=0.5\ng.hero.root.position=Vector3(59,Town.gh(-82)+8.92,-82)",
+"t": 2
+},
+{
+"n": "w5_plank",
+"do": "g.hero.root.position=Vector3(64.5,Town.gh(-110)+8.92,-110.5)\ng.yaw=-1.57",
+"t": 2
+},
+{
+"n": "w6_leap",
+"do": "g.hero.root.position=Vector3(61.2,Town.gh(-100)+8.92,-100.4)\ng.yaw=-1.57\nvar n=g.near()\nprint('NEAR ',n)\nif not n.is_empty(): n.f.call()",
+"t": 0.55
+},
+{
+"n": "w7_hay",
+"do": "pass",
+"t": 2.0
+},
+{
+"n": "w9_square",
+"do": "g.keys.clear()\ng.ways.reset()\ng.S.up=false\ng.hero.show_it(true)\ng.hero.root.position=Town.on(70,-124)\ng.yaw=-0.5",
+"t": 2
+},
+{
+"n": "x1_khan",
+"do": "g.hero.root.position=Town.on(77.5,-158.6)\ng.yaw=0.25",
+"t": 2
+},
+{
+"n": "x3_tunnel",
+"do": "g.ways.open=false\ng.S.got=1\ng.hero.root.position=Town.on(9,-186)\ng.yaw=3.5",
+"t": 2
+},
+{
+"n": "y1_market",
+"do": "g.hero.root.position=Town.on(96,-93.7)\ng.yaw=1.57",
+"t": 2
+},
+{
+"n": "y2_long",
+"do": "g.hero.root.position=Town.on(60,-185.5)\ng.yaw=-1.57",
+"t": 2
+},
+{
+"n": "y3_g",
+"do": "g.hero.root.position=Town.on(108,-112)\ng.yaw=0",
+"t": 2
+},
+{
+"n": "y4_fish",
+"do": "g.hero.root.position=Town.on(43,-93.7)\ng.yaw=-1.57",
+"t": 2
+}
+]

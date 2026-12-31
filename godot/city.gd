@@ -51,9 +51,12 @@ func _xf(a: Array, k := 0) -> Transform3D:
 	var o := k * 12; return Transform3D(Basis(Vector3(a[o], a[o + 4], a[o + 8]), Vector3(a[o + 1], a[o + 5], a[o + 9]), Vector3(a[o + 2], a[o + 6], a[o + 10])), Vector3(a[o + 3], a[o + 7], a[o + 11]))
 
 func build(tick: Callable) -> void:
-	var shapes := {}; var parts: Node = (load("res://assets/parts.glb") as PackedScene).instantiate()
-	for c in parts.find_children("*", "MeshInstance3D", true, false): shapes[String(c.name)] = (c as MeshInstance3D).mesh
-	parts.free(); await tick.call(0.35)
+	var shapes := {}; var np := 0
+	while ResourceLoader.exists("res://assets/parts%d.glb" % np):
+		var parts: Node = (load("res://assets/parts%d.glb" % np) as PackedScene).instantiate(); np += 1
+		for c in parts.find_children("*", "MeshInstance3D", true, false): shapes[String(c.name)] = (c as MeshInstance3D).mesh
+		parts.free(); await tick.call(0.05 + 0.05 * np)
+	await tick.call(0.42)
 	var mats: Array = []
 	for m in st.mats: mats.append(_mat(m))
 	await tick.call(0.5); var gr: Array = []
@@ -79,6 +82,9 @@ func build(tick: Callable) -> void:
 				if i.col != null: mm.set_instance_color(q, Color(i.col[L[q] * 3], i.col[L[q] * 3 + 1], i.col[L[q] * 3 + 2]))
 			var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; par.add_child(mi); _look(mi, mat, i, big * sc)
 	_water()
+	for q in Town.d.roofs:   # what stands behind a row of houses is not drawn
+		if q.x1 - q.x0 < 6 or q.z1 - q.z0 < 6: continue
+		var o := OccluderInstance3D.new(); var b := BoxOccluder3D.new(); b.size = Vector3(q.x1 - q.x0 - 0.8, 7.6, q.z1 - q.z0 - 0.8); o.occluder = b; o.position = Vector3((q.x0 + q.x1) / 2, Town.gh((q.z0 + q.z1) / 2) + 4.2, (q.z0 + q.z1) / 2); add_child(o)
 	for k in ["tram", "boat"]: if g.has(k): g[k].position = g[k].position
 	for i in 10: if g.has("gull%d" % i): gulls.append({"n": g["gull%d" % i], "a": randf() * TAU, "r": randf_range(8, 26), "h": randf_range(14, 30), "z": randf_range(-300, -430), "x": randf_range(-20, 30), "v": randf_range(0.18, 0.32)})
 	tram_ob = Town.add(0, -40, 0, 1.25, 4.75, 0, 40); tram_body = AnimatableBody3D.new(); var cs := CollisionShape3D.new(); var bs := BoxShape3D.new(); bs.size = Vector3(2.5, 3.4, 9.5); cs.shape = bs; cs.position.y = 1.7; tram_body.add_child(cs); tram_body.sync_to_physics = false; add_child(tram_body)
@@ -135,11 +141,12 @@ func leaf_box(i: int) -> AABB:   # the door leaf in its own space
 		_lb[i] = b
 	return _lb[i]
 func quarter(p: Vector3) -> void:   # side quarters are drawn only when one can look into them
-	for k in ["A", "B", "C", "D", "E"]:
+	var roof := p.x < 400 and p.y > Town.gh(p.z) + 5
+	for k in ["A", "B", "C", "D", "E", "F", "G"]:
 		var on := false
 		for L in Town.lanes:
 			if L.d != k: continue
-			var m := 48.0 if p.x > -2 and p.x < 26 and p.z < -88 and p.z > -124 else (26.0 if L.has("way") else (24.0 if Town.lane(p.x, p.z) else 9.0))
+			var m := 85.0 if roof else 48.0 if p.x > -2 and p.x < 26 and p.z < -88 and p.z > -124 else (26.0 if L.has("way") else (24.0 if Town.lane(p.x, p.z) else 9.0))
 			if p.z > L.z0 - m and p.z < L.z1 + m and p.x > L.x0 - m and p.x < L.x1 + m: on = true; break
 		if g.has("q_" + k): g["q_" + k].visible = on
 
@@ -157,8 +164,8 @@ func step(dt: float, main: Node) -> void:
 	# the tram runs up and down the Grande Rue, waits at the stops, brakes and rings for anyone on the rails
 	if g.has("tram"):
 		var T := tram; var ahead := func(p: Vector3, m: float) -> bool: var q: float = (p.z - T.z) * T.d; return q > 3.6 and q < m and absf(p.x - Town.cx(p.z)) < 1.75
-		var stop: bool = main.fear > 0 and absf(P.z - T.z) < 60
-		if main.mode == "play" and ahead.call(P, 15.0): stop = true; T.ring -= dt; if T.ring < 0: T.ring = 1.6; main.snd.play("tram", 0.8, Vector3(T.z * 0, 30, T.z), 1.0, 0.0, 1.8)
+		var stop: bool = main.fear > 0 and absf(P.z - T.z) < 60 and not main.ways.aboard
+		if main.mode == "play" and not main.ways.aboard and not main.S.up and ahead.call(P, 15.0): stop = true; T.ring -= dt; if T.ring < 0: T.ring = 1.6; main.snd.play("tram", 0.8, Vector3(T.z * 0, 30, T.z), 1.0, 0.0, 1.8)
 		for q in main.crowd: if ahead.call(q.m.root.position, 10.0): stop = true
 		for q in main.foes: if not q.dead and ahead.call(q.pos(), 10.0): stop = true
 		if T.wait > 0: T.wait -= dt; T.v = maxf(0, T.v - dt * 3)

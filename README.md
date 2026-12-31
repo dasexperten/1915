@@ -82,3 +82,9 @@ Holy Trinity (Surp Yerrortutyun), consecrated 18 June 1838, stands by the Fish M
 ## Money
 
 No new characters, movements or voices for credits without a price and the Owner's yes. Variety comes from the 40 existing people: `uDye` (upper clothes), `uDye2` (lower clothes), height.
+
+## The quarter behind Holy Trinity, and more than one way
+
+Two more groups of lanes lie behind the church (models: `blender/hay.py`): row houses with walkable flat roofs, a khan, a market lane, and a square with a chapel, a well and a plane tree. Both versions have them.
+
+In the Windows and Mac version every task can be solved in at least five ways (`godot/ways.gd`). `Tab` lists them, `G` throws a pebble, `V` asks somebody for help or slips a note under a door, `E` climbs ladders, hides in the hay, pays, rides the tram. `godot/shots.sh check5.json` tries many of them one by one.

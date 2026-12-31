@@ -36,6 +36,14 @@ var ph := randf() * 9
 var block := 0.0
 
 func pos() -> Vector3: return m.root.position
+# somebody who does Levon a favour runs there, and calls out when he arrives
+var errand := Vector3.INF
+var errand_f := Callable()
+var errand_t := 0.0
+func _errand(dt: float) -> bool:
+	var p := pos(); errand_t += dt; stop = 0; mate = null; m.chat = false; var a := Vector2(p.x, p.z); var t := Vector2(errand.x, errand.z); var w := Town.way(a, Town.route(a, t)); var b := atan2(w.x - a.x, w.y - a.y); sp = lerpf(sp, 4.3, minf(1, dt * 4)); m.root.position = Town.walk(p, sin(b) * sp, cos(b) * sp, dt); m.face_to(b, dt, 7); m.look_on = false; m.lod = p.distance_to(g.hero.root.position) > 26; m.pose(dt, sp, 0)
+	if a.distance_to(t) < 2.2 or errand_t > 22: errand = Vector3.INF; errand_t = 0; stop = 4; errand_f.call()
+	return true
 func gone() -> void: m.free_it(); if pool: pool.queue_free()
 func part() -> void:
 	if mate == null: return
@@ -78,7 +86,7 @@ func _chat(dt: float) -> void:
 	for q: Civ in g.crowd: if q != self and q.mate == null and q.bark <= 0 and q.met < g.now and q.down == 0 and not q.hurt and not q.talk and q.pos().distance_squared_to(pos()) < 30 and randf() < dt * 0.8: mate = q; q.mate = self; lead = true; q.lead = false; ch = randf_range(8, 18); q.ch = ch; stop = 0; q.stop = 0; return
 
 func step(dt: float) -> bool:
-	var P: Vector3 = g.hero.root.position; var p := pos(); var D := Vector2(p.x - P.x, p.z - P.z).length(); var menu: bool = g.mode in ["menu", "pro"]
+	var P: Vector3 = g.hero.root.position; var p := pos(); var D := Vector2(p.x - P.x, p.z - P.z).length() + maxf(0, absf(p.y - P.y) - 1.5) * 1.5; var menu: bool = g.mode in ["menu", "pro"]
 	if not menu and (D > 72 or (g.fear > 0 and D > 46 and down == 0) or (p.z < -330 and D > (40 if g.fear > 0 else 20)) or p.z > 10): return false
 	if down > 0: _down(dt); return true
 	m.ill = lerpf(m.ill, 0.9 if hurt else 0.0, minf(1, dt * 4)); pt = maxf(0, pt - dt); m.pt = lerpf(m.pt, 1.0 if pt > 0.2 else 0.0, minf(1, dt * 8)); if g.conv.get("q") != self: talk = false
@@ -89,6 +97,7 @@ func step(dt: float) -> bool:
 	var run: bool = g.fear > 0 and D < 44 and cow <= 0
 	if run or cow > 0: part()
 	if run: stop = 0; d = -1.0 if p.z < P.z else 1.0
+	if errand != Vector3.INF: return _errand(dt)
 	stop -= dt; var want := 0.0
 	if stop > 0 or cow > 0: want = 0.0
 	elif mate: want = go

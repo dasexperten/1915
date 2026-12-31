@@ -31,8 +31,11 @@ func look() -> void:
 		if u.t > 0.4: if m.cur in ["walk", "walkw", "run"] and m.busy == "" and m.idle < 0.4 and m.an.speed_scale > 0.3 and u.d / u.t < 0.3 and g.slow > 0.95: hit("walks on the spot: " + ("police" if g.foes.any(func(f): return f.m == m) else ("Levon" if m == g.hero else "people")), 0.3 - u.d / u.t, p, L[i][1] + " " + m.cur)
 		if u.t > 0.4: u.t = 0.0; u.d = 0.0
 		if L[i][2]: continue
+		if m == g.hero and g.ways.busy(): continue   # on a ladder, in the hay, on the tram
+		Town.up = p.x < 400 and p.y > Town.gh(p.z) + 5
 		if not m.hop:
 			for o: Town.Ob in Town.near(p.x, p.z):
+				if o.up != Town.up: continue
 				if o.y0 > p.y + 1.6 or o.y1 < p.y + 0.25: continue
 				var q := minf(o.hx - absf(p.x - o.x), o.hz - absf(p.z - o.z)) if o.r <= 0 else o.r - Vector2(p.x - o.x, p.z - o.z).length()
 				if q > -0.12: hit("person in a thing" if o != g.city.tram_ob else "person in the tram", q + 0.12, p, L[i][1])
@@ -40,6 +43,7 @@ func look() -> void:
 			for s in ["Left", "Right"]:
 				var f: Vector3 = bone.call(m, s + "Foot"); var h := f.y - (Town.floor_at(f.x, f.z) if f.x < 400 else Town.gh(5)); if h < 0.02: hit("foot under the stones", 0.02 - h, f, L[i][1])
 			var lo: float = minf(bone.call(m, "LeftFoot").y, bone.call(m, "RightFoot").y) - (Town.floor_at(c.x, c.z) if c.x < 400 else Town.gh(5)); if lo > 0.32 and m.sp < 3: hit("both feet in the air", lo - 0.32, p, L[i][1])
+		Town.up = false
 		for w in 9:   # the door leaf as a flat box, against head, chest, hips, hands
 			var n: Node3D = g.city.g["door%d" % w]; if absf(n.global_position.x - p.x) > 2.5 or absf(n.global_position.z - p.z) > 2.5: continue
 			var box: AABB = g.city.leaf_box(w); for b in ["Hips", "Spine01", "Head", "LeftHand", "RightHand", "LeftLeg", "RightLeg"]:

@@ -51,11 +51,14 @@ func at(x: float, y: float, z: float) -> Vector3: return P("Hips") + (R * x + U 
 func arm(s: String, p: Vector3, px: float, py: float, pz: float, w: float) -> void: reach(s + "Arm", s + "ForeArm", s + "Hand", p, U * py + R * px + fh * pz, w)
 
 func _process_modification_with_delta(delta: float) -> void:
+	var o := r.root.position; Town.up = o.x < 400 and o.y > Town.gh(o.z) + 5; _modify(delta); Town.up = false
+func _modify(delta: float) -> void:
 	if r == null or not r.root.visible: return
 	dt = clampf(delta, 0.0001, 0.05); to_w = sk.global_transform; inv = to_w.affine_inverse(); rb = inv.basis
 	if r.dead: _lie(); _keep(); return
 	if r.lod: _keep(); return
 	var yw := r.root.rotation.y + r.tw
+	if r.climb: _climb(); _keep(); return
 	U = Vector3.UP; fh = (rb * Vector3(sin(yw), 0, cos(yw))).normalized(); R = (rb * Vector3(-cos(yw), 0, sin(yw))).normalized()
 	var sit := r.busy in ["sit", "sitf", "drink", "roll"]; var idle := r.idle
 	if not sit: _legs(idle)
@@ -108,6 +111,15 @@ func _legs(idle: float) -> void:
 		var b := Basis(Vector3.UP, lk[i]) * (bs[i] as Basis)
 		if absf(sl) > 0.01: b = rb * Basis(Quaternion(Vector3.UP, Vector3(0, 1, -sl).normalized())) * rb.transposed() * b
 		_put(B[s + "Foot"], b)
+
+# on a ladder: each hand and foot stays on its rung until the body has passed it, then takes the next one
+var rung := [0.0, 0.0, 0.0, 0.0]
+func _climb() -> void:
+	var y := r.climb_y; var o := r.root.global_position; var a := r.root.rotation.y; U = Vector3.UP; var f := Vector3(sin(a), 0, cos(a)); var s := Vector3(cos(a), 0, -sin(a)); fh = (rb * f).normalized(); R = (rb * -s).normalized(); turn("Spine02", R, -0.10); turn("neck", R, 0.32)
+	for i in 4:
+		var hand := i < 2; var off := 0.5 * (i % 2 if hand else 1 - i % 2); var want := 0.62 * (floorf((y + (1.32 if hand else 0.10)) / 0.62 + off) + 1 - off); rung[i] = want if absf(rung[i] - want) > 1.5 else lerpf(rung[i], want, minf(1, dt * 11)); var sd := 1.0 if i % 2 == 0 else -1.0; var t: Vector3 = o + f * (0.30 if hand else 0.20) + s * sd * (0.20 if hand else 0.13) + Vector3.UP * (rung[i] - y); var n: String = S2[i % 2]
+		if hand: reach(n + "Arm", n + "ForeArm", n + "Hand", inv * t, R * (-sd) * 0.9 - U * 0.8 - fh * 0.2)
+		else: reach(n + "UpLeg", n + "Leg", n + "Foot", inv * (t + Vector3.UP * 0.05), fh * 0.9 + R * -sd * 0.35)
 
 func _chest(idle: float, sit: bool) -> void:
 	if sit: turn("Spine01", R, sin(r.cl * 1.7) * 0.012); return

@@ -8,6 +8,7 @@ var snd: Sound
 var fx: Fx
 var hud: Hud
 var birds: Birds
+var ways: Ways
 var cam: Camera3D
 var hero: Man
 var yusuf: Man
@@ -90,7 +91,7 @@ func _ready() -> void:
 	await city.build(func(x): hud.ui.go.text = "Lighting the lamps  %d%%" % roundi(x * 70); await get_tree().process_frame)
 	Town.body(self); Town.space = get_world_3d().direct_space_state; var i := 0
 	for n in Town.d.faces: if Man.has(n): Man.load_one(n); i += 1; hud.ui.go.text = "Lighting the lamps  %d%%" % (66 + i * 32 / 40); await get_tree().process_frame
-	hud.build(); _people(); S = fresh(); save = S.duplicate(true); city.visible = true; get_viewport().scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR; get_viewport().fsr_sharpness = 1.2; set_quality(clampi(FileAccess.get_file_as_string("user://quality.txt").to_int(), 0, 6) if FileAccess.file_exists("user://quality.txt") else 2)
+	ways = Ways.new(self); hud.build(); _people(); S = fresh(); save = S.duplicate(true); city.visible = true; get_viewport().scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR; get_viewport().fsr_sharpness = 1.2; set_quality(clampi(FileAccess.get_file_as_string("user://quality.txt").to_int(), 0, 6) if FileAccess.file_exists("user://quality.txt") else 2)
 	await get_tree().physics_frame; await get_tree().physics_frame; mode = "menu"; hud.show_mode("menu"); hud.ui.go.text = "Go out into the street"; hud.ui.go.disabled = false
 	# smoke, sparks and blood once before the start, so the first shot does not stop the picture
 	var w := cam.global_position - cam.global_basis.z * 5; fx.muzzle(w, Vector3.UP); fx.dust(w, Vector3.UP); fx.sparks(w); fx.blood(w, Vector3.UP); fx.tracer(w, w + Vector3(0, 0, -3)); fx.drops.map(func(q): q.t = minf(q.t, 0.1))
@@ -117,7 +118,7 @@ func _sit_down() -> void:
 		for w in ["broom", "jug"]: if t.has(w): c.m.prop = (load("res://assets/%s.glb" % w) as PackedScene).instantiate(); add_child(c.m.prop)
 		sits.append(c)
 
-func fresh() -> Dictionary: return {"x": -1.6, "z": 4.0, "hp": 100.0, "got": 0, "warned": [], "kills": 0, "w": "revolver", "am": {"revolver": 7, "rifle": 0}, "res": {"revolver": 35, "rifle": 0}, "has": 0, "done": {}, "hold": 0.0, "boat": 0, "hid": false, "fails": 0, "cc": [], "card": [], "bk": [], "tk": {}, "dd": [], "pl": [], "rs2": [], "deed": [], "coat": 0, "nw": 6.0, "idle": 0.0, "lz": 4.0, "th": 0, "pb": 0, "sd": 0, "back": ""}
+func fresh() -> Dictionary: return {"x": -1.6, "z": 4.0, "hp": 100.0, "got": 0, "warned": [], "kills": 0, "w": "revolver", "am": {"revolver": 7, "rifle": 0}, "res": {"revolver": 35, "rifle": 0}, "has": 0, "done": {}, "hold": 0.0, "boat": 0, "hid": false, "fails": 0, "cc": [], "card": [], "bk": [], "tk": {}, "dd": [], "pl": [], "rs2": [], "deed": [], "coat": 0, "nw": 6.0, "idle": 0.0, "lz": 4.0, "th": 0, "pb": 0, "sd": 0, "back": "", "up": false, "coins": 2, "used": {}, "asked": [], "sent": 0, "brought": 0, "bell": 0, "lit": 0, "roof1": 0, "pass_t": 0.0, "pass_h": 0.0, "tab": 0, "by": ""}
 func check() -> void: S.fails = 0; S.x = hero.root.position.x; S.z = hero.root.position.z; save = S.duplicate(true)
 
 func reset(s: Dictionary) -> void:
@@ -127,7 +128,7 @@ func reset(s: Dictionary) -> void:
 	foes.clear(); crowd.clear(); npcs.clear(); timers.clear(); conv = {}; tk = {}; cine = {}; slow = 1; if keeper: keeper.free_it()
 	keeper = null; for q in guests: q.free_it()
 	guests.clear(); room = ""; crowd_t = 0; fear = 0; yaw = 0; pit = 0.02; aim_t = 0; ads = 0; cd = 0; rel = 0; recoil = 0; last_hit = 9; hop = {}; roll_t = 0; dash_t = 0; busy_t = 0; vel = Vector3.ZERO; pull = {}; step_to = Vector3.INF; use_t = 0; taken_t = 0; firing = false; keys.clear(); Foe.sh_now = {}; Foe.squad.t = -99.0; tell_t = 14; say_t = 0; hud.say("")
-	hero.release(); hero.dead = false; hero.cw = 0; hero.ill = 0; hero.stab = 0; hero.par = 0; hero.sw = 0; hero.rl = -1; hero.hop = false; hero.deck = false; hero.hold = []; hero.fl = Vector3.ZERO; hero.fv = Vector3.ZERO; hero.a = 0; hero.hush(); hero.root.position = Town.on(S.x, S.z); hero.root.rotation = Vector3(0, PI, 0); hero.last = Vector3.INF; hero.set_gun("" if S.hid else S.w); hero.show_it(true); cam_y = hero.root.position.y
+	hero.release(); hero.dead = false; hero.cw = 0; hero.ill = 0; hero.stab = 0; hero.par = 0; hero.sw = 0; hero.rl = -1; hero.hop = false; hero.deck = false; hero.hold = []; hero.fl = Vector3.ZERO; hero.fv = Vector3.ZERO; hero.a = 0; hero.hush(); ways.reset(); Town.up = S.up; hero.root.position = Town.on(S.x, S.z); Town.up = false; hero.root.rotation = Vector3(0, PI, 0); hero.last = Vector3.INF; hero.set_gun("" if S.hid else S.w); hero.show_it(true); cam_y = hero.root.position.y
 	for k in Town.d.rx: city.g["r_" + k].visible = false
 	city.tod = -1; city.indoors(false); city.g.book.visible = not S.got; if S.hold > 0: S.hold = 55.0
 	_sit_down(); save = S.duplicate(true)
@@ -157,7 +158,7 @@ func say(t: String, s := 4.5, sh := false) -> void: hud.say(t); say_t = s; say_s
 var pad := false
 var pad_v := Vector2.ZERO
 var pad_c := false
-const PAD := {JOY_BUTTON_A: KEY_SPACE, JOY_BUTTON_X: KEY_R, JOY_BUTTON_Y: KEY_E, JOY_BUTTON_LEFT_SHOULDER: KEY_SHIFT, JOY_BUTTON_LEFT_STICK: KEY_SHIFT, JOY_BUTTON_RIGHT_SHOULDER: KEY_F, JOY_BUTTON_DPAD_UP: KEY_M, JOY_BUTTON_DPAD_LEFT: KEY_1, JOY_BUTTON_DPAD_RIGHT: KEY_2, JOY_BUTTON_DPAD_DOWN: KEY_H, JOY_BUTTON_START: KEY_ESCAPE, JOY_BUTTON_BACK: KEY_M}
+const PAD := {JOY_BUTTON_A: KEY_SPACE, JOY_BUTTON_X: KEY_R, JOY_BUTTON_Y: KEY_E, JOY_BUTTON_LEFT_SHOULDER: KEY_SHIFT, JOY_BUTTON_LEFT_STICK: KEY_SHIFT, JOY_BUTTON_RIGHT_SHOULDER: KEY_F, JOY_BUTTON_RIGHT_STICK: KEY_G, JOY_BUTTON_DPAD_UP: KEY_M, JOY_BUTTON_DPAD_LEFT: KEY_1, JOY_BUTTON_DPAD_RIGHT: KEY_2, JOY_BUTTON_DPAD_DOWN: KEY_H, JOY_BUTTON_START: KEY_ESCAPE, JOY_BUTTON_BACK: KEY_TAB}
 func _key(k: int, on: bool) -> void: var e := InputEventKey.new(); e.physical_keycode = k as Key; e.pressed = on; _input(e)
 func _pad(e: InputEvent) -> void:
 	if e is InputEventJoypadButton:
@@ -168,6 +169,7 @@ func _pad(e: InputEvent) -> void:
 		if e.button_index == JOY_BUTTON_B and mode == "play":
 			if e.pressed: pad_c = not pad_c; keys[KEY_C] = pad_c
 		elif e.button_index == JOY_BUTTON_B and e.pressed: _key(KEY_SPACE, true)
+		elif e.button_index == JOY_BUTTON_LEFT_SHOULDER and (hud.ui.use2.visible or not e.pressed): keys[KEY_V] = e.pressed; keys[KEY_SHIFT] = false
 		elif PAD.has(e.button_index): _key(PAD[e.button_index], e.pressed)
 	elif e is InputEventJoypadMotion:
 		var v: float = e.axis_value; if absf(v) > 0.3: pad = true
@@ -221,6 +223,8 @@ func _input(e: InputEvent) -> void:
 				KEY_3: swap("knife")
 				KEY_H: conceal()
 				KEY_F: stab()
+				KEY_G: ways.throw()
+				KEY_TAB: ways.open = not ways.open
 				KEY_M: if room == "": show_mode("map")
 				KEY_ESCAPE, KEY_P: show_mode("pause")
 func _notification(w: int) -> void: if w == NOTIFICATION_APPLICATION_FOCUS_OUT and mode == "play" and bot == null and not quiet: show_mode("pause")
@@ -264,7 +268,9 @@ func step(dt: float) -> void:
 	fear = maxf(0, fear - dt); hit_t -= dt
 	if mode == "play":
 		for i in range(timers.size() - 1, -1, -1): timers[i][0] -= dt; if timers[i][0] <= 0: var f: Callable = timers[i][1]; timers.remove_at(i); f.call()
-		_player(dt); _story(dt); city.quarter(hero.root.position); _places(dt)
+		Town.up = S.up
+		if not ways.step(dt): _player(dt)
+		Town.up = false; _story(dt); ways.story(dt); city.quarter(hero.root.position); _places(dt)
 		if mode == "play":
 			if room == "":
 				Foe.squad_step(self, dt)
@@ -280,7 +286,8 @@ func step(dt: float) -> void:
 	if mode in ["play", "menu", "dead"]: _crowd_step(dt)
 	if room == "" and mode != "menu":
 		for i in range(sits.size() - 1, -1, -1): if not sits[i].sit_step(dt): sits.remove_at(i)
-	if mode in ["play", "menu"]: _apart(); _make_way(dt)
+	if mode in ["play", "menu"] and not ways.busy(): _apart()
+	Town.up = false; _make_way(dt)
 	_boat(dt); sexton.look_on = mode == "play" and hero.root.position.distance_to(sexton.root.position) < 9; sexton.look = hero.root.position + Vector3.UP * 1.6
 	if mode != "talk" or tk.m != sexton: sexton.pose(dt, 0, 0)
 	if mode == "play" and S.got and hero.root.position.distance_to(sexton.root.position) < 12: sexton.face_to(atan2(hero.root.position.x - sexton.root.position.x, hero.root.position.z - sexton.root.position.z), dt, 2)
@@ -352,13 +359,14 @@ func _apart() -> void:
 		var a: Man = A[i][0]; var p := a.root.position
 		for j in range(i + 1, n):
 			var b: Man = A[j][0]; var dx := b.root.position.x - p.x
-			if absf(dx) > 0.62: continue
+			if absf(dx) > 0.62 or absf(b.root.position.y - p.y) > 1.6: continue
 			var dz := b.root.position.z - p.z; var L := dx * dx + dz * dz
 			if L > 0.3844: continue
 			var wa: float = A[i][1]; var wb: float = A[j][1]; if wa + wb == 0: continue
 			L = sqrt(L); var g0 := 0.62 - L
 			if L < 0.01: dx = 0.7; dz = 0.7; L = 1.0
 			var ka := wa / (wa + wb) * g0 / L; var kb := wb / (wa + wb) * g0 / L
+			Town.up = p.y > Town.gh(p.z) + 5 and p.x < 400
 			if wa > 0: a.root.position = Town.walk(a.root.position, -dx * ka, -dz * ka, 1.0); p = a.root.position
 			if wb > 0: b.root.position = Town.walk(b.root.position, dx * kb, dz * kb, 1.0)
 
@@ -374,16 +382,17 @@ func _make_way(dt: float) -> void:
 			v = (v / maxf(L, 0.01) + Vector3(d.nx, 0, d.nz) * 0.8).normalized() * minf(2.0 - L, dt * 7.0)
 			var need := v.length() * 0.4; for k: float in [0.0, 0.9, -0.9, 1.6, -1.6, 2.2, -2.2]: var u := v.rotated(Vector3.UP, k); var e := Town.walk(p, u.x, u.z, 1.0); if e.distance_to(p) > need: m.root.position = e; break
 
+func move() -> Vector2: return Vector2(key(KEY_D, KEY_RIGHT) - key(KEY_A, KEY_LEFT) + pad_v.x, key(KEY_W, KEY_UP) - key(KEY_S, KEY_DOWN) - pad_v.y)
 func look_dir() -> Vector3: return Vector3(-sin(yaw) * cos(pit), sin(pit), -cos(yaw) * cos(pit))
 func flat() -> Vector3: return Vector3(-sin(yaw), 0, -cos(yaw))
 
 # the camera looks over his right shoulder; near a wall it comes closer, and he is not drawn when it would sit in his neck
 func _chase(dt: float) -> void:
 	var P := hero.root.position; if recoil > 0.001 and cd > 0: pit = clampf(pit + recoil * dt * 1.2, -0.75, 0.75)
-	var d := look_dir(); var r := Vector3(cos(yaw), 0, -sin(yaw)); var nar := Town.wid(P.z, 1) + Town.wid(P.z, -1) < 11 or Town.lane(P.x, P.z) != null; var spr := clampf((hero.sp - 4.6) / 2, 0, 1); cam_y = P.y if absf(cam_y - P.y) > 1.6 else lerpf(cam_y, P.y, minf(1, dt * 13))
-	var want := lerpf(2.5 if nar else 3.1, 2.0, ads) + spr * 0.25; var h := lerpf(lerpf(1.62, 1.74, ads), 1.12, 1.0 if crouch else 0.0); var o := Vector3(P.x, cam_y + h, P.z); var sd := minf(lerpf(0.62, 0.66, ads), maxf(0.05, Town.cast(o, r, 1.2) - 0.25)); o += r * sd
+	var d := look_dir(); var r := Vector3(cos(yaw), 0, -sin(yaw)); var nar := Town.wid(P.z, 1) + Town.wid(P.z, -1) < 11 or Town.lane(P.x, P.z) != null; var spr := clampf((hero.sp - 4.6) / 2, 0, 1); cam_y = P.y + 1.25 if ways.nest >= 0 else P.y if absf(cam_y - P.y) > 1.6 else lerpf(cam_y, P.y, minf(1, dt * 13))
+	var want := 5.2 if ways.aboard else (4.2 if ways.nest >= 0 else 2.3 if not ways.climbing.is_empty() else lerpf(2.5 if nar else 3.1, 2.0, ads)) + spr * 0.25; var h := lerpf(lerpf(1.62, 1.74, ads), 1.12, 1.0 if crouch else 0.0); var o := Vector3(P.x, cam_y + h, P.z); var sd := minf(lerpf(0.62, 0.66, ads), maxf(0.05, Town.cast(o, r, 1.2) - 0.25)); o += r * sd
 	var hit := maxf(0.5, Town.cast(o, -d, want + 0.4) - 0.3); cam_d = minf(want, hit) if hit < cam_d else lerpf(cam_d, minf(want, hit), minf(1, dt * 6)); var c := o - d * minf(cam_d, hit); c.y = maxf(c.y, (Town.gh(c.z) if c.x < 400 else Town.gh(5)) + 0.25); shake = maxf(0, shake - dt * 4); var q := shake * 0.012
-	cam.global_position = c; cam.rotation = Vector3(pit + randf_range(-q, q), yaw + randf_range(-q, q), 0); hero.show_it(cam_d > 0.7); cam.fov = lerpf(60 + spr * 5, 46, ads)
+	cam.global_position = c; cam.rotation = Vector3(pit + randf_range(-q, q), yaw + randf_range(-q, q), 0); hero.show_it(cam_d > 0.7 and ways.nest < 0); cam.fov = lerpf(60 + spr * 5, 46, ads)
 
 func film(f: Foe, kd: String, T := 1.15) -> void:
 	if bot and not bot.films: return
@@ -399,6 +408,7 @@ func _cine_cam() -> void:
 
 # Space: over a crate or a low wall if one is in the way, otherwise a quick step aside, or at a run over the shoulder
 func leap() -> void:
+	if ways.busy(): return
 	if not hop.is_empty() or busy_t > 0 or not pull.is_empty(): return
 	var P := hero.root.position; var f := key(KEY_W, KEY_UP) - key(KEY_S, KEY_DOWN) - pad_v.y; var s := key(KEY_D, KEY_RIGHT) - key(KEY_A, KEY_LEFT) + pad_v.x; var some := absf(f) + absf(s) > 0.1; if not some: f = 1
 	var a := atan2(-sin(yaw) * f + cos(yaw) * s, -cos(yaw) * f - sin(yaw) * s); var d := Vector3(sin(a), 0, cos(a)); var at := func(q: Vector3, r: float) -> Town.Ob:
@@ -422,10 +432,10 @@ func leap() -> void:
 
 # ---------- weapons
 func conceal() -> void:
-	if room != "" or not hop.is_empty() or not pull.is_empty(): return
+	if ways.busy() or room != "" or not hop.is_empty() or not pull.is_empty(): return
 	S.back = ""; rel = 0; firing = false; aim_t = 0; S.hid = not S.hid; hero.sw_to = S.w; hero.sw = 1; cd = 0.52; snd.play("cloth", 0.6); if S.hid and not S.th: S.th = 1; say("Your weapon is under the coat. Walk, do not run, and keep a few steps away from the police.", 5)
 func swap(w: String) -> void:
-	if room != "" or (w == "rifle" and not S.has): return
+	if ways.busy() or room != "" or (w == "rifle" and not S.has): return
 	if S.hid: S.w = w; conceal(); return
 	if w == S.w: return
 	S.back = ""; hero.sw_to = w; S.w = w; rel = 0; cd = 0.52; hero.sw = 1; snd.play("cloth", 0.5)
@@ -436,7 +446,7 @@ func reload() -> void:
 	else: for i in 4: snd.play("reload", 0.6, null, 1.0, 0.05 + i * q.rel / 4.4)
 
 func shoot() -> void:
-	if room != "" or mode != "play": return
+	if room != "" or mode != "play" or ways.busy(): return
 	var P := hero.root.position
 	if S.hid and cd <= 0 and foes.any(func(f): return not f.dead and f.pos().distance_squared_to(P) < 5): stab(); return
 	if S.hid and cd <= 0: conceal(); firing = false; return
@@ -479,7 +489,7 @@ func hurt(d: float, from: Vector3) -> void:
 var stab_a := 0.0
 func _knife() -> void: S.back = ("hid:" if S.hid else "") + S.w; S.w = "knife"; S.hid = false; rel = 0; hero.sw = 0; hero.set_gun("knife"); snd.play("cloth", 0.5)
 func stab() -> void:
-	if parry(): return
+	if ways.pull_in() or ways.busy() or parry(): return
 	if room != "" or not hop.is_empty() or not pull.is_empty() or hero.stab > 0 or (S.w == "knife" and not S.hid and cd > 0.1): return
 	if S.w != "knife" or S.hid: _knife()
 	var P := hero.root.position; var F := flat(); var t: Foe = null; var b := 2.6
@@ -597,20 +607,22 @@ func _talk_step(dt: float) -> void:
 # ---------- what one can do here
 func near() -> Dictionary:
 	var P := hero.root.position; if room != "": return _room_near()
+	var nw := ways.near(); if not nw.is_empty() or ways.busy() or S.up: return nw
 	var C: Dictionary = Town.d.church
 	if not S.got and Vector2(P.x - C.x, P.z - C.z).length() < 2.9:
 		var dx: float = P.x - C.x; var dz: float = P.z - C.z; var side := absf(dx) / 1.1 > absf(dz) / 0.55; var x: float = C.x + (1.58 if dx >= 0 else -1.58) if side else clampf(P.x, C.x - 0.8, C.x + 0.8); var z: float = clampf(P.z, C.z - 0.3, C.z + 0.3) if side else C.z + (1.02 if dz >= 0 else -1.02)
 		return {"t": "Take the parish registers", "d": 1.4, "f": _books, "p": {"k": "take", "x": x, "z": z, "a": atan2(C.x - x, C.z - z), "at": Vector3(C.x, Town.gh(C.z) + 1.1, C.z)}}
 	for i in Town.d.doors.size(): var d: Dictionary = Town.d.doors[i]; if not S.warned.has(i) and Vector2(P.x - d.x, P.z - d.z).length() < 2.2: return {"t": "Knock: " + d.name, "d": 0.95, "f": _knock.bind(i), "p": {"k": "door", "x": d.x - d.nx * 0.12, "z": d.z - d.nz * 0.12, "a": atan2(-d.nx, -d.nz)}}
-	for i in Town.d.caches.size(): var c: Dictionary = Town.d.caches[i]; if not S.cc.has(i) and Vector2(P.x - c.x, P.z - c.z).length() < 1.6: return {"t": "Take the cartridges", "d": 0.7, "f": func(): S.cc.append(i); S.res.revolver = mini(56, S.res.revolver + 14); S.hp = minf(100, S.hp + 25); snd.play("reload", 0.6); say("Fourteen cartridges, hidden under the lid by somebody who also expected this night.", 4)}
+	for i in Town.d.caches.size(): var c: Dictionary = Town.d.caches[i]; if not S.cc.has(i) and Vector2(P.x - c.x, P.z - c.z).length() < 1.6: return {"t": "Take the cartridges", "d": 0.7, "f": func(): S.cc.append(i); S.coins += 2; S.res.revolver = mini(56, S.res.revolver + 14); S.hp = minf(100, S.hp + 25); snd.play("reload", 0.6); say("Two coins and fourteen cartridges, hidden under the lid by somebody who also expected this night.", 4)}
 	if S.boat and Vector2(P.x + 6, P.z - Town.QUAY).length() < 4.5: return {"t": "Get into the boat", "d": 0.8, "f": func(): talk(yusuf, "yusuf", 'Yusuf: "Get in. Keep your head down, and do not look back."', _finish)}
 	if S.hold <= 0 and not S.boat: for e in Town.d.ways: if absf(e.x - P.x) < 1.3 and absf(e.z - P.z) < 1.3: return {"t": "Go into " + Town.d.room[e.k][0], "d": 0.35, "f": _go_in.bind(e)}
 	var b := _talker(); return {"t": "Talk to " + Town.d.folk[b.m.name][0], "d": 0.3, "f": _chat_with.bind(b)} if not b.is_empty() else {}
 func _books() -> void:
+	if not S.used.has("books"): ways.used("books", "yard")
 	S.got = 1; city.g.book.visible = false; snd.play("books", 0.8); snd.play("bell", 0.7); talk(sexton, "priest", 'Father Ghevont: "Three hundred families are in those books. They must not have them. Yusuf the boatman waits below the bridge."', func(): card("church"))
 	after(3, func(): snd.play("whistle", 0.5, hero.root.position + Vector3(-6, 1, 20), 1.0, 0.0, 3.0); Foe.make(self, "polis", -88, 2); Foe.make(self, "polis", -86, -2); Foe.make(self, "jandarma", -84, 0)); check()
 func _knock(i: int) -> void:
-	var d: Dictionary = Town.d.doors[i]; S.warned.append(i); ajar[i] = 4.0; snd.play("knock", 0.8); S.hp = minf(100, S.hp + 30)
+	var d: Dictionary = Town.d.doors[i]; S.warned.append(i); ways.used("warn", "knock"); ajar[i] = 4.0; snd.play("knock", 0.8); S.hp = minf(100, S.hp + 30)
 	# he steps back out of the way of the door; when it stands open, somebody comes out on to the threshold
 	var n := Vector3(d.nx, 0, d.nz); var r := Vector3(d.nz, 0, -d.nx); var o := Vector3(d.x, 0, d.z); var b := o + n * 1.2 + r * 0.6
 	after(0.55, func(): step_to = Town.on(b.x, b.z); step_a = atan2(-d.nx, -d.nz)); after(1.5, func(): city.doors[i] = 60.0; snd.play("door", 0.7))
@@ -653,17 +665,20 @@ func _leave(back: bool) -> void:
 		var bs := 1e9
 		for k in Town.d.streets: var q: Dictionary = Town.d.streets[k]; var zz := clampf(e.z, q.z0 + 3, q.z1 - 3); var d := Vector2(q.x - e.x, zz - e.z).length(); if d > 9 and d < bs: bs = d; x = q.x; z = zz; a = 0
 	hero.root.position = Town.push(Town.on(x, z)); hero.last = Vector3.INF; yaw = a; pit = 0; vel = Vector3.ZERO; cam_y = hero.root.position.y; keys.clear(); var n := 0
+	if out.has("at"): hero.root.position = Town.push(Town.on(out.at.x, out.at.y)); yaw = 0.5; cam_y = hero.root.position.y
 	if back or room_t > 6: for f in foes: if not f.dead and f.see > 0: n += 1 if f.see > 0.2 else 0; f.lose()
 	if n: say("They have gone past. Nobody saw which door it was.", 4)
 func _deed(k: String) -> void:
 	var heal := {"farm": 100, "cafe": 40, "cake": 40, "groc": 40, "home": 100, "sofa": 50, "bath": 40, "masj": 40}; if heal.has(k): S.hp = minf(100, S.hp + heal[k])
 	var T := {"press": 'Beside the lead type: fourteen cartridges and a note, "For whoever still needs them."', "book": 'Daniel Varuzhan, "The Song of the Bread". The pages are not cut yet. He was arrested this same night.', "farm": "A clean bandage, and no question about how it happened.", "cafe": "Hot, bitter, and drunk standing up.", "tail": "Another man's coat. The weapon disappears under it.", "cake": "Honey and walnuts, wrapped in newspaper.", "foto": "Whole families in their best clothes. Half of these streets hang on this wall.", "groc": "Bread, olives, a piece of cheese in your pocket.", "home": "For one minute it is an ordinary evening.", "sofa": "Tea in a small glass, and a hand on your shoulder.", "school": "Thirty-eight letters in a child's hand. The last line stops in the middle of a word.", "bath": "Warm water. The powder comes off your hands.", "masj": "It is quiet. Outside somebody runs past and does not stop."}
+	if k == "hotel": if S.got: ways.used("quay", "inn")
 	if k == "hotel": _go_out(true); return
 	S.deed.append(k); if k == "press": S.res.revolver = mini(56, S.res.revolver + 14); snd.play("reload", 0.6)
 	if k == "tail": S.coat = 1; for f in foes: f.lose()
 	say(T[k], 5)
 func _room_near() -> Dictionary:
-	var P := hero.root.position; var X: float = Town.d.rx[room]; if absf(P.x - X) < 1.1 and P.z > Town.d.rz - 1.5 and room_t > 0.6: return {"t": "Go back out to the street", "d": 0.35, "f": _go_out}
+	var P := hero.root.position; var X: float = Town.d.rx[room]; var cl := ways.cellar(); if not cl.is_empty(): return cl
+	if absf(P.x - X) < 1.1 and P.z > Town.d.rz - 1.5 and room_t > 0.6: return {"t": "Go back out to the street", "d": 0.35, "f": _go_out}
 	if keeper and not S.deed.has(room) and keeper.root.position.distance_to(P) < 3.1 and room_t > 1.2: return {"t": Town.d.room[room][3], "d": 0.7, "f": _deed.bind(room)}
 	var b := _talker(); return {"t": "Talk to " + Town.d.folk[b.m.name][0], "d": 0.3, "f": _chat_with.bind(b)} if not b.is_empty() else {}
 func _room_step(dt: float) -> void:
@@ -674,6 +689,7 @@ func _room_step(dt: float) -> void:
 # ---------- story
 func goal() -> Array:
 	var C: Dictionary = Town.d.church; var P := hero.root.position; if room != "": return [Vector3(Town.d.rx[room], Town.gh(5) + 1.9, Town.d.rz), "Inside " + Town.d.room[room][0]]
+	if not S.got and S.brought: return [Vector3(74.4, Town.gh(-129) + 2.6, -129), "Take the books at the cross stone"]
 	if not S.got: return [Vector3(C.x, Town.gh(C.z) + 2.1, C.z), "Save the parish registers"]
 	if S.boat: return [Vector3(-6, 3.2, Town.QUAY - 3), "Get into the boat"]
 	if S.hold > 0: return [Vector3(city.g.boat.position.x, 3, city.g.boat.position.z), "Hold the quay"]
@@ -682,24 +698,28 @@ func _whistle(p: Vector3) -> void: snd.play("whistle", 0.5, p + Vector3.UP, 1.0,
 func _story(dt: float) -> void:
 	var P := hero.root.position
 	if room == "":
-		if S.got: for q in [["tower", -172], ["stairs", -240], ["quay", -330]]: if P.z < q[1]: card(q[0]); if mode == "card": return
+		if S.got and P.x < 40: for q in [["tower", -172], ["stairs", -240], ["quay", -330]]: if P.z < q[1]: card(q[0]); if mode == "card": return
 		var W: Array = Town.d.waves
 		for i in W.size():
-			if P.z < W[i][0] and not S.done.has(i) and (i < 2 or S.got):
+			if P.z < W[i][0] and P.x < 44 and not ways.aboard and not S.done.has(i) and (i < 2 or S.got):
 				S.done[i] = 1; check(); var hid: bool = S.hid and S.hold <= 0; for a in W[i][1]: Foe.make(self, a[0], a[1], a[2])
 				if not hid: _whistle(foes[-1].pos() if foes.size() else P)
 				if W[i].size() > 2 and not hid:
 					var b: Foe = null; for f in foes: if not f.dead and (b == null or f.pos().distance_to(P) < b.pos().distance_to(P)): b = f
 					say('"%s"' % W[i][2], 3); if b: snd.voice("w%d" % i, b.m, 0.8, W[i][2])
-		if not S.got and P.z < -123.5: hero.root.position.z = -123.5; if say_t <= 0: say("The registers are still in the church. If the police take them, they have every address.")
+		if not S.got and P.z < -123.5 and P.x < 32 and not S.up:
+			if P.z < -170: hero.root.position.x = 32.0
+			else: hero.root.position.z = -123.5
+			if say_t <= 0: say("The registers are still in the church. If the police take them, they have every address.")
 		if S.got and P.z < -338 and S.hold == 0 and not S.boat: S.hold = 55.0; check(); S.nw = 6.0; say("Yusuf is rowing across. Hold the quay until he lands.", 5)
 		if S.hold > 0:
 			S.hold -= dt; S.nw -= dt; if S.nw < 0 and S.hold > 6: S.nw = 11.0; _whistle(P + Vector3(0, 0, 24)); for i in 3: Foe.make(self, ["polis", "jandarma", "sabre", "polis"].pick_random(), -344 - randf() * 22 if i else -331.0, 0, 44.0 if i == 1 else (-44.0 if i == 2 else randf_range(-3, 3)))
 			if S.hold <= 0: S.hold = -1.0; S.boat = 1; check(); say('Yusuf: "Now, brother! Into the boat!"', 6)
 		S.idle += dt; if absf(P.z - S.lz) > 25: S.idle = 0.0; S.lz = P.z
 		if S.hid: S.idle = minf(S.idle, 30)
+		if ways.busy() or S.up or P.x > 44: S.idle = minf(S.idle, 20)
 		if S.idle > 40 and S.hold <= 0 and not S.boat and not args.has("still"): S.idle = 8.0; var z := minf(6, P.z + 34); if foes.filter(func(f): return not f.dead).size() < 5: _whistle(Vector3(P.x, P.y, z)); for e in [[z, 1.5], [z + 1.5, -1.5]]: var f := Foe.make(self, "polis", e[0], e[1]); if f: f.see = 1.0
-		var L: Variant = Town.lane(P.x, P.z)
+		var L: Variant = Town.lane(P.x, P.z) if not S.up else null
 		if L and Town.d.streets.has(L.d):
 			if not S.sd: S.sd = 1; if say_t <= 0.5: say("The lanes behind the street. The police watch them too, but there are fewer of them.", 5)
 			if not S.dd.has(L.d) and S.hold <= 0: S.dd.append(L.d); for w in Town.d.watch[L.d]: if absf(w[1] - P.z) > 13 or absf(P.x - Town.d.streets[L.d].x) > 14: Foe.make(self, w[0], w[1], 0, Town.d.streets[L.d].x + randf_range(-1, 1))
@@ -726,7 +746,10 @@ func _boat(dt: float) -> void:
 	yusuf.root.position = b.position + Vector3(0, 0.84, 0.9); yusuf.root.rotation.y = PI; yusuf.lean = 0.1 - cos(row_p) * 0.2 * row_a; yusuf.hw = lerpf(yusuf.hw, 0.0 if mode == "talk" else 1.0, minf(1, dt * 4)); if yusuf.root.visible: yusuf.pose(dt, 0, 0)
 func _finish() -> void:
 	end_t = 0; for f in foes: f.m.free_it()
-	foes.clear(); hero.set_gun(""); hero.deck = true; hero.loop("sit"); hud.ui.score.text = "You carried out the registers and warned %d of %d households. Yusuf, a Muslim boatman, rowed you across. In 1915 some Muslims did hide and help Armenians, at great risk." % [S.warned.size(), Town.d.doors.size()]; show_mode("sail")
+	foes.clear(); hero.set_gun(""); hero.deck = true; hero.loop("sit"); var crossed: String = {"fisher": "The fisherman lent you his boat, and Yusuf rowed you across.", "steamer": "You crossed on the evening steamer, one passenger among many."}.get(S.by, "Yusuf, a Muslim boatman, rowed you across. In 1915 some Muslims did hide and help Armenians, at great risk.")
+	hud.ui.score.text = "You carried out the registers and warned %d of %d households. %s" % [S.warned.size(), Town.d.doors.size(), crossed]
+	if S.by == "steamer": show_mode("end"); return
+	show_mode("sail")
 func _sail(dt: float) -> void:
 	end_t += dt; var b: Node3D = city.g.boat; b.position = Vector3(-6 - end_t * 0.3, b.position.y, lerpf(-402, -520, clampf(end_t / 26, 0, 1))); hero.root.position = b.position + Vector3(0, 0.84, -1.6); hero.root.rotation.y = 0; hero.pose(dt, 0, 0); hero.show_it(true); var e := clampf((end_t - 3.2) / 6.3, 0, 1); e = e * e * (3 - 2 * e); var p := b.position; cam.global_position = Vector3(p.x + lerpf(2.3 + end_t * 0.05, 5.5, e), lerpf(2.15, 3.6, e), p.z + lerpf(2.0, -8, e)); var far := (Vector3(p.x - 4, 15, -300) - cam.global_position).normalized(); var close := (hero.root.position + Vector3(0.1, 0.62, 0.75) - cam.global_position).normalized(); cam.look_at(cam.global_position + close.lerp(far, e)); cam.fov = 60; city.time(1); if mode == "sail" and end_t > 9: show_mode("end")
 func _taken(dt: float) -> void:   # the weapon falls, he goes down with his hands on his head, they close in
