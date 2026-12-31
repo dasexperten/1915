@@ -1,0 +1,6 @@
+// Legs that walk or run while the body stays where it is: people strolling, then running from shots, in five places. Must be 0
+import{g,b}from'./lib.mjs';await g.waitForFunction('window.__rs.town',{timeout:120000});
+const r=await g.evaluate(()=>{const r=__rs;r.start();r.show('play');for(let i=0;i<9;i++)r.S.done[i]=1;r.S.card=['press','church','tower','stairs','quay'];r.S.got=1;r.S.hold=-1;r.S.dd=['A','B','C','D','E'];r.hold=1;r.plain=1;const D=1/30,was=new Map;let bad=0,all=0;const who={};
+ for(const[x,z]of[[1,-30],[-29,-40],[29,-60],[0,-262],[4,-350]]){r.P.set(x,r.base(x,z),z);for(let i=0;i<620;i++){r.S.hp=100;r.S.idle=0;r.S.am.revolver=7;r.foes.forEach(f=>f.r.root.removeFromParent());r.foes.length=0;if(i>260&&i%45===0){r.view(0,.6);r.shoot()}r.step(D);
+   for(const c of r.people()){if(c.down||c.r.lod)continue;const q=was.get(c)||{x:c.p.x,z:c.p.z,t:0,d:0};q.t+=D;q.d+=Math.hypot(c.p.x-q.x,c.p.z-q.z);q.x=c.p.x;q.z=c.p.z;was.set(c,q);if(q.t>.5){all++;const w=c.r.w,m=(w.walk||0)+(w.run||0);if(m>.6&&!c.r.busy&&q.d/q.t<.3){bad++;const k=(i>260?'fleeing ':'strolling ')+z;who[k]=(who[k]||0)+1}q.t=q.d=0}}}}return{bad,all,who}});
+console.log(JSON.stringify(r),r.bad?'FAILED':'ok');await b.close();process.exit(r.bad?1:0)

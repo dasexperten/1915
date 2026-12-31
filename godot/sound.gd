@@ -11,7 +11,7 @@ var warm := 0.0
 var was := false
 var fk := "fight"
 var main: Node
-const VOL := {"menu": 0.6, "street": 0.36, "fight": 0.44, "stairs": 0.36, "quay": 0.44, "end": 0.6}
+const VOL := {"menu": 0.6, "street": 0.36, "fight": 0.24, "stairs": 0.36, "quay": 0.24, "end": 0.6}
 
 func _ready() -> void:
 	n = JSON.parse_string(FileAccess.get_file_as_string("res://assets/fx.json"))
@@ -53,6 +53,10 @@ func loop(k: String, at: Variant, vol: float, far := 30.0) -> void:
 	var q: Node = loops[k]; if at != null: q.global_position = at
 	q.volume_db = lerpf(q.volume_db, linear_to_db(maxf(0.001, vol)) if not main.quiet else -60.0, 0.06)
 
+# real fighting: a shot just now, a blade out, a man taking aim, or Levon just hit, with somebody after him close by
+func fighting() -> bool:
+	var P: Vector3 = main.hero.root.position; var near: Array = main.foes.filter(func(f): return not f.dead and f.see > 0.2 and f.pos().distance_squared_to(P) < 1200)
+	return not near.is_empty() and (main.fear > 6.5 or main.last_hit < 2.5 or near.any(func(f): return f.aim > 0 or f.mel > 0 or (f.kind == "sabre" and f.rush)))
 func song() -> String:
 	if main.mode in ["load", "menu", "pro", "dead", "end"]: return "menu"
 	if main.mode == "sail" or main.S.get("boat", 0): return "end"
@@ -62,15 +66,17 @@ func song() -> String:
 
 func step(dt: float) -> void:
 	if main.hero == null or tr.is_empty(): return
-	var play_m: bool = main.mode == "play"; var hot: bool = play_m and main.foes.any(func(f): return not f.dead and f.see > 0.2 and f.pos().distance_squared_to(main.hero.root.position) < 2300)
-	if hot: warm += dt; heat = 9.0 if heat > 0 or warm > 0.8 else 0.0
+	var play_m: bool = main.mode == "play"; var hot: bool = play_m and fighting()
+	if hot: warm += dt; heat = 3.5 if heat > 0 or warm > 0.3 else 0.0
 	else: warm = 0.0; if play_m: heat = maxf(0, heat - dt)
 	if main.mode in ["menu", "sail"]: heat = 0
 	if heat > 0 and not was: fk = "fight" if fk == "quay" else "quay"
 	was = heat > 0; var k := song(); var talk: bool = main.talking()
 	var lvl: float = 0.10 if main.mode == "pause" else (0.16 if main.mode == "pro" else (0.14 if talk else VOL[k]))
+	# one track at a time: the next begins only when the last has died away
+	if cur != k and (cur == "" or tr[cur].v <= 0.001): cur = k
 	for q in tr:
-		var e: Dictionary = tr[q]; var on: bool = q == k; e.v = move_toward(e.v, lvl if on else 0.0, dt * (0.5 if on else (0.45 if heat > 0 else 0.16)))
+		var e: Dictionary = tr[q]; var on: bool = q == cur and cur == k; e.v = move_toward(e.v, lvl if on else 0.0, dt * (0.22 if on else 0.45))
 		var p: AudioStreamPlayer = e.p
 		if on and not p.playing: p.play(e.pos)
 		elif not on and p.playing and e.v <= 0.001: e.pos = p.get_playback_position(); p.stop()

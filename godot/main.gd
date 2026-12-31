@@ -370,7 +370,9 @@ func _make_way(dt: float) -> void:
 		var d: Dictionary = Town.d.doors[i]
 		for m in foes.filter(func(f): return not f.dead).map(func(f): return f.m) + crowd.filter(func(c): return c.down == 0).map(func(c): return c.m):
 			var p: Vector3 = m.root.position; var v := Vector3(p.x - d.x, 0, p.z - d.z); var L := v.length()
-			if L < 2.0: v = (v / maxf(L, 0.01) + Vector3(d.nx, 0, d.nz) * 0.8).normalized() * minf(2.0 - L, dt * 7.0); m.root.position = Town.walk(p, v.x, v.z, 1.0)
+			if L >= 2.0: continue
+			v = (v / maxf(L, 0.01) + Vector3(d.nx, 0, d.nz) * 0.8).normalized() * minf(2.0 - L, dt * 7.0)
+			var need := v.length() * 0.4; for k: float in [0.0, 0.9, -0.9, 1.6, -1.6, 2.2, -2.2]: var u := v.rotated(Vector3.UP, k); var e := Town.walk(p, u.x, u.z, 1.0); if e.distance_to(p) > need: m.root.position = e; break
 
 func look_dir() -> Vector3: return Vector3(-sin(yaw) * cos(pit), sin(pit), -cos(yaw) * cos(pit))
 func flat() -> Vector3: return Vector3(-sin(yaw), 0, -cos(yaw))

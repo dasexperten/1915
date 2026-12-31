@@ -33,7 +33,7 @@ Never raise a number that may be negative to a power in a surface formula: one b
 - `posts` fires a shot beside everybody who has a task or a seat: they must run, and be back after a restart. `taken` checks the arrest and "Try again". `doubles` checks that nobody stands in the city twice
 - `knife` checks the hidden weapon and the blade, `net` lists what is downloaded before the menu
 - `look` photographs the way through the city, `body` photographs Levon close up (his build is `BUILD` in `people.js`)
-- `walk` measures the step, `bodies` checks that the fallen lie on the stones, `blades` runs the prologue, the parry, the block and the map
+- `spot` counts people whose legs run while the body stays where it is (must be 0). `walk` measures the step, `bodies` checks that the fallen lie on the stones, `blades` runs the prologue, the parry, the block and the map
 - `side` walks every side street, `rooms` goes through every kind of door and out again
 - `minds` shows how the police behave and what bullets do to passers-by, `shouts` counts what they shout in a real minute of fighting, `music-check` follows the soundtrack. `VIEW=480x270` makes any check quicker on a slow graphics card
 - `perf` times a frame in five places, `cost` shows what the time is spent on. Run them alone, with no other check

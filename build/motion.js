@@ -46,6 +46,7 @@ function lie(r){const b=r.b,H=b.Hips,p=r.root.position,g0=ground.floor(p.x,p.z),
   rest1(b.Spine02,b.neck,.13,w,1.1,sink);rest1(b.Spine01,b.neck,.12,w*.6,.6,sink);rest1(b.neck,b.Head,.10,w*.8,.7,sink);for(const s of SIDES){rest1(b[s+'UpLeg'],b[s+'Leg'],.075,w,1.3,sink);rest1(b[s+'Leg'],b[s+'Foot'],.075,w,1.3,sink);rest1(b[s+'Leg'],b[s+'Foot'],.075,w,1.3,sink);rest1(b[s+'Arm'],b[s+'ForeArm'],.06,w*.9,1.2,sink);rest1(b[s+'ForeArm'],b[s+'Hand'],.045,w*.95,1.3,sink)}}
 const idle0=i=>i>.95;
 export function pose(r,dt,sp,aim,pitch=0,crouch=0,rel=1){
+  if(sp>.1&&r.lx!==undefined&&!r.busy&&!r.deck&&r.name!=='levon'){const q=Math.hypot(r.vx||0,r.vz||0);if(q<.3)sp=0;else sp=Math.min(sp,q+.25)}   /* legs never outrun the body */
   const b=r.b,W=r.w,root=r.root,H=b.Hips;r.cl=(r.cl??Math.random()*9)+dt;r.a+=(aim-r.a)*Math.min(1,dt*11);
   if(!r.hk){const s=r.name;r.hk=cl((H.getWorldPosition(tp).y-root.position.y)/.985,.8,1.1);r.st??=0;void s}
   back(r);let warp=1;

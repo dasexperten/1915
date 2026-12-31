@@ -4,6 +4,7 @@ class_name Watch extends Node
 var g: Node
 var bad := {}
 var frames := 0
+var was := {}
 func hit(k: String, deep: float, at: Vector3, who: String) -> void:
 	if not bad.has(k): bad[k] = {"n": 0, "deep": 0.0, "where": ""}
 	var b: Dictionary = bad[k]; b.n += 1; if deep > b.deep: b.deep = deep; b.where = "%s at %.1f, %.1f" % [who, at.x, at.z]
@@ -25,6 +26,10 @@ func look() -> void:
 			var o: Man = L[j][0]; if not o.root.visible or (L[i][2] and L[j][2]): continue
 			var d: Vector3 = o.root.global_position - p; if absf(d.y) > 1.5: continue
 			d.y = 0; if d.length() < 0.42: hit("person through person", 0.42 - d.length(), p, L[i][1] + " / " + L[j][1])
+		# legs that walk or run while the body stays where it is
+		var u: Dictionary = was.get(m, {"p": p, "t": 0.0, "d": 0.0}); u.t += get_process_delta_time(); u.d += Vector2(p.x - u.p.x, p.z - u.p.z).length(); u.p = p; was[m] = u
+		if u.t > 0.4: if m.cur in ["walk", "walkw", "run"] and m.busy == "" and m.idle < 0.4 and m.an.speed_scale > 0.3 and u.d / u.t < 0.3 and g.slow > 0.95: hit("walks on the spot: " + ("police" if g.foes.any(func(f): return f.m == m) else ("Levon" if m == g.hero else "people")), 0.3 - u.d / u.t, p, L[i][1] + " " + m.cur)
+		if u.t > 0.4: u.t = 0.0; u.d = 0.0
 		if L[i][2]: continue
 		if not m.hop:
 			for o: Town.Ob in Town.near(p.x, p.z):

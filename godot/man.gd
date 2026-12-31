@@ -179,6 +179,8 @@ func pose(dt: float, speed: float, aim: float, p := 0.0, crouch := 0.0, rel := 1
 		if v.length() > 12: v = Vector3.ZERO
 		var o := vel; vel = vel.lerp(v, minf(1, dt * 12)); acc = acc.lerp((vel - o) / dt, minf(1, dt * 7))
 	last = g
+	if speed > 0.1 and busy == "" and not deck: var real := Vector2(vel.x, vel.z).length(); speed = 0.0 if real < 0.28 else minf(speed, real + 0.25)   # legs never outrun the body
+	sp = speed
 	for i in 2: var h := dt / 2; fv = (fv - fl * 150 * h) * (1 - 13 * h); fl += fv * h; kv = (kv - kick * 210 * h) * (1 - 17 * h); kick += kv * h
 	stab = maxf(0, stab - dt / 0.46); par = maxf(0, par - dt / 0.42); cut = maxf(0, cut - dt / 0.8); gs = lerpf(gs, 1.0 if env.size() > 0 or chat else 0.0, minf(1, dt * 4))
 	guard = lerpf(guard, 1.0 if weapon == "knife" else 0.0, minf(1, dt * 10)); cq = lerpf(cq, 1.0 if crouch > 0.5 and weapon != "" and not blade() and busy == "" else 0.0, minf(1, dt * 7))
