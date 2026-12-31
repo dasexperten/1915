@@ -48,8 +48,8 @@ export const PLACES=[
  [61,68,-119,-97,'The lane of the goldsmiths. Armenian masters were among the leading jewellers of the Ottoman capital.','Ոսկերիչների փողոցը։ Հայ վարպետները մայրաքաղաքի լավագույն ոսկերիչներից էին։'],
  [70,81,-179,-156,'A khan: workshops and stores round a court, locked at night with an iron-bound gate.','Խան՝ արհեստանոցներ և պահեստներ բակի շուրջը։ Գիշերը փակվում էր երկաթապատ դռնով։'],
  [2,26,-84.6,-80.6,'Cité de Péra, built in 1876 where the Naum Theatre burned in the fire of 1870.','Սիտե դը Բերա։ Կառուցվել է 1876-ին՝ 1870 թվականի հրդեհից այրված Նաում թատրոնի տեղում։'],
- [-47,-36,-364,-341,'Getronagan, the Central Armenian School of Galata. Opened on 1 September 1886.','Կեդրոնական վարժարան, Ղալաթիա։ Բացուել է 1886 թ. սեպտեմբերի 1-ին։'],
- [-20,20,-226,-184,'The Galata Tower. Its cone was lost in the storm of 1875 and is still missing in 1915.','Ղալաթիայի աշտարակը։ Գմբեթը կործանվել է 1875 թվականի փոթորկից, 1915-ին այն դեռ չկա։'],
+ [-47,-36,-364,-341,'Getronagan, the Central Armenian School of Galata. Opened on 1 September 1886.','Կեդրոնական վարժարան, Ղալաթիա։ Բացվել է 1886 թվականի սեպտեմբերի 1-ին։'],
+ [-20,20,-226,-184,'The Galata Tower. Its cone was lost in the storm of 1875 and is still missing in 1915.','Ղալաթիայի աշտարակը։ Սրածայր տանիքը կործանվել է 1875 թվականի փոթորկից, 1915-ին այն դեռ չկա։'],
  [-35,-26,-51,-33,'A parish school. In 1915 Armenian parishes of the city kept schools of their own.','Թաղային դպրոց։ 1915-ին քաղաքի հայկական թաղերն ունեին իրենց դպրոցները։']];
 
 // the squares of the outer quarters; what is told there is taken from Eugene Rogan, The Fall of the Ottomans, chapters 1, 3, 5, 6 and 7
@@ -65,7 +65,7 @@ for(const[k,en,hy]of[
  ["spring","A Christian could buy himself out of the army for 43 gold lira. In April 1915 the price rose to 50.","Քրիստոնյան կարող էր 43 ոսկի լիրա վճարել և ազատվել բանակից։ 1915 թվականի ապրիլին գինը դարձավ 50։"],
  ["oven","Sugar, coffee and tea grew dear, and people laid in what they could. Hunger hung over the cities.","Շաքարը, սուրճը և թեյը թանկացան, և մարդիկ պահեստավորում էին՝ ինչ կարող էին։ Քաղաքներին սով էր սպառնում։"],
  ["mansion","The ambassadors of Russia, Britain and France left in the autumn of 1914. The American stayed.","Ռուսաստանի, Բրիտանիայի և Ֆրանսիայի դեսպանները մեկնեցին 1914 թվականի աշնանը։ Ամերիկացին մնաց։"],
- ["orchard","The Straits were mined in September 1914. The lights along the water were put out, and the merchant ships stopped coming.","1914 թվականի սեպտեմբերին նեղուցներն ականապատեցին։ Ափերի լույսերը մարեցին, և առևտրական նավերն այլևս չէին գալիս։"]]){const q=SQ[k];PLACES.push([q.x0+2,q.x1-2,q.z0+2,q.z1-2,en,hy])}
+ ["orchard","The Straits were mined in August 1914 and the lights along the water put out. On 27 September they were closed, and the merchant ships stopped coming.","1914 թվականի օգոստոսին նեղուցներն ականապատեցին, և ափերի լույսերը մարեցին։ Սեպտեմբերի 27-ին նեղուցները փակեցին, և առևտրական նավերն այլևս չէին գալիս։"]]){const q=SQ[k];PLACES.push([q.x0+2,q.x1-2,q.z0+2,q.z1-2,en,hy])}
 
 const cv=(w,h=w)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return[c,c.getContext('2d')]};
 const tex=(c,srgb=1,rep=1)=>{const t=new THREE.CanvasTexture(c);if(srgb)t.colorSpace=THREE.SRGBColorSpace;if(rep)t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;return t};
@@ -96,7 +96,8 @@ function facade(kind){
 }
 function flat(S,base,fn,o={}){const[c,g]=cv(S);g.fillStyle=base;g.fillRect(0,0,S,S);fn(g,S);return new THREE.MeshStandardMaterial({map:tex(c),bumpMap:tex(c,0),bumpScale:3,roughness:.85,vertexColors:true,...o})}
 
-export function buildCity(scene,kit,props,kit2,kit3,kit4,kit5){
+export function buildCity(scene,kit,props,kit2,kit3,kit4,kit5,kit6){
+  const vit=[];   // shop windows: real things close by, a picture of them far away
   const M={
     stone:facade('stone'),wood:facade('wood'),brick:facade('brick'),
     cob:wet(pbr('cob',{b:1.1,grime:.9,rough:.85,nrm:1.4})),ash:pbr('stone',{b:1.3,grime:.7,c:0xd2d8e6}),pave:pbr('pave',{b:1.05,grime:.8}),
@@ -157,7 +158,7 @@ export function buildCity(scene,kit,props,kit2,kit3,kit4,kit5){
   const pastel=[0xf2dfbd,0xe9c9a4,0xd9b8a8,0xc9cfc6,0xe6d6c6,0xf0e3cf,0xbfc4cf],timber=[0xd9ae7c,0xb98a66,0xe6cda0,0xa9b3a0,0xc98468,0xa8988a,0xeedcbc];
   // Buildings come from quarter.glb, modelled in Blender. One instance per lot, stretched slightly to fit.
   const KW={stone1:9,stone2:10.5,stone3:9,stone4:11,wood1:7,wood2:7.5,wood3:7,wood4:8.4,church:1,tower:1,fountain:1,pass1:10,passw:7,stone5:7.5,stone6:9.5,wood5:7.5,wood6:6.5,school:17,han:19,hamam:15,masjid:10,gwall:6,arcade:5.5,flanks:8.7,flankw:7.8,bgs1:10,bgs2:8.5,bgw1:8,bgw2:7,ter1:6,ter2:5.2,ter3:6.6,ter4:5.6,khanb:4,khang:4,kemer:5,chapel:7,khach:1,well:1,deck:5,ladder:1,plank:5.6,konak:12,ahsap1:5.4,ahsap2:6.6,ahsap3:6,cesme:1,kule:1,bazar:5,dukkan:4,cardak:1,ptt:1,karakol:1,bahce:6,firin:1,st_fruit:1,st_greens:1,st_spice:1,st_bread:1,st_fish:1,st_cloth:1,st_copper:1,araba:1},put={};
-  const place=(n,P,w,c=0xffffff,sh=5,hy=1)=>{const m=P.clone().multiply(new THREE.Matrix4().makeScale((w??KW[n])/KW[n],hy,1)),z=m.elements[14];(put[n+'|'+(zone||(z>-125?0:z>-229?1:2))]||=[]).push([m,c,sh])};
+  const place=(n,P,w,c=0xffffff,sh=-1,hy=1)=>{const m=P.clone().multiply(new THREE.Matrix4().makeScale((w??KW[n])/KW[n],hy,1)),z=m.elements[14];(put[n+'|'+(zone||(z>-125?0:z>-229?1:2))]||=[]).push([m,c,sh])};
   const SHOPS=[2,2,0,4,3,1,2,4],posters=[];
   // every front door one can go in by: where it is on the plot, and what lies behind it
   const DX={stone1:1/3,stone2:-.375,stone3:-1/3,stone4:1/3,wood1:-1/3,wood2:-1/3,wood3:-.25,wood4:-1/3,stone5:0,stone6:0,wood5:1/3,wood6:0,school:0,hamam:0,masjid:-.125,han:0,ter1:-.308,ter2:-.308,ter3:.379,ter4:0,konak:0,ahsap1:-.343,ahsap2:-.371,ahsap3:-.358},SIGNS=['press','book','farm','cafe','tail','cake','foto','hotel'],ways=[];let wn=0;
@@ -665,8 +666,13 @@ export function buildCity(scene,kit,props,kit2,kit3,kit4,kit5){
   M.room=pbr('wall',{s:.5,b:2.6,grime:.12});
   const SHUT=[0x5f8a78,0x4f6f8c,0x7d8f5e,0x9a6a4c,0x6b7f86,0xa8a088];
   const leafD=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map:leafM.map,alphaTest:.35});
-  for(const k in put){const[n,zn]=k.split('|'),root=kit.getObjectByName(n)||kit2?.getObjectByName(n)||kit3?.getObjectByName(n)||kit4?.getObjectByName(n)||kit5?.getObjectByName(n),L=put[k];if(!root)continue;root.traverse(q=>{if(!q.isMesh)return;const mn=q.material.name,im=new THREE.InstancedMesh(q.geometry,mn==='wall'&&n==='tower'?KM.tower:mn==='wall'&&n==='church'?KM.block:KM[mn]||M[mn],L.length);
-    L.forEach(([m,c],i)=>{im.setMatrixAt(i,m);mn==='shop'?col.setRGB(L[i][2]/10,0,0):col.set(mn==='wall'||mn==='boards'?c:mn==='shutter'?SHUT[(i*7+k.length)%6]:0xffffff);im.setColorAt(i,col)});im.castShadow=!/lit|shop|dark|iron/.test(mn);if(mn==='leaf')im.customDepthMaterial=leafD;im.receiveShadow=true;im.computeBoundingSphere();(/[A-Za-w]/.test(zn)?grp(zn):scene).add(im)})}
+  // each pane of a building's glass, on each building that stands: one or more displays side by side, 1.6 m wide and 2 m high at full size
+  const windows=(q,L,zn)=>{const A=q.geometry.attributes.position,I=q.geometry.index,par=Array.from({length:A.count},(_,i)=>i),fd=i=>{while(par[i]!==i)i=par[i];return i};for(let i=0;i<I.count;i+=3)for(const j of[1,2])par[fd(I.getX(i+j))]=fd(I.getX(i));
+    const G={};for(let i=0;i<I.count;i++){const v=I.getX(i),b=G[fd(v)]||=new THREE.Box3;b.expandByPoint(new THREE.Vector3(A.getX(v),A.getY(v),A.getZ(v)))}q.updateMatrixWorld();
+    L.forEach(l=>{let gi=0;const E0=l[0].elements,h0=Math.abs(Math.round(E0[12]*7+E0[14]*3));for(const g in G){gi++;const b=G[g],w=b.max.x-b.min.x,h=b.max.y-b.min.y,s=h/2,n=Math.max(1,Math.round(w/1.6/s));for(let i=0;i<n;i++){const X=b.min.x+w*(i+.5)/n,m=l[0].clone().multiply(q.matrixWorld),sx=w/n,t=((l[2]<0?h0+gi*5:l[2])+(n>1?(i-(n>>1))*(h0%2?1:5):0)+12)%6   /* a shop with a sign shows its own wares; the others vary */,ds=Math.min(1,.62/(.7*s));
+      const o={t,z:/[A-Za-w]/.test(zn)?zn:'',m:m.clone().multiply(new THREE.Matrix4().makeTranslation(X,b.min.y,b.max.z)).multiply(new THREE.Matrix4().makeScale(sx/1.6,s,s*ds)),q:m.clone().multiply(new THREE.Matrix4().makeTranslation(X,b.min.y+h/2,b.max.z)).multiply(new THREE.Matrix4().makeScale(sx,h,1))};o.p=new THREE.Vector3().setFromMatrixPosition(o.q);vit.push(o)}}})};
+  for(const k in put){const[n,zn]=k.split('|'),root=kit.getObjectByName(n)||kit2?.getObjectByName(n)||kit3?.getObjectByName(n)||kit4?.getObjectByName(n)||kit5?.getObjectByName(n),L=put[k];if(!root)continue;root.traverse(q=>{if(!q.isMesh)return;const mn=q.material.name;if(mn==='shop'&&kit6){windows(q,L,zn);return}const im=new THREE.InstancedMesh(q.geometry,mn==='wall'&&n==='tower'?KM.tower:mn==='wall'&&n==='church'?KM.block:KM[mn]||M[mn],L.length);
+    L.forEach(([m,c],i)=>{im.setMatrixAt(i,m);mn==='shop'?col.setRGB(Math.max(0,L[i][2])/10,0,0):col.set(mn==='wall'||mn==='boards'?c:mn==='shutter'?SHUT[(i*7+k.length)%6]:0xffffff);im.setColorAt(i,col)});im.castShadow=!/lit|shop|dark|iron/.test(mn);if(mn==='leaf')im.customDepthMaterial=leafD;im.receiveShadow=true;im.computeBoundingSphere();(/[A-Za-w]/.test(zn)?grp(zn):scene).add(im)})}
 
   for(const k in bat){const[m,gz]=k.split('|'),me=new THREE.Mesh(mergeGeometries(bat[k]),M[m]);me.name=k;me.castShadow=!/^(glow|cob|paper|rail)$/.test(m);if(m==='leafc')me.customDepthMaterial=leafD;if(m==='bloom')me.customDepthMaterial=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map:M.bloom.map,alphaTest:.45});me.receiveShadow=true;if(gz[0]==='@')grp(gz[1]).add(me);else if(gz[0]==='!'){const[,i,x,z]=gz.split('!').map(Number);let q=moor[i];if(!q){q=moor[i]=new THREE.Group();q.position.set(x,0,z);scene.add(q)}me.position.set(-x,0,-z);q.add(me)}else if(gz[0]==='~'){if(gz==='~tram')tram.add(me);else{let w=tramWheels.find(w=>w.name===gz);if(!w){w=new THREE.Group();w.name=gz;w.position.set(0,.4,+gz.slice(6));tram.add(w);tramWheels.push(w)}w.add(me)}}else scene.add(me);bat[k]=0}
   signs.forEach(s=>scene.add(s));
@@ -729,5 +735,10 @@ export function buildCity(scene,kit,props,kit2,kit3,kit4,kit5){
   for(const k in quarters)scene.add(quarters[k]);
   // no two neighbours alike: three kinds of family house, two of wood; r: a flat roof lies over the house
   ways.forEach((w,i)=>{if(w.k==='home')w.k=['home2','home','home3'][i%3];else if(w.k==='sofa')w.k=['sofa2','sofa'][i%2];const x=w.x-w.nx*4,z=w.z-w.nz*4;w.r=ROOFS.some(q=>x>q.x0&&x<q.x1&&z>q.z0&&z<q.z1)?1:0});
-  return{ways,M,quarters,U,sky,flags,lit,glow,KM,tram,tramWheels,chim:ch,bloom,seats,fires,spouts,flames,crane,hang,moor:Object.values(moor),horses,hullG,hullM:M.hull};
+  const vm=new THREE.MeshBasicMaterial({vertexColors:true}),vMesh=[];let vp=new THREE.Vector3(1e9,0,0),vk='';
+  if(kit6&&vit.length){for(let i=0;i<6;i++){const im=new THREE.InstancedMesh(kit6.getObjectByName('vt'+i).geometry,vm,40);im.name='vitrin';im.frustumCulled=false;im.count=0;scene.add(im);vMesh.push(im)}
+    const g=new THREE.PlaneGeometry(1,1),u=g.attributes.uv;for(let i=0;i<4;i++)u.setY(i,1-u.getY(i));g.setAttribute('color',new THREE.Float32BufferAttribute(new Array(12).fill(1),3));const im=new THREE.InstancedMesh(g,KM.shop,vit.length);im.setColorAt(0,new THREE.Color);im.name='vitrin';im.frustumCulled=false;im.count=0;scene.add(im);vMesh.push(im)}
+  const vitStep=(p,R=32)=>{if(!vMesh.length)return;let k='';for(const z in quarters)if(quarters[z].visible)k+=z;if(k===vk&&vp.distanceToSquared(p)<6)return;vk=k;vp.copy(p);const n=[0,0,0,0,0,0,0],c=new THREE.Color;for(const e of vit){if(e.z&&!quarters[e.z]?.visible)continue;const d=Math.hypot(e.p.x-p.x,e.p.z-p.z);if(d>190)continue;const t=d<R&&n[e.t]<40?e.t:6;vMesh[t].setMatrixAt(n[t],t<6?e.m:e.q);if(t===6)vMesh[6].setColorAt(n[6],c.setRGB(e.t/10,0,0));n[t]++}
+    vMesh.forEach((m,i)=>{m.count=n[i];m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true})};
+  return{vit,vitStep,ways,M,quarters,U,sky,flags,lit,glow,KM,tram,tramWheels,chim:ch,bloom,seats,fires,spouts,flames,crane,hang,moor:Object.values(moor),horses,hullG,hullM:M.hull};
 }

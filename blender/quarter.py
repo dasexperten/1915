@@ -277,7 +277,28 @@ def fountain():
         k.box('trim',-1.95,1.95,-1.95,1.95,3.5,3.75)
     k.f=lambda v:v;hip(k,-1.8,1.8,-1.8,1.8,4,1.1,1.1);k.cyl('trim',0,0,4.9,5.7,.5,.42,10);k.cyl('roof',0,0,5.7,6.5,.6,.05,10,(.7,.8,.95));return k
 
+def holes(k,deep=.78):   # a shop window is open to the room behind it: what stands in the way there is cut out
+    S=[p[1] for p in k.p if p[0]=='shop'];o=[]
+    R=[(min(v.x for v in p),max(v.x for v in p),min(v.z for v in p),max(v.z for v in p),p[0].y) for p in S if max(v.y for v in p)-min(v.y for v in p)<.01]
+    for q in k.p:
+        L=[q]
+        if q[0]!='shop':
+            for x0,x1,z0,z1,y in R:
+                N=[]
+                for t in L:
+                    P=t[1];ys=[v.y for v in P];a,b,c,d=min(v.x for v in P),max(v.x for v in P),min(v.z for v in P),max(v.z for v in P)
+                    if max(ys)-min(ys)>.01 or not y+.004<ys[0]<y+deep or min(b,x1)-max(a,x0)<.02 or min(d,z1)-max(c,z0)<.02:N.append(t);continue
+                    if len(P)!=4 or len(t)>3 or any(min(abs(v.x-a),abs(v.x-b))+min(abs(v.z-c),abs(v.z-d))>.01 for v in P):
+                        if (min(b,x1)-max(a,x0))*(min(d,z1)-max(c,z0))<.6*(b-a)*(d-c):N.append(t)
+                        continue
+                    fl=(P[1]-P[0]).cross(P[2]-P[0]).y>0;yy=ys[0]
+                    for u,v,w,h in((a,min(b,x0),c,d),(max(a,x1),b,c,d),(max(a,x0),min(b,x1),c,min(d,z0)),(max(a,x0),min(b,x1),max(c,z1),d)):
+                        if v-u>.004 and h-w>.004:g=[Vector((u,yy,w)),Vector((v,yy,w)),Vector((v,yy,h)),Vector((u,yy,h))];N.append((t[0],g[::-1] if fl else g,t[2]))
+                L=N
+        o+=L
+    k.p=o
 def commit(name,k,rays=20,dist=3.2):
+    holes(k)
     vs=[];fs=[]
     for m,p,c,*_ in k.p:fs.append(tuple(range(len(vs),len(vs)+len(p))));vs+=[tuple(v) for v in p]
     tree=BVHTree.FromPolygons([Vector(v) for v in vs]+[Vector(q) for q in((-60,-60,0),(60,-60,0),(60,60,0),(-60,60,0))],fs+[tuple(range(len(vs),len(vs)+4))])

@@ -67,6 +67,7 @@ var pull := {}
 var end_t := 0.0
 var pro_t := 0.0
 var pro_a: AudioStreamPlayer
+var pro_m: AudioStreamPlayer
 var card_t := 0.0
 var room_t := 0.0
 var keeper: Man
@@ -121,7 +122,9 @@ func _sit_down() -> void:
 		sits.append(c)
 
 func fresh() -> Dictionary: return {"x": -1.6, "z": 4.0, "hp": 100.0, "got": 0, "warned": [], "kills": 0, "w": "revolver", "am": {"revolver": 7, "rifle": 0}, "res": {"revolver": 35, "rifle": 0}, "has": 0, "done": {}, "hold": 0.0, "boat": 0, "hid": false, "fails": 0, "cc": [], "card": [], "bk": [], "tk": {}, "dd": [], "pl": [], "rs2": [], "deed": [], "coat": 0, "nw": 6.0, "idle": 0.0, "lz": 4.0, "th": 0, "pb": 0, "sd": 0, "back": "", "up": false, "coins": 2, "used": {}, "asked": [], "sent": 0, "brought": 0, "bell": 0, "lit": 0, "roof1": 0, "pass_t": 0.0, "pass_h": 0.0, "tab": 0, "by": "", "qd": [], "qg": [], "qi": [], "tl": []}
-func check() -> void: S.fails = 0; S.x = hero.root.position.x; S.z = hero.root.position.z; save = S.duplicate(true)
+func check() -> void:
+	if not ways.climbing.is_empty() or not ways.leap.is_empty(): after(0.3, check); return
+	S.fails = 0; S.x = hero.root.position.x; S.z = hero.root.position.z; save = S.duplicate(true)
 
 func reset(s: Dictionary) -> void:
 	S = s; for f in foes: f.m.free_it()
@@ -137,12 +140,16 @@ func reset(s: Dictionary) -> void:
 
 func show_mode(m: String) -> void:
 	mode = m; hud.show_mode(m)
+	if m != "play": keys.clear(); firing = false; pad_c = false; pad_f = false
 	if not quiet: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if m in ["play", "talk", "card"] and bot == null else (Input.MOUSE_MODE_HIDDEN if m in ["pro", "sail"] and bot == null else Input.MOUSE_MODE_VISIBLE)
 func prologue() -> void:
 	show_mode("pro"); pro_t = -1.3; pro_a = AudioStreamPlayer.new(); pro_a.stream = load("res://assets/pro.mp3"); pro_a.volume_db = 2.0; add_child(pro_a); if not quiet: pro_a.play(); pro_a.stream_paused = true
+	if ResourceLoader.exists("res://assets/pro_music.mp3"): pro_m = AudioStreamPlayer.new(); pro_m.stream = load("res://assets/pro_music.mp3"); pro_m.volume_db = 2.0; add_child(pro_m); if not quiet: pro_m.play()   # under the narrator
 func pro_end() -> void:
 	if pro_a: pro_a.queue_free()
 	pro_a = null
+	if pro_m: var tw := create_tween(); tw.tween_property(pro_m, "volume_db", -50.0, 3.0); tw.tween_callback(pro_m.queue_free)
+	pro_m = null
 func start() -> void:
 	reset(fresh()); show_mode("play"); say("They are in the next street already. The registers in Holy Trinity church list every family. Get there first.", 7); card("press"); after(7.5, func(): say("Blue doors belong to people on the list. Knock and warn them.", 5))
 func again() -> void:   # never back to a corner with an empty gun; after several arrests in one place they shoot a little worse
@@ -557,11 +564,13 @@ func _crowd_step(dt: float) -> void:
 	if civ_t < 0 and crowd.filter(func(c): return c.down == 0).size() < mx:
 		civ_t = 0.02 if crowd_t < 3 else 0.45; var n: String = L[next_c % L.size()]; next_c += 1; var had := crowd.filter(func(c): return c.m.name == n).size() + sits.filter(func(c): return c.m.name == n).size()
 		if had < 2 and Man.has(n):
-			var z := clampf(P.z + (randf_range(-3, 34) if menu else (-randf_range(7 if crowd_t < 3 else 32, 60) if randf() < 0.8 else randf_range(14, 30))), -326, 8); var s := -1.0 if randf() < 0.5 else 1.0; var ln := {}; var here: Variant = Town.lane(P.x, P.z)
+			var z := P.z + (randf_range(-3, 34) if menu else (-randf_range(7 if crowd_t < 3 else 32, 60) if randf() < 0.8 else randf_range(14, 30))); if z < -326: z = randf_range(-326, -296)
+			if z > 8: z = randf_range(-14, 8)
+			var s := -1.0 if randf() < 0.5 else 1.0; var ln := {}; var here: Variant = Town.lane(P.x, P.z)
 			if not menu and randf() < (0.75 if here else 0.2): for k in Town.d.streets: var q: Dictionary = Town.d.streets[k]; if (here and here.d == k) or (not here and P.z < q.z1 + 12 and P.z > q.z0 - 12): ln = q; break
 			if not menu and (P.x > 112 or (P.x < -40 and P.z > -200)):   # the outer quarters: one of the streets he could look into
 				var cl := []; for k in Town.d.streets: var q: Dictionary = Town.d.streets[k]; if q.has("n") and absf(q.x - P.x) < 34: cl.append(q)
-				if cl.size() > 0: ln = cl.pick_random(); z = clampf(P.z + randf_range(-46, 46), ln.z0 + 2, ln.z1 - 2)
+				if cl.size() > 0: ln = cl.pick_random(); z = randf_range(maxf(P.z - 46, ln.z0 + 3), minf(P.z + 46, ln.z1 - 3)) if P.z - 46 < ln.z1 - 3 and P.z + 46 > ln.z0 + 3 else randf_range(ln.z0 + 3, ln.z1 - 3)   # spread, never a row at the end of the street
 			elif not ln.is_empty(): z = randf_range(ln.z0 + 2, ln.z1 - 2)
 			var o := randf_range(0.3, ln.h - 0.8) if not ln.is_empty() else Town.wid(z, s) - randf_range(1, minf(3.4, Town.wid(z, s) * 0.7)); var x: float = ln.x + s * o if not ln.is_empty() else Town.cx(z) + s * o
 			var twin := func(c): return c.m.name == n and Vector2(c.pos().x - x, c.pos().z - z).length() < 30
@@ -591,7 +600,7 @@ func _chat_with(b: Dictionary) -> void:   # each time another story; the way and
 	if i % 5 == 0 or F.is_empty(): talk = [A.call(i % 2 + 1), N.call(i % 2 + 1), A.call(3)]
 	else:
 		var k: int = F.pick_random(); S.tl.append(k); talk = [A.call(0), N.call(0)]
-		for j in range(1, Town.d.tales[k].size()): var l: Array = Town.d.tales[k][j]; talk.append(["tale_%d_%d" % [k, j - 1], l[1], int(l[0])])
+		for j in range(1, Town.d.tales[k].size()): var l: Array = Town.d.tales[k][j]; talk.append(["tale_%d_%d_%s" % [k, j - 1, n if int(l[0]) else f[1]], l[1], int(l[0])])
 	conv = {"m": b.m, "q": b.q, "i": -1, "t": 0.0, "L": talk, "tr": f[1] == "tr"}
 func _conv(dt: float) -> void:
 	if conv.is_empty(): return
@@ -665,10 +674,19 @@ func _enter(e: Dictionary) -> void:
 	var k: String = e.k; var q: Dictionary = Town.d.rooms[k]; var r: Array = Town.d.room[k]; out = e.out if e.has("out") else {"e": e, "h": S.hid}; room = k; S.hid = true; S.back = ""; rel = 0; hero.sw = 0; hero.set_gun(""); room_t = 0; Town.room_h = q.h; city.g["r_" + k].visible = true; city.indoors(true); var X: float = Town.d.rx[k]; var Y := Town.gh(5); var Z: float = Town.d.rz; hero.root.position = Vector3(X, Y, Z - 0.75)
 	for sx: float in [0.0, 0.5, -0.5, 0.9, -0.9]: if Town.is_free(X + sx, Z - 0.75, 0.40): hero.root.position.x = X + sx; break
 	if e.get("foot", false): hero.root.position = Vector3(X + q.stair[0], Y, Z - q.stair[1] + 0.25)
+	if not conv.is_empty():
+		conv.m.chat = false
+		if conv.has("v"): snd.stop(conv.v)
 	hero.last = Vector3.INF; yaw = PI if e.get("foot", false) else 0.0; pit = -0.04; vel = Vector3.ZERO; cam_y = Y; conv = {}; firing = false; keys.clear()
 	var alt: Dictionary = {"home": ["w_seamstress", "w_matron", "m_printer", "w_widow"], "sofa": ["w_carsaf", "w_grandmother", "m_coffee"], "groc": ["m_grocer", "m_simit", "m_hamal"], "cafe": ["m_waiter", "m_coffee"], "hotel": ["m_clerk", "m_levantine"], "tail": ["c_jurgen", "w_seamstress"], "cake": ["w_matron", "w_greek"], "book": ["m_poet", "c_alfred"]}; var h := absi(roundi(e.x * 7 + e.z * 13)); var seen: bool = S.rs2.has(k); var n: String = alt[k][h % alt[k].size()] if seen and alt.has(k) else r[1]
-	keeper = Man.new(n); if seen: keeper.new_face()
-	if seen and h % 3: keeper.dye(h)
+	var kp: Array = out.get("kp_" + k, []); var old: bool = seen   # who receives him stays the same person while he is in this house
+	if kp.size() > 0: n = kp[0]; old = kp[2]
+	keeper = Man.new(n)
+	if kp.size() > 0:
+		if kp[1] != n: keeper.id = kp[1]; keeper.mat.set_shader_parameter("face", load("res://assets/face_%s.webp" % kp[1]))
+	elif old: keeper.new_face()
+	out["kp_" + k] = [n, keeper.id, old]
+	if old and h % 3: keeper.dye(h)
 	keeper.st = 2 if keeper.woman else 0; keeper.root.position = Vector3(X + q.keep[0], Y, Z - q.keep[1])
 	if k == "cafe": for w in [["m_tram", -0.6, 3.0, 0.4], ["c_alfred", 1.7, 4.2, 2.494]]: var m := Man.new(w[0]); m.deck = true; m.loop("drink"); m.root.position = Vector3(X + w[1] + sin(w[3]) * 0.66, Y + 0.13, Z - w[2] - cos(w[3]) * 0.66); m.root.rotation.y = atan2(-sin(w[3]), cos(w[3])); guests.append(m)
 	if not seen: S.rs2.append(k); after(0.8, func(): if room == k and keeper: var v := snd.voice("k_" + k, keeper, 1.0, r[2]); say('"%s"' % r[2], v.d + 1))
@@ -688,6 +706,9 @@ func _go_out(back := false) -> void:
 	if bot: _leave(back)
 	else: _dark(_leave.bind(back))
 func _leave(back: bool) -> void:
+	if not conv.is_empty():
+		conv.m.chat = false
+		if conv.has("v"): snd.stop(conv.v)
 	var e: Dictionary = out.e; city.g["r_" + room].visible = false; keeper.free_it(); keeper = null; for q in guests: q.free_it()
 	guests.clear(); conv = {}; hero.hush(); room = ""; city.indoors(false); city.tod = -1; if not out.h and not S.coat: S.hid = false; hero.set_gun(S.w)
 	var x: float = e.x; var z: float = e.z; var a := atan2(-e.nx, -e.nz); if back:
@@ -698,6 +719,7 @@ func _leave(back: bool) -> void:
 	if out.has("roof"): Town.up = true; hero.root.position = Town.push(Town.on(e.x - e.nx * 4.6, e.z - e.nz * 4.6)); S.up = Town.inside(hero.root.position.x, hero.root.position.z, 0.36); Town.up = false; cam_y = hero.root.position.y; if not S.up: hero.root.position = Town.push(Town.on(x, z))
 	if back or room_t > 6: for f in foes: if not f.dead and f.see > 0: n += 1 if f.see > 0.2 else 0; f.lose()
 	if n: say("They have gone past. Nobody saw which door it was.", 4)
+	if out.has("save"): check()
 func _deed(k: String) -> void:
 	var heal := {"farm": 100, "cafe": 40, "cake": 40, "groc": 40, "home": 100, "sofa": 50, "bath": 40, "masj": 40, "home2": 100, "home3": 40, "sofa2": 50, "up1": 100}; if heal.has(k): S.hp = minf(100, S.hp + heal[k])
 	var T := {"press": 'Beside the lead type: fourteen cartridges and a note, "For whoever still needs them."', "book": 'Daniel Varuzhan, "The Song of the Bread". The pages are not cut yet. He was arrested this same night.', "farm": "A clean bandage, and no question about how it happened.", "cafe": "Hot, bitter, and drunk standing up.", "tail": "Another man's coat. The weapon disappears under it.", "cake": "Honey and walnuts, wrapped in newspaper.", "foto": "Whole families in their best clothes. Half of these streets hang on this wall.", "groc": "Bread, olives, a piece of cheese in your pocket.", "home": "For one minute it is an ordinary evening.", "sofa": "Tea in a small glass, and a hand on your shoulder.", "school": "Thirty-eight letters in a child's hand. The last line stops in the middle of a word.", "bath": "Warm water. The powder comes off your hands.", "masj": "It is quiet. Outside somebody runs past and does not stop."}
@@ -740,12 +762,16 @@ func _story(dt: float) -> void:
 		var W: Array = Town.d.waves
 		for i in W.size():
 			if P.z < W[i][0] and P.x < 44 and P.x > -34 and not ways.aboard and not S.done.has(i) and (i < 2 or S.got):
-				S.done[i] = 1; check(); var hid: bool = S.hid and S.hold <= 0; for a in W[i][1]: Foe.make(self, a[0], a[1], a[2])
+				if P.z < W[i][0] - 40: S.done[i] = 1; continue   # passed below ground, on the tram or under the hay
+				var fl: int = S.fails if S.get("lw", -1) == i else 0   # saved before the wave, so that it comes back after an arrest
+				S.lw = i; check(); S.fails = fl; save.fails = fl; S.done[i] = 1
+				var hid: bool = S.hid and S.hold <= 0; for a in W[i][1]: Foe.make(self, a[0], a[1], a[2])
 				if not hid: _whistle(foes[-1].pos() if foes.size() else P)
 				if W[i].size() > 2 and not hid:
 					var b: Foe = null; for f in foes: if not f.dead and (b == null or f.pos().distance_to(P) < b.pos().distance_to(P)): b = f
 					say('"%s"' % W[i][2], 3); if b: snd.voice("w%d" % i, b.m, 0.8, W[i][2])
 		if not S.got and P.z < -123.5 and P.x < 32 and P.x > -23 and not S.up:
+			if ways.aboard: ways._alight()   # the tram goes on without him
 			if P.x < -8: hero.root.position.x = -23.0
 			elif P.z < -170: hero.root.position.x = 32.0
 			else: hero.root.position.z = -123.5

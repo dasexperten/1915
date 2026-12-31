@@ -85,9 +85,12 @@ func _chat(dt: float) -> void:
 	if g.fear > 0 or bark > 0 or cow > 0 or met > g.now or g.mode != "play" or hurt or talk: return
 	for q: Civ in g.crowd: if q != self and q.mate == null and q.bark <= 0 and q.met < g.now and q.down == 0 and not q.hurt and not q.talk and q.pos().distance_squared_to(pos()) < 30 and randf() < dt * 0.8: mate = q; q.mate = self; lead = true; q.lead = false; ch = randf_range(8, 18); q.ch = ch; stop = 0; q.stop = 0; return
 
+var turn := randf_range(0, 14)   # how far from the end of a street he turns round
+func _company() -> bool:   # somebody stands near already: he walks on, so that no row forms
+	return g.crowd.any(func(q): return q != self and q != mate and q.down == 0 and q.sp < 0.2 and q.pos().distance_squared_to(pos()) < 36)
 func step(dt: float) -> bool:
 	var P: Vector3 = g.hero.root.position; var p := pos(); var D := Vector2(p.x - P.x, p.z - P.z).length() + maxf(0, absf(p.y - P.y) - 1.5) * 1.5; var menu: bool = g.mode in ["menu", "pro"]
-	if not menu and (D > 72 or (g.fear > 0 and D > 46 and down == 0) or (p.z < -330 and D > (40 if g.fear > 0 else 20)) or p.z > 10): return false
+	if (errand == Vector3.INF or down > 0) and not menu and (D > 72 or (g.fear > 0 and D > 46 and down == 0) or (p.z < -330 and D > (40 if g.fear > 0 else 20)) or p.z > 10): return false
 	if down > 0: _down(dt); return true
 	m.ill = lerpf(m.ill, 0.9 if hurt else 0.0, minf(1, dt * 4)); pt = maxf(0, pt - dt); m.pt = lerpf(m.pt, 1.0 if pt > 0.2 else 0.0, minf(1, dt * 8)); if g.conv.get("q") != self: talk = false
 	if tells and g.tell_t < 0 and not g.S.hid and g.conv.is_empty() and g.mode == "play" and D < 12 and D > 2.5 and g.fear < 5 and (g.S.got or g.S.done.has(0)) and g.S.hold <= 0 and mate == null and Town.los(p + Vector3.UP * 1.5, P + Vector3.UP * 1.3): g.tell(self)
@@ -107,19 +110,19 @@ func step(dt: float) -> bool:
 	if (talk or pt > 0 or bark > 0) and not run: m.face_to(atan2(P.x - p.x, P.z - p.z), dt, 4)
 	elif mate: var a := atan2(mate.pos().x - p.x, mate.pos().z - p.z); m.face_to(a, dt, 4); if sp > 0.05: p = Town.walk(p, sin(a) * sp, cos(a) * sp, dt)
 	elif sp > 0.05:
-		if not ln.is_empty() and ((p.z < ln.z0 + 1.5 and d < 0) or (p.z > ln.z1 - 1.5 and d > 0)):
+		if not ln.is_empty() and ((p.z < ln.z0 + 1.5 + turn and d < 0) or (p.z > ln.z1 - 1.5 - turn and d > 0)):
 			if run: cow = randf_range(4, 8)
-			d *= -1
+			d *= -1; turn = randf_range(0, 14); o = randf_range(0.3, ln.h - 0.8)
 		var quay := p.z < -330; var tz := p.z + (1.4 if quay else d * 4); var tx: float = clampf(p.x + (-6 if p.x < P.x else 6), -45, 45) if quay else (ln.x + s * o if not ln.is_empty() else Town.cx(tz) + s * minf(o, Town.wid(tz, s) - 0.8)); if quay and absf(tx - p.x) < 2: tz = p.z - 5 * signf(P.z - p.z)
 		var w := Town.way(Vector2(p.x, p.z), Vector2(tx, clampf(tz, -392, 12))); var b := atan2(w.x - p.x, w.y - p.z); var q := p; p = Town.walk(p, sin(b) * sp, cos(b) * sp, dt)
 		# no way through: turn back, wait, or, in fear, get down where he is
 		block = block + dt if p.distance_to(q) < sp * dt * 0.35 else maxf(0, block - dt * 2)
 		if block > 0.35:
 			block = 0; if run: cow = randf_range(3, 6)
-			else: o = randf_range(0.6, 3.2); stop = randf_range(0.8, 2.5); if randf() < 0.5: d *= -1
+			else: o = randf_range(0.6, 3.2); stop = 0.0 if _company() else randf_range(0.8, 2.5); if randf() < 0.5: d *= -1
 		m.face_to(b, dt, 6)
 	if g.mode == "play" and D < 0.75 and D > 0: p = Town.walk(p, (p.x - P.x) / D * 3, (p.z - P.z) / D * 3, dt)
-	if not run and stop < -14 and randf() < dt * 0.12: stop = randf_range(3, 8)
+	if not run and stop < -14 and randf() < dt * 0.12 and not _company(): stop = randf_range(3, 8)
 	m.look_on = (not run and D < (3 if mate else 9)) or talk or pt > 0; m.look = P + Vector3.UP * 1.62
 	if mate and not m.look_on: m.look_on = true; m.look = mate.pos() + Vector3.UP * 1.58
 	m.fear = run or cow > 0; bark = maxf(0, bark - dt)

@@ -113,6 +113,7 @@ func _play(dt: float) -> void:
 		if t - q_t > 400: print("STUCK at ", P, " task ", qu.id); _end("STUCK"); return
 		var w: Array = qu.w[0] if qu.w[0][4] != null else qu.w[1]; for x in qu.w: if x[3] == "spot" and String(x[5].get("need", "quiet")) == "quiet": w = x; break
 		var a3: Vector3 = g.quests.at(qu, w[4]); mine = w[5].get("t", w[1]); to = Vector2(a3.x, a3.z)
+		if w[3] == "peb" and Vector2(P.x, P.z).distance_to(to) < 4 and t - q_t > 25: g.ways.noise(a3); g.quests.pebble(a3)   # he throws the pebble
 	if mine != "" or far:
 		if mine == "" and g.S.got: to = Vector2(-2, -200)
 		var p2 := Vector2(P.x, P.z); to = Town.way(p2, Town.route(p2, to))

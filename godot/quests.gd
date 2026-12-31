@@ -10,11 +10,11 @@ const ALL := [
 		"foes": [["polis", 3, -3], ["komiser", -2, -4]], "it": [["paper", 0, 1.0]], "w": [["listen", "Listen at the window", "stand by the barred window, unseen", "wait", [-4.2, 2.4], {"n": 7}], ["clerk", "Pay the clerk", "at the back door, one coin", "spot", [0, 12.4], {"t": "Pay the clerk for a look at the list", "need": "coin:1"}], ["read", "Read it yourself", "go in; the desk is in the back", "in", [0, 0.2], {"room": "karak"}], ["force", "Take it by force", "no guard left at the post", "kill", null, {}], ["ask", "Ask who sweeps there", "V; somebody has seen the list", "ask", null, {"t": "Ask %s about the list"}]]},
 	{"id": "wound", "sq": "spring", "t": "Help the wounded compositor", "in": "Aram, a compositor of your own printing house. A sabre cut. He cannot walk like this.", "hy": "Արամն է, քո տպարանի գրաշարը։ Սրի վերք է։ Այսպես նա քայլել չի կարող։", "ok": "Aram: \"I can stand. They are looking for the type, Levon. It is in the market court.\"", "ohy": "Արամ. «Կարող եմ կանգնել։ Տառերն են փնտրում, Լևոն։ Շուկայի բակում են։»",
 		"foes": [["polis", 9, 9]], "who": [["m_printer", -4.6, 4.2, 1.6, "sit"]], "w": [["bandage", "A clean bandage", "from any pharmacy", "spot", [-4.4, 2.6], {"t": "Bandage the wound", "need": "deed:farm", "d": 1.6}], ["wash", "Water and linen", "wash it at the fountain first", "spot", [0, 3.2], {"t": "Wet a strip of your shirt for the wound", "d": 2.4}], ["barber", "Pay the barber-surgeon", "one coin, at the stall", "spot", [4, -5.0], {"t": "Send the barber to Aram", "need": "coin:1"}], ["carry", "Hold the wound shut", "stay with him until it stops bleeding", "wait", [-4.4, 2.8], {"n": 11}], ["ask", "Ask a woman of the quarter", "V; every house has linen", "ask", null, {"t": "Ask %s for linen"}]]},
-	{"id": "type", "sq": "court", "t": "Save the lead type and the poems", "in": "Six cases of Armenian type, and the poems of three men who were arrested tonight. The search begins with the shops.", "hy": "Վեց արկղ հայերեն տառ և երեք բանաստեղծի գործեր, որոնք այս գիշեր ձերբակալվեցին։ Խուզարկությունը սկսում են խանութներից։", "ok": "Letters are heavier than bullets. Tonight they are safe.", "ohy": "Տառերը գնդակներից ծանր են։ Այս գիշեր նրանք ապահով են։",
+	{"id": "type", "sq": "court", "t": "Save the lead type and the poems", "in": "Six cases of Armenian type, and the poems of three men who were arrested tonight. The search begins with the shops.", "hy": "Վեց արկղ հայերեն տառ և այս գիշեր ձերբակալված երեք բանաստեղծի գործերը։ Խուզարկությունը սկսում են խանութներից։", "ok": "Letters are heavier than bullets. Tonight they are safe.", "ohy": "Տառերը գնդակներից ծանր են։ Այս գիշեր նրանք ապահով են։",
 		"foes": [["polis", 0, 11], ["jandarma", 0, -11]], "it": [["cases", 2.6, 2.4]], "w": [["stall", "Under the vegetables", "the stall with the red awning", "spot", [-1.5, 4.9], {"t": "Hide the cases under the vegetables", "d": 2.0, "need": "quiet"}], ["water", "Into the fountain", "lead does not mind water", "spot", [0, 1.6], {"t": "Sink the type in the fountain", "d": 1.8}], ["porter", "Pay a porter", "one coin, at the south gate", "spot", [0, -9.6], {"t": "Pay the porter to carry the cases away", "need": "coin:1"}], ["force", "Clear the court", "no guard left at the gates", "kill", null, {}], ["ask", "Ask a shopkeeper", "V; they have cellars", "ask", null, {"t": "Ask %s to hide the cases"}]]},
 	{"id": "teach", "sq": "garden", "t": "Free the two teachers", "in": "Two teachers of the parish school, in their nightclothes, under guard. A red motor car is on its way for them.", "hy": "Թաղային դպրոցի երկու ուսուցիչ՝ գիշերազգեստով, հսկողության տակ։ Նրանց հետևից կարմիր ավտոմեքենա է գալիս։", "ok": "\"Go by the wall, not by the gate,\" says the older one, and they are gone.", "ohy": "«Պատի կողմով, ոչ դռնով», ասում է մեծը, և նրանք չկան։",
-		"foes": [["sabre", 1.5, 6.5], ["polis", -2, 8]], "who": [["c_alfred", -3, 5.4, 3.0, ""], ["w_student", 3, 5.4, 3.3, ""]], "flee": true, "w": [["noise", "A noise by the arbour", "G; a pebble there, and they run", "peb", [0, -10], {"r": 6.0}], ["bribe", "Buy them free", "two coins, weapon hidden", "spot", [0, 5.6], {"t": "Buy the teachers free", "need": "coin:2"}], ["order", "Another man's coat", "a coat from the tailor, and a firm voice", "spot", [4.6, 7.6], {"t": "Give an order in the voice of an official", "need": "coat"}], ["force", "Fight the guards", "no guard left in the garden", "kill", null, {}], ["ask", "Have somebody cry fire", "V; ask a neighbour", "ask", null, {"t": "Ask %s to cry fire"}]]},
-	{"id": "wire", "sq": "wire", "t": "Stop the telegraph", "in": "The orders to the provinces go out from here by wire. An hour won here is an hour for a whole town.", "hy": "Գավառներին ուղղված հրամանները այստեղից են գնում հեռագրով։ Այստեղ շահած մեկ ժամը մի ամբողջ քաղաքի ժամ է։", "ok": "The key falls silent. Somewhere far away a night watch goes on sleeping.", "ohy": "Բանալին լռեց։ Հեռվում ինչ-որ տեղ գիշերային պահակը շարունակում է քնել։",
+		"foes": [["sabre", 1.5, 6.5], ["polis", -2, 8]], "who": [["c_alfred", -3, 5.4, 3.0, ""], ["w_student", 3, 5.4, 3.3, ""]], "flee": true, "w": [["noise", "A noise by the arbour", "G; a pebble there, and they run", "peb", [0, -10], {"r": 6.0}], ["bribe", "Buy them free", "two coins", "spot", [0, 5.6], {"t": "Buy the teachers free", "need": "coin:2"}], ["order", "Another man's coat", "a coat from the tailor, and a firm voice", "spot", [4.6, 7.6], {"t": "Give an order in the voice of an official", "need": "coat"}], ["force", "Fight the guards", "no guard left in the garden", "kill", null, {}], ["ask", "Have somebody cry fire", "V; ask a neighbour", "ask", null, {"t": "Ask %s to cry fire"}]]},
+	{"id": "wire", "sq": "wire", "t": "Stop the telegraph", "in": "The orders to the provinces go out from here by wire. An hour won here is an hour for a whole town.", "hy": "Գավառներին ուղղված հրամանները այստեղից են գնում հեռագրով։ Այստեղ շահած մեկ ժամը մի ամբողջ քաղաքի ժամ է։", "ok": "The key falls silent. Somewhere far away a night watch goes on sleeping.", "ohy": "Հեռագրական սարքը լռեց։ Հեռվում ինչ-որ տեղ գիշերային պահակը շարունակում է քնել։",
 		"foes": [["polis", -4, 2], ["jandarma", 4, 3]], "w": [["cut", "Cut the wire", "behind the building", "spot", [3.5, -10.9], {"t": "Cut the wire", "d": 2.4}], ["friend", "The night operator", "go in; he is an old schoolmate", "in", [0, -0.6], {"room": "post"}], ["pay", "A fault on the line", "one coin at the window", "spot", [-3.2, -0.8], {"t": "Pay for a fault on the line", "need": "coin:1"}], ["force", "Take the office", "no guard left before it", "kill", null, {}], ["lamp", "Break the insulator", "G; a pebble at the front of the office", "peb", [0, -1.6], {"r": 5.2}]]},
 	{"id": "pass", "sq": "bath", "t": "Get a travel paper for Aram", "in": "Without a stamped paper nobody passes the bridge. The official who stamps them is at the bath tonight.", "hy": "Առանց կնքված թղթի ոչ ոք կամուրջը չի անցնի։ Կնքող պաշտոնյան այս գիշեր բաղնիքում է։", "ok": "One stamp, no name. Enough for one man, if nobody reads it twice.", "ohy": "Մեկ կնիք, առանց անվան։ Մեկ մարդու կհերիքի, եթե երկրորդ անգամ չկարդան։",
 		"foes": [["polis", 5, 6]], "who": [["m_clerk", -3.6, 7.6, 0.4, ""]], "it": [["paper", -4.6, 7.8]], "w": [["steal", "Out of his bag", "while nobody looks", "spot", [-4.6, 6.7], {"t": "Take a paper from the bag", "need": "quiet", "d": 1.8}], ["pay", "Pay the fee", "one coin; no questions", "spot", [-2.4, 7.4], {"t": "Pay for a stamped paper", "need": "coin:1"}], ["coat", "As a colleague", "in a coat from the tailor", "spot", [-1.4, 10.4], {"t": "Greet him as a colleague", "need": "coat"}], ["wait", "Wait for the bath", "he goes in, the bag stays", "wait", [-6.8, 8.4], {"n": 12}], ["ask", "Ask the bath servant", "V; somebody who works here", "ask", null, {"t": "Ask %s for a stamped paper"}]]},
@@ -53,8 +53,11 @@ func at(q: Dictionary, o: Array) -> Vector3: var s: Dictionary = Town.d.sq[q.sq]
 func goal() -> Array:
 	var q := now(); if q.is_empty() or q.id == "books" or (g.S.got and count() >= NEED and g.hero.root.position.z < -176): return []
 	return [at(q, [0, 2]) + Vector3.UP * 2.0, q.t]
-func reset() -> void: for k in on.keys(): _clear(k)
+func reset() -> void:
+	wt.clear()
+	for k in on.keys(): _clear(k)
 func _clear(k: String) -> void:
+	for f in on[k].foes: if not f.dead and g.foes.has(f) and f.pos().distance_to(g.hero.root.position) > 40: f.m.free_it(); g.foes.erase(f)
 	for m in on[k].who: if is_instance_valid(m.root): m.free_it()
 	for n in on[k].it: n.queue_free()
 	on.erase(k)
@@ -82,13 +85,14 @@ func _people(q: Dictionary) -> void:
 
 func done_by(q: Dictionary, w: Array) -> void:
 	if done(q.id): return
-	g.S.qd.append(q.id); g.ways.used(q.id, w[0]); g.S.coins += 1; g.snd.play("books", 0.7); g.say(q.ok, 7)
+	g.S.qd.append(q.id); g.ways.used(q.id, w[0]); g.S.coins += 1; g.snd.play("books", 0.7); g.say(q.ok, 7); if ResourceLoader.exists("res://assets/v_q_%s.mp3" % q.id): g.after(0.5, func(): g.snd.voice("q_" + q.id, null, 1.0))
 	if on.has(q.id):
 		for n in on[q.id].it: n.visible = false
 		if q.get("flee", false):
 			for m in on[q.id].who: var c := Civ.new(); c.g = g; c.m = m; c.d = 1.0; c.v = 1.4; c.stop = 0; c.errand = Town.on(Town.d.sq[q.sq].x0 - 2, Town.d.sq[q.sq].z0 - 2); c.errand_f = func(): pass; g.crowd.append(c)
 			on[q.id].who = []
 	if g.room == "": g.check()
+	else: g.out.save = true
 func _lack(need: String) -> String:   # what is still missing, in words; empty when nothing
 	var S: Dictionary = g.S; var p := need.split(":")
 	match p[0]:
@@ -108,7 +112,7 @@ func near() -> Dictionary:   # E; when two fit one place, the one he can do
 			if w[3] == "spot" and d < 1.7:
 				if why == "": return {"t": o.t + (" (%d left)" % g.S.coins if String(o.get("need", "")).begins_with("coin") else ""), "d": o.get("d", 0.9), "f": _do.bind(q, w)}
 				if best.is_empty(): best = {"t": "%s: %s" % [o.t, why], "d": 999.0, "f": func(): pass}
-			elif w[3] == "wait" and d < 1.9 and best.is_empty():
+			elif w[3] == "wait" and d < 1.9:
 				best = {"t": (w[1] + ": " + why) if why != "" else ("%s: not while they see you" % w[1] if g.ways._seen() else "%s, stay here   %d s" % [w[1], ceili(o.n - wt.get(q.id, 0.0))]), "d": 999.0, "f": func(): pass}
 	return best
 func _do(q: Dictionary, w: Array) -> void:

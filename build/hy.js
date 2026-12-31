@@ -2,11 +2,29 @@
 import {SHOUT} from './lines.js';
 import {TALES,MORE} from './tales.js';
 const S=[
-['Գյավու՛ր։','Հա՛յ գյավուր։','Դո՛ւրս արի, գյավուր։','Շո՛ւն։','Ո՞ւր ես փախչում, գյավուր։','Դավաճա՛ն։','Կսատկեցնեմ քեզ։','Գյավուր-մավուր, բոլորդ նույնն եք։','Թաքնվե՛ք։','Խփեցի՛ն ինձ։','Լիցքավորում եմ, պահի՛ր ինձ։','Աջից շրջանցե՛ք։','Որտե՞ղ է այդ գյավուրը։','Կրակե՛ք։'],
-['Կեղտո՛տ գյավուր։','Գյավուրի ծնո՛ւնդ։','Հանձնվի՛ր, գյավուր։','Հայրենիքի դավաճա՛ն։','Շա՛ն որդի շուն։','Մի՛ թաքնվիր, վախկո՛տ։','Անհավա՛տ։','Այս գիշեր վերջդ է, գյավուր։','Թաքնվի՛ր։','Ա՛խ, խփեցին ինձ։','Փամփուշտ չկա, պահի՛ր ինձ։','Ձախից շրջանցե՛ք։','Ո՞ւր գնաց։','Կրա՛կ։'],
+['Գյավու՛ր։','Հա՛յ գյավուր։','Դո՛ւրս արի, գյավուր։','Շո՛ւն։','Ո՞ւր ես փախչում, գյավուր։','Դավաճա՛ն։','Կսատկեցնեմ քեզ։','Գյավուր-մավուր, բոլորդ նույնն եք։','Թաքնվե՛ք։','Խփեցի՛ն ինձ։','Լիցքավորում եմ, ծածկի՛ր ինձ։','Աջից շրջանցե՛ք։','Որտե՞ղ է այդ գյավուրը։','Կրակե՛ք։'],
+['Կեղտո՛տ գյավուր։','Գյավուրի ծնո՛ւնդ։','Հանձնվի՛ր, գյավուր։','Հայրենիքի դավաճա՛ն։','Շա՛ն որդի շուն։','Մի՛ թաքնվիր, վախկո՛տ։','Անհավա՛տ։','Այս գիշեր վերջդ է, գյավուր։','Թաքնվի՛ր։','Ա՛խ, խփեցին ինձ։','Փամփուշտ չկա, ծածկի՛ր ինձ։','Ձախից շրջանցե՛ք։','Ո՞ւր գնաց։','Կրա՛կ։'],
 ['Գյավուր շո՛ւն։','Կոմիտաջի՛։','Մի՛ փախիր, գյավուր։','Խո՛զ։','Ձեռքիցս չես պրծնի։','Գյավուր-մավուր, երևա՛։','Դավաճան հա՛յ։','Վախկո՛տ գյավուր։','Թաքնվե՛ք։','Վիրավորվեցի։','Լիցքավորում եմ։','Թիկունքից շրջանցե՛ք։','Տեսնո՞ւմ է որևէ մեկը։','Խփե՛ք դրան։'],
-['Այ դու գյավո՛ւր։','Ստո՛ր։','Կանգնի՛ր, գյավուր։','Անպատի՛վ։','Հոգիդ կհանեմ։','Հա՛յ կոմիտաջի։','Անհավատի՛ որդի։','Արի՛ այստեղ, գյավուր։','Գլուխներդ կախե՛ք։','Ինձ խփեց։','Հրացանս դատարկ է, պահի՛ր ինձ։','Կողքից շրջանցե՛ք։','Որտե՞ղ է նա։','Մի՛ կանգնեք, կրակե՛ք։']];
+['Այ դու գյավո՛ւր։','Ստո՛ր։','Կանգնի՛ր, գյավուր։','Անպատի՛վ։','Հոգիդ կհանեմ։','Հա՛յ կոմիտաջի։','Անհավատի՛ որդի։','Արի՛ այստեղ, գյավուր։','Գլուխներդ կախե՛ք։','Ինձ խփեց։','Հրացանս դատարկ է, ծածկի՛ր ինձ։','Կողքից շրջանցե՛ք։','Որտե՞ղ է նա։','Մի՛ կանգնեք, կրակե՛ք։']];
 const M={
+'Good evening, my child.':'Բարի երեկո, զավակս։','They are at the end of the street, my child. Two of them.':'Փողոցի ծայրին են, զավակս։ Երկու հոգի։','Go through the yards, away from the lights.':'Բակերով գնա, լույսերից հեռու։',
+'God be with you.':'Աստված քեզ հետ։','They took my husband this morning. Now they look for you.':'Այս առավոտ ամուսնուս տարան։ Հիմա քեզ են փնտրում։','After the tower, go down the steps.':'Աշտարակից հետո աստիճաններով իջիր։',
+'Levon, is that you?':'Լևոն, դո՞ւ ես։','They are everywhere. They have a list.':'Նրանք ամենուր են։ Ցուցակ ունեն։','Take the steps, towards Galata.':'Աստիճաններով գնա, դեպի Ղալաթիա։',
+'Good evening, Levon.':'Բարի երեկո, Լևոն։','They were beating on a door just now.':'Հենց նոր մի դուռ էին ծեծում։','Keep close to the walls.':'Պատերի տակով գնա։',
+'Good evening, my son.':'Բարի երեկո, տղաս։','I can hear their whistles.':'Լսում եմ նրանց սուլիչները։','Go towards the bridge, my son.':'Դեպի կամուրջը գնա, տղաս։',
+'Good evening, young man.':'Բարի երեկո, երիտասարդ։','They always come at night.':'Նրանք միշտ գիշերն են գալիս։','Remember the sea, my son. Always towards the sea.':'Ծովը հիշիր, տղաս։ Միշտ դեպի ծովը։',
+'I saw them near the school.':'Նրանց դպրոցի մոտ տեսա։','Past the tower, then down.':'Աշտարակի կողքով, հետո՝ ներքև։',
+'Levon, you are alive?':'Լևոն, ողջ ե՞ս։','They closed the press. They took everyone.':'Տպարանը փակեցին։ Բոլորին տարան։','Go to the quay. Ask for Yusuf.':'Նավամատույց գնա։ Յուսուֆին հարցրու։',
+'Good evening, brother. A simit?':'Բարի երեկո, եղբայր։ Սիմիթ կուզե՞ս։','Two on the square, three below.':'Երկուսը հրապարակում են, երեքը՝ ներքևում։','The steps are the quickest.':'Աստիճաններով ամենաարագն է։',
+'Welcome, my son.':'Բարի գալուստ, տղաս։','They drank a coffee just now and left.':'Հենց նոր սուրճ խմեցին ու գնացին։','Straight down. But do not run.':'Ուղիղ ներքև։ Բայց մի՛ վազիր։',
+'Good evening, sir.':'Բարի երեկո, պարոն։','They stopped the tram. They search everyone.':'Տրամվայը կանգնեցրին։ Բոլորին խուզարկում են։','Follow the rails as far as the tower.':'Ռելսերի ուղղությամբ գնա մինչև աշտարակը։',
+'Evening, boy.':'Բարի երեկո, տղա։','There are few of them by the water yet.':'Ջրի մոտ դեռ քիչ են։','Look under the bridge. There is a boat.':'Կամրջի տակ նայիր։ Այնտեղ նավակ կա։',
+'Good evening. Are you hurt?':'Բարի երեկո։ Վիրավո՞ր եք։','They stand at the hospital door.':'Հիվանդանոցի դռան մոտ են կանգնած։','Take the back streets.':'Հետևի փողոցներով գնացեք։',
+'Good evening, handsome.':'Բարի երեկո, սիրուն տղա։','Behind the cart. Do not look.':'Սայլի հետևում են։ Մի՛ նայիր։','Through the market, then down.':'Շուկայի միջով, հետո՝ ներքև։',
+'They are sitting inside. Do not go in.':'Ներսում նստած են։ Մի՛ մտեք։','Past the coffee house, then down.':'Սրճարանի կողքով, հետո՝ ներքև։',
+'Good evening, my friend.':'Բարի երեկո, բարեկամս։','They are making up a train at the station. Do not go there.':'Կայարանում գնացք են կազմում։ Այնտեղ մի՛ գնա։','To the water, not to the station.':'Դեպի ջուրը, ոչ թե կայարան։',
+'I saw how they took people away. I will write it all down.':'Տեսա, թե ինչպես էին մարդկանց տանում։ Ամեն ինչ կգրեմ։','The quay is below. Hurry.':'Նավամատույցը ներքևում է։ Շտապեք։',
+'And upon you peace, welcome.':'Ալեյքում սալամ, համեցիր։','Straight down, the quay is there.':'Ուղիղ ներքև, նավամատույցն այնտեղ է։','The quay? Follow the smell of fish!':'Նավամատո՞ւյցը։ Ձկան հոտի հետևից գնա։','Water flows down. Go down with it.':'Ջուրը ներքև է հոսում։ Դու էլ իջիր։',
 'You! Stop! Papers!':'Հե՛յ, դու։ Կանգնի՛ր։ Թղթերդ ցո՛ւյց տուր։','He has the books! Stop him!':'Մատյանները նրա մոտ են։ Կանգնեցրե՛ք նրան։','The quay! Close off the quay!':'Նավամատո՛ւյցը։ Փակե՛ք նավամատույցը։',
 'An Armenian! There is an Armenian here!':'Հա՛յ։ Այստեղ հայ կա։','Police! The Armenians are here!':'Ոստիկանությո՛ւն։ Հայերն այստեղ են։','He is running! He went that way!':'Փախչո՛ւմ է։ Այն կողմ գնաց։','There he is, the Armenian!':'Ահա՛ նա, հա՛յը։','Police! Come here!':'Ոստիկանությո՛ւն։ Այստե՛ղ եկեք։','He is running! There, there!':'Փախչո՛ւմ է։ Այնտե՛ղ, այնտե՛ղ։',
 'Help!':'Օգնեցե՛ք։','My God.':'Աստված իմ։','Do not leave me.':'Չթողնեք ինձ։','I am wounded.':'Վիրավոր եմ։','Mother.':'Մայրի՛կ։',
@@ -29,7 +47,7 @@ const M={
 "Lentils, onion, a heel of bread. Nobody asks his name.":"Ոսպ, սոխ, մի կտոր հաց։ Ոչ ոք անունը չի հարցնում։",
 "Four nails, and a pat on the shoulder.":"Չորս մեխ և մի թփոց ուսին։",
 "Charcoal, a copper bowl, somebody else's quiet house.":"Ածուխ, պղնձե աման, ուրիշի խաղաղ տունը։",
-"The key falls silent. Somewhere far away a night watch goes on sleeping.":"Բանալին լռեց։ Հեռվում ինչ-որ տեղ գիշերային պահակը շարունակում է քնել։",
+"The key falls silent. Somewhere far away a night watch goes on sleeping.":"Հեռագրական սարքը լռեց։ Հեռվում ինչ-որ տեղ գիշերային պահակը շարունակում է քնել։",
 "Two hundred and forty names. Writers, doctors, priests. They will be taken from their beds.":"Երկու հարյուր քառասուն անուն։ Գրողներ, բժիշկներ, քահանաներ։ Նրանց անկողնից են տանելու։",
 "Two lights over the roofs. Street after street the doors open, quietly.":"Երկու լույս տանիքների վրա։ Փողոց առ փողոց դռները բացվում են, անաղմուկ։",
 "One minute on clean linen. He gets up before it becomes two.":"Մեկ րոպե մաքուր սավանի վրա։ Վեր է կենում, քանի դեռ երկու չի դարձել։",

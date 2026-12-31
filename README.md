@@ -102,3 +102,9 @@ In the Windows and Mac version every task can be solved in at least five ways (`
 `build/tales.js`: 49 conversations and 28 exchanges between neighbours, from what Eugene Rogan tells of the city in 1914 and 1915; Turkish speakers speak Turkish. They have no recorded voice yet.
 
 `blender/tezgah.py`: seven market stalls and a hand cart.
+
+## Shop windows, long conversations, music of the prologue
+
+- `blender/vitrin.py` makes six shop displays (pharmacy, pastry, books, tailor, coffee house, grocer) with the light of the lamps baked in; `slim.py` packs them into `build/vitrin-model.js`. `city.js` puts one behind every pane of glass (`W.vit`): real things close by, the picture `tex/shops.jpg` far away. `holes()` in `quarter.py` cuts the wall behind such a pane.
+- `build/say/` holds the recorded lines of the long conversations; the browser fetches them when a conversation begins (`snd.need`), the Windows and Mac version carries them all.
+- `build/pro_music.mp3` plays under the narrator (Esin Engin, Çalıkuşu, 1986; the owner of the project states that they have the rights). Without the file the prologue runs without music.

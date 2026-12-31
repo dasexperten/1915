@@ -9,7 +9,7 @@ const LIST := {
 	"quay": ["Down to the quay", [["stairs", "The great stairs", "from the tower square"], ["back", "The back steps", "past the little mosque"], ["carter", "The carter", "one coin; under the hay, from the long lane"], ["tunnel", "The Tünel", "the underground railway of 1875, on the tower square"], ["inn", "Through the hotel", "its back door opens on another street"]]],
 	"leave": ["Across the water", [["hold", "Hold the quay", "until Yusuf lands"], ["light", "Show a light", "he rows faster, but they see it too"], ["wait", "Wait it out", "hide by the carts till he comes"], ["fisher", "The fisherman's boat", "two coins"], ["steamer", "The evening steamer", "in another man's coat, or for two coins with the weapon hidden"]]]}
 const HY := {
-	"Two coins and fourteen cartridges, hidden under the lid by somebody who also expected this night.": "Երկու ոսկի և տասնչորս փամփուշտ՝ կափարիչի տակ թաքցրած մեկի կողմից, ով նույնպես սպասում էր այս գիշերվան։",
+	"Two coins and fourteen cartridges, hidden under the lid by somebody who also expected this night.": "Երկու ոսկի և տասնչորս փամփուշտ՝ կափարիչի տակ թաքցրած մեկի կողմից, որը նույնպես սպասում էր այս գիշերվան։",
 	"He looks at the coin, then at the wall. He has seen nobody.": "Նայում է ոսկուն, հետո՝ պատին։ Ոչ ոքի չի տեսել։",
 	"The note is gone under the door. Inside a lamp goes out.": "Երկտողն անցավ դռան տակով։ Ներսում ճրագը հանգավ։",
 	"A curtain moves. They have understood.": "Վարագույրը շարժվեց։ Հասկացան։",
@@ -17,7 +17,7 @@ const HY := {
 	"I will send them the wrong way.": "Ես նրանց սխալ կողմ կուղարկեմ։",
 	"Wait by the cross stone. I will bring the books.": "Սպասիր խաչքարի մոտ։ Ես կբերեմ մատյանները։",
 	"The books are by the cross stone, on the square of the well.": "Մատյանները խաչքարի մոտ են, ջրհորի հրապարակում։",
-	"The bell! Every house on the list hears it. So do the police.": "Զանգը՛։ Ցուցակի բոլոր տները լսում են։ Ոստիկանությունն էլ։",
+	"The bell! Every house on the list hears it. So do the police.": "Զա՛նգը։ Ցուցակի բոլոր տները լսում են։ Ոստիկանությունն էլ։",
 	"The carter asks nothing. The hay smells of summer.": "Սայլապանը ոչինչ չի հարցնում։ Խոտն ամառվա հոտ ունի։",
 	"The Tünel, 1875. Nine minutes on foot, a minute and a half below ground.": "Թյունել, 1875։ Ոտքով ինը րոպե, գետնի տակով՝ մեկուկես։",
 	"Out on the water an oar strikes faster.": "Ջրի վրա թիակն արագացավ։",
@@ -78,7 +78,7 @@ func near() -> Dictionary:
 		var h: Dictionary = hides[i]; var d := flat2(h.x, h.z)
 		if S.up and h.hay and d < 4.6: return {"t": "Leap into the hay", "d": 0.2, "f": _leap.bind(i)}
 		if not S.up and d < 2.35:
-			if h.hay and S.got and i == 5 and S.coins > 0 and p.z < h.z - 0.2: return {"t": "Pay the carter to take you to the quay (%d coins)" % S.coins, "d": 0.8, "f": _carter}
+			if h.hay and S.got and i == 5 and S.coins > 0 and p.z < h.z - 0.2: return {"t": "Pay the carter one coin to take you to the quay (%d left)" % S.coins, "d": 0.8, "f": _carter}
 			return {"t": "Hide in the hay" if h.hay else "Hide behind the cart", "d": 0.3, "f": _hide.bind(i)}
 	if S.up: return {}
 	if S.hid and S.coins > 0: for f in g.foes: if not f.dead and f.see <= 0.2 and f.paid <= 0 and not f.level and f.pos().distance_to(p) < 2.6: return {"t": "Give him a gold coin (%d left)" % S.coins, "d": 0.5, "f": _pay.bind(f)}
@@ -112,7 +112,10 @@ func second() -> Dictionary:
 		var i := _next(); if i >= 0: return {"t": "Ask %s to warn %s" % [c.m.who(), Town.d.doors[i].name], "d": 0.5, "f": _word.bind(c, i)}
 	return {}
 func _next() -> int:
-	var b := -1; var D := 1e9; for i in Town.d.doors.size(): var d: Dictionary = Town.d.doors[i]; if not g.S.warned.has(i) and flat2(d.x, d.z) < D: D = flat2(d.x, d.z); b = i
+	var b := -1; var D := 1e9
+	for i in Town.d.doors.size():
+		var d: Dictionary = Town.d.doors[i]; var to := Town.on(d.x + d.nx, d.z + d.nz)
+		if not g.S.warned.has(i) and flat2(d.x, d.z) < D and not g.crowd.any(func(c): return c.down == 0 and c.errand != Vector3.INF and c.errand.distance_to(to) < 0.5): D = flat2(d.x, d.z); b = i
 	return b
 func _warn(i: int, how: String, text: String) -> void:
 	if g.S.warned.has(i): return
@@ -166,6 +169,7 @@ func _into(id: String, to: Vector2, text: String) -> void: used("books", id); g.
 func _far(to: Vector2, text := "") -> void:
 	var f := func():
 		Town.up = false; g.S.up = false; g.hero.root.position = Town.push(Town.on(to.x, to.y)); g.hero.last = Vector3.INF; g.cam_y = g.hero.root.position.y; g.vel = Vector3.ZERO; g.keys.clear(); for q in g.foes: if q.pos().distance_to(g.hero.root.position) > 18: q.lose()
+		if to.y < -300: for q in g.foes.duplicate(): if not q.dead and q.pos().distance_to(g.hero.root.position) > 70: q.m.free_it(); g.foes.erase(q)
 		if text != "": g.say(text, 5)
 	if g.bot: f.call()
 	else: g._dark(f)

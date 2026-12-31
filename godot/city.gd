@@ -81,6 +81,10 @@ func build(tick: Callable) -> void:
 				var X := pinv * _xf(xf, L[q]); mm.set_instance_transform(q, X); sc = maxf(sc, X.basis.get_scale().x)
 				if i.col != null: mm.set_instance_color(q, Color(i.col[L[q] * 3], i.col[L[q] * 3 + 1], i.col[L[q] * 3 + 2]))
 			var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; par.add_child(mi); _look(mi, mat, i, big * sc)
+	for i in 7:   # shop windows: real things close by, a picture of them far away
+		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = i == 6; mm.mesh = shapes["s%d" % int(st.vit.s[i])]; mm.instance_count = st.vit.e.size() if i == 6 else 60; mm.visible_instance_count = 0
+		var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = mats[int(st.vit.m[1 if i == 6 else 0])]; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.custom_aabb = AABB(Vector3(-400, -80, -500), Vector3(800, 200, 700)); add_child(mi); vit.append(mm)
+	for e in st.vit.e: vits.append([int(e[0]), String(e[1]), _xf(e[2]), _xf(e[3]), Vector2(e[3][3], e[3][11])])
 	_water()
 	for q in Town.d.roofs:   # what stands behind a row of houses is not drawn
 		if q.x1 - q.x0 < 6 or q.z1 - q.z0 < 6: continue
@@ -140,19 +144,38 @@ func leaf_box(i: int) -> AABB:   # the door leaf in its own space
 		for o in n.find_children("*", "MeshInstance3D", true, false): var q: AABB = (o as MeshInstance3D).transform * (o as MeshInstance3D).mesh.get_aabb(); b = q if first else b.merge(q); first = false
 		_lb[i] = b
 	return _lb[i]
-func quarter(p: Vector3) -> void:   # side quarters are drawn only when one can look into them
-	var roof := p.x < 400 and p.y > Town.gh(p.z) + 5
-	var out := p.x < 400 and (p.x > 105 or (p.x < -30 and p.z > -215) or (p.x < -15 and p.z < -176 and p.z > -215))
+var vit: Array = []
+var vits: Array = []
+var vit_p := Vector3(1e9, 0, 0)
+var vit_k := ""
+func windows(p: Vector3) -> void:
+	var k := ""
+	for z in Town.d.zones: if g.has("q_" + z) and g["q_" + z].visible: k += z
+	for z in ["A", "B", "C", "D", "E", "F", "G"]: if g.has("q_" + z) and g["q_" + z].visible: k += z
+	if k == vit_k and vit_p.distance_squared_to(p) < 6: return
+	vit_k = k; vit_p = p; var n := [0, 0, 0, 0, 0, 0, 0]
+	for e in vits:
+		if e[1] != "" and not g["q_" + e[1]].visible: continue
+		var d: float = e[4].distance_to(Vector2(p.x, p.z)); if d > 220: continue
+		var i: int = e[0] if d < 42 and n[e[0]] < 60 else 6
+		vit[i].set_instance_transform(n[i], e[2] if i < 6 else e[3])
+		if i == 6: vit[6].set_instance_color(n[6], Color(e[0] / 10.0, 0, 0))
+		n[i] += 1
+	for i in 7: vit[i].visible_instance_count = n[i]
+var all := false
+const FAR := 135.0
+func quarter(p: Vector3) -> void:   # every house within this distance stands there, whichever way one looks
 	for k in Town.d.zones:
 		var q: Dictionary = Town.d.zones[k]; var dx := maxf(0, maxf(q.x0 - p.x, p.x - q.x1)); var dz := maxf(0, maxf(q.z0 - p.z, p.z - q.z1))
-		if g.has("q_" + k): g["q_" + k].visible = (dx < 95 and dz < 95) if roof else (out or (dx < 6 and dz < 6)) and ((dx < 3 and dz < 130) or (dz < 6 and dx < 120) or (dx < 30 and dz < 34))
+		if g.has("q_" + k): g["q_" + k].visible = all or dx * dx + dz * dz < FAR * FAR
 	for k in ["A", "B", "C", "D", "E", "F", "G"]:
 		var on := false
 		for L in Town.lanes:
 			if L.d != k: continue
-			var m := 85.0 if roof else 48.0 if p.x > -2 and p.x < 26 and p.z < -88 and p.z > -124 else ((70.0 if p.x > 111 else 26.0) if L.has("way") else (24.0 if Town.lane(p.x, p.z) else 9.0))
+			var m := FAR
 			if p.z > L.z0 - m and p.z < L.z1 + m and p.x > L.x0 - m and p.x < L.x1 + m: on = true; break
-		if g.has("q_" + k): g["q_" + k].visible = on
+		if g.has("q_" + k): g["q_" + k].visible = all or on
+	windows(p)
 
 func step(dt: float, main: Node) -> void:
 	t += dt; var c: Vector3 = main.cam.global_position; var P: Vector3 = main.hero.root.position

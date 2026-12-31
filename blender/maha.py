@@ -57,7 +57,10 @@ def ahsap(w,bays,kind):   # narrow wooden houses of three builds
     a,b,bz,t,cx=k.bay('boards',-w/2,-w/2+dw,.36,z2,0,1.1,2.45,0,0,'dark',deep=.28);door(k,a,b,t,.18);frame(k,a,b,bz,t,0,'timber')
     if kind==2:   # a shop: shutters let down for a counter
         x0,x1=-w/2+dw,w/2;k.box('timber',x0,x1,-.04,.1,z1,z1+.5,(1.4,1.2,1));k.poly('shop',[(x0+.1,.5,.95),(x1-.15,.5,.95),(x1-.15,.5,2.7),(x0+.1,.5,2.7)]);k.box('boards',x0,x1,0,.3,2.7,z2);k.box('boards',x1-.15,x1,0,.5,z1,z2);k.box('timber',x0+.05,x1-.1,-.62,0,.9,.97,(1.9,1.7,1.4))
-        for i in range(8):u=x0+.2+i*(x1-x0-.5)/8;k.cyl('plain',u+.1,-.3,.97,.97+R1(.1,.24),.09,.1,8,random.choice([(.5,.2,.06),(.55,.42,.12),(.12,.25,.08),(.4,.08,.05)]))
+        for i in range(7):   # on the counter: baskets of fruit, a board of loaves, scales
+            u=x0+.32+i*(x1-x0-.64)/6
+            if i==3:scales(k,u,-.18,.97);continue
+            c=[[(.80,.30,.03),(.85,.36,.05)],[(.46,.55,.10),(.52,.60,.16)],[(.55,.05,.04),(.62,.12,.05)],0,[(.50,.36,.20),(.42,.28,.13)],[(.86,.66,.08),(.80,.62,.10)],[(.16,.05,.16),(.22,.07,.2)]][i];r=[.040,.040,.038,0,.020,.036,.022][i];basket(k,u,-.18,.97,.40,.36,.12);heap(k,u,-.18,1.05,.32,.28,r,c,1,3,**(dict(n=7) if r<.03 else {}))
         k.poly('cloth',[(x0,-1.3,2.45),(x1,-1.3,2.45),(x1,0,3.0),(x0,0,3.0)],(1,1.6,1.5));k.poly('cloth',[(x0,0,2.97),(x1,0,2.97),(x1,-1.3,2.42),(x0,-1.3,2.42)],(1,1.6,1.5))
     else:wfront(k,-w/2+dw,w/2,z1,z2,0,max(1,bays-1),.9,1.5,.85,0)
     o=.8;wfront(k,-w/2,w/2,z2,z3,-o,bays,.85,1.7,.7,.55);k.poly('timber',[(-w/2,0,z2),(w/2,0,z2),(w/2,-o,z2),(-w/2,-o,z2)]);brackets(k,-w/2,w/2,o,z2,max(2,int(w/1.5)))
@@ -143,7 +146,7 @@ def ptt():   # the post and telegraph office: stone, three arches, a clock, pole
     k.box('trim',-w/2,w/2,-.12,D,-5,.36,(.8,.77,.72));a,b,bz,t,cx=k.bay(m,-1.7,1.7,.36,4.6,0,1.9,3.4,0,.7,'dark',deep=.4);door(k,a,b,t-.6,.3,(.7,.9,.8))
     for s in(-1,1):
         x0,x1=(-w/2,-1.7) if s<0 else (1.7,w/2);W=(x1-x0)/2
-        for i in(0,1):a,b,bz,t,cx=k.bay(m,x0+i*W,x0+(i+1)*W,.36,4.6,0,1.1,2.6,.9,.8,'shop' if i else None);frame(k,a,b,bz,t);grille(k,a,b,bz,bz+.9)
+        for i in(0,1):a,b,bz,t,cx=k.bay(m,x0+i*W,x0+(i+1)*W,.36,4.6,0,1.1,2.6,.9,.8,'lit' if i else None);frame(k,a,b,bz,t);grille(k,a,b,bz,bz+.9)
     k.box('trim',-w/2-.1,w/2+.1,-.2,0,4.5,4.75);
     for i in range(5):a,b,bz,t,cx=k.bay(m,-w/2+i*2,-w/2+i*2+2,4.75,ROOF,0,1.05,2.3,.75,.6);frame(k,a,b,bz,t);[k.cyl('trim',x,-.06,4.75,ROOF-.3,.09,.09,8) for x in(-w/2+i*2,)]
     k.box('trim',-2.2,2.2,-.12,.2,ROOF+.6,ROOF+1.9);k.cyl('trim',0,-.0,ROOF+1.9,ROOF+2.3,1.1,.3,10)
