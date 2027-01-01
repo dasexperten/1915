@@ -63,6 +63,22 @@ func _hands() -> void:
 	var e := InputEventMouseMotion.new(); e.relative = Vector2(100, 0); var y: float = g.yaw; Input.parse_input_event(e); await wait(0.1); ok("mouse turns the view", g.yaw < y - 0.1); g.yaw = 0.0; mouse(MOUSE_BUTTON_RIGHT, true); await wait(0.6); ok("right button aims", g.ads > 0.9); var a: int = g.S.am.revolver; mouse(MOUSE_BUTTON_LEFT, true); await wait(0.08); mouse(MOUSE_BUTTON_LEFT, false); await wait(0.2); ok("left button shoots", g.S.am.revolver == a - 1); mouse(MOUSE_BUTTON_RIGHT, false); await wait(1.8); await tap(KEY_R); await wait(2.2); ok("R reloads", g.S.am.revolver == 7)
 	await tap(KEY_H); await wait(0.8); ok("H hides the weapon", g.S.hid and g.hero.weapon == ""); await tap(KEY_H); await wait(0.8); ok("H takes it out", not g.S.hid and g.hero.weapon == "revolver"); await tap(KEY_3); await wait(0.8); ok("3 takes the knife", g.hero.weapon == "knife"); await tap(KEY_1); await wait(0.8); ok("1 takes the revolver", g.hero.weapon == "revolver"); await tap(KEY_M); await wait(0.4); ok("M opens the map", g.mode == "map" and g.hud.ui.map.visible); await tap(KEY_M); await wait(0.5); ok("M closes it", g.mode == "play"); await tap(KEY_ESCAPE); await wait(0.4); ok("Esc pauses", g.mode == "pause"); g.go_on(); await wait(0.4)
 	key(KEY_W, true); await wait(0.5); await tap(KEY_SPACE); await wait(0.1); ok("space steps aside", g.dash_t > 0 or g.busy_t > 0 or not g.hop.is_empty()); key(KEY_W, false); await wait(1.2); var dr: Dictionary = Town.d.doors[0]; g.fear = 0.0; g.hero.root.position = Town.on(dr.x + dr.nx * 1.1, dr.z + dr.nz * 1.1); await wait(0.3); ok("door: " + g.hud.ui.use.text, g.hud.ui.use.visible); key(KEY_E, true); await wait(4.6); ok("E knocks, somebody speaks", g.mode == "talk" and g.S.warned.has(0)); key(KEY_E, false); await wait(0.5); await tap(KEY_X); await wait(0.5); ok("a key ends the talk", g.mode == "play")
+	var open_n := 0
+	for i in Town.d.doors.size():
+		var q: Dictionary = Town.d.doors[i]; var l: Vector3 = (g.city.g["door%d" % i] as Node3D).global_basis.x
+		if g.city.doors.get(i, 0.0) <= 0 and absf(g.city.turned[i]) < 0.05 and absf(l.x * q.nx + l.z * q.nz) > 0.1: open_n += 1
+	ok("closed doors stand along their walls", open_n == 0)
+	# the second prompt, and the people of the street: they must really walk, those alone too, and run from shots
+	var d5: Dictionary = Town.d.doors[5]; g.fear = 0.0; g.hero.root.position = Town.on(d5.x + d5.nx * 1.1, d5.z + d5.nz * 1.1); await wait(0.4); ok("second prompt: " + g.hud.ui.use2.text, g.hud.ui.use2.visible); key(KEY_V, true); await wait(1.2); key(KEY_V, false); ok("V slips the note under the door", g.S.warned.has(5))
+	g.hero.root.position = Town.on(3.5, -60); await wait(6.0)
+	for scared: bool in [false, true]:
+		var at := {}; for c: Civ in g.crowd: if c.mate == null and c.down == 0: at[c] = [c.pos(), 0.0]
+		for i in 30:
+			if scared: g.fear = 9.0
+			await wait(0.1); for c in at: if c in g.crowd: at[c][1] += at[c][0].distance_to(c.pos()); at[c][0] = c.pos()
+		var moved := 0; for c in at: if at[c][1] > 1.0: moved += 1
+		ok("%d of %d people on their own %s" % [moved, at.size(), "run away" if scared else "walk"], at.size() > 0 and moved * 2 >= at.size())
+	g.fear = 0.0
 	var J := func(b: int, on: bool): var j := InputEventJoypadButton.new(); j.button_index = b as JoyButton; j.pressed = on; Input.parse_input_event(j)
 	var X := func(b: int, v: float): var j := InputEventJoypadMotion.new(); j.axis = b as JoyAxis; j.axis_value = v; Input.parse_input_event(j)
 	var tp := func(b: int): J.call(b, true); await wait(0.08); J.call(b, false)

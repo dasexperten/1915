@@ -95,14 +95,15 @@ func _legs(idle: float) -> void:
 			p.x = lerpf(p.x, q.x, lw); p.z = lerpf(p.z, q.z, lw); p.y += h * lw; lk[i] = angle_difference(ry, q.y) * lw
 		off[i] = 0.0 if r.deck or r.hop else Town.floor_at(p.x, p.z) - rp.y; d0 = minf(d0, off[i]); an[i] = p
 	pd = lerpf(pd, minf(0.0, d0) + idle * maxf(0.0, minf(d0, 0.2)), minf(1.0, dt * 14)); var cr := r.cw
-	hw.y += pd + idle * (1 - cr) * (0.02 if ready else 0.045) - idle * 0.014 * absf(sin(sway)) - cr * 0.34; hw.x += c0 * sw; hw.z -= s0 * sw
+	var low: float = 0.0 if r.deck or r.hop else Man.LOW.get(r.name, 0.0)
+	hw.y += pd - low + idle * (1 - cr) * (0.02 if ready else 0.045) - idle * 0.014 * absf(sin(sway)) - cr * 0.34; hw.x += c0 * sw; hw.z -= s0 * sw
 	if r.ill > 0.01: hw.y -= r.ill * (0.012 + 0.05 * maxf(0, sin(r.cl * 5.0)) * (1 - idle))
 	var hi: int = B.Hips; sk.set_bone_pose_position(hi, inv * hw)
 	var am := Vector2(r.acc.x, r.acc.z); if am.length() > 0.2: turn("Hips", (rb * Vector3(am.y, 0, -am.x)).normalized(), minf(0.16, am.length() * 0.011) * (1 - r.a * 0.5))
 	if absf(sw) > 0.001: turn("Hips", rb * Vector3(s0, 0, c0), sw * 1.5)
 	var f0 := rb * Vector3(s0, 0, c0); var r0 := rb * Vector3(c0, 0, -s0)
 	for i in 2:
-		var s: String = S2[i]; var sg := -1.0 if i else 1.0; var p: Vector3 = an[i]; var lift := p.y - rp.y; p.y += maxf(off[i], pd - 0.02)
+		var s: String = S2[i]; var sg := -1.0 if i else 1.0; var p: Vector3 = an[i]; var lift := p.y - rp.y; p.y += maxf(off[i], pd - 0.02) - low
 		if r.hop: var k := ss(0.05, 0.3, r.hop_p) * (1 - ss(0.72, 0.98, r.hop_p)); p = p.lerp(to_w * (P("Hips") + r0 * (0.42 + sg * 0.06) - U * (0.31 - 0.05 * sg)), k)
 		if not r.hop and not r.deck and absf(p.x) < 400: p.y = maxf(p.y, Town.floor_at(p.x, p.z) + 0.075 * r.hk)
 		var A := P(s + "UpLeg"); var K := P(s + "Leg"); var F := P(s + "Foot")

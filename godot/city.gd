@@ -17,6 +17,8 @@ var tram := {"z": -40.0, "v": 0.0, "d": -1.0, "wait": 7.0, "ring": 0.0}
 var tram_ob: Town.Ob
 var tram_body: AnimatableBody3D
 var doors := {}
+var shut := {}     # how each leaf stands when it is closed: along its own wall
+var turned := {}   # how far it is open
 var fx: Fx
 var gulls: Array = []
 
@@ -138,10 +140,14 @@ func _water() -> void:
 	var m := MeshInstance3D.new(); var p := PlaneMesh.new(); p.size = Vector2(2600, 410); m.mesh = p; m.position = Vector3(0, 0, -600); m.material_override = water; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(m)
 
 var _lb := {}
+var halls := {}
+func _hall(i: int, n: Node3D) -> void:   # behind the leaf a lit hallway: a picture in the frame, seen only while the door is open
+	var q := MeshInstance3D.new(); var m := QuadMesh.new(); m.size = Vector2(1.44, 2.44); q.mesh = m; var t := StandardMaterial3D.new(); t.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; t.albedo_texture = load("res://assets/hall.jpg"); t.albedo_color = Color(0.89, 0.79, 0.67)
+	q.material_override = t; q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.get_parent().add_child(q); q.transform = n.transform * Transform3D(Basis(), Vector3(0.73, 1.23, -0.055)); q.visible = false; halls[i] = q
 func leaf_box(i: int) -> AABB:   # the door leaf in its own space
 	if not _lb.has(i):
 		var n: Node3D = g["door%d" % i]; var b := AABB(); var first := true
-		for o in n.find_children("*", "MeshInstance3D", true, false): var q: AABB = (o as MeshInstance3D).transform * (o as MeshInstance3D).mesh.get_aabb(); b = q if first else b.merge(q); first = false
+		for o in n.find_children("*", "MeshInstance3D", true, false): var q: AABB = (n.global_transform.affine_inverse() * (o as MeshInstance3D).global_transform) * (o as MeshInstance3D).mesh.get_aabb(); b = q if first else b.merge(q); first = false
 		_lb[i] = b
 	return _lb[i]
 var vit: Array = []
@@ -214,4 +220,7 @@ func step(dt: float, main: Node) -> void:
 	for i in 6: if g.has("cat%d" % i): var a := sin(t * 0.21 + i * 1.7); g["cneck%d" % i].rotation.y = 0.7 * signf(a) * smoothstep(0.35, 0.6, absf(a)); if g.has("ctail%d" % i): g["ctail%d" % i].rotation.y = 0.25 * sin(t * 1.3 + i * 2)
 	for i in 3: if g.has("hneck%d" % i): g["hneck%d" % i].rotation.x = 0.06 * sin(t * 0.6 + i * 2.7) + 0.05 * sin(t * 1.7 + i)
 	if g.has("crank") and main.fear <= 0: g.crank.rotation.x += dt * 5.7
-	for i in Town.d.doors.size(): var w := float(doors.get(i, 0.0)); doors[i] = maxf(0, w - dt); var n: Node3D = g["door%d" % i]; n.rotation.y = lerpf(n.rotation.y, -1.75 if w > 0 else 0.0, minf(1, dt * 3.2))
+	for i in Town.d.doors.size():
+		var w := float(doors.get(i, 0.0)); var n: Node3D = g["door%d" % i]; doors[i] = maxf(0, w - dt)
+		if not shut.has(i): shut[i] = n.rotation.y; _hall(i, n)
+		turned[i] = lerpf(turned.get(i, 0.0), -1.75 if w > 0 else 0.0, minf(1, dt * 3.2)); n.rotation.y = shut[i] + turned[i]; halls[i].visible = absf(turned[i]) > 0.02

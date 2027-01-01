@@ -290,13 +290,13 @@ func step(dt: float) -> void:
 			_chase(dt); _cine_cam()
 		for i in range(npcs.size() - 1, -1, -1): if not _npc(npcs[i], dt): npcs[i].m.free_it(); npcs.remove_at(i)
 	elif mode == "menu": var a := now * 0.05; cam.global_position = Vector3(3 + sin(a) * 2.2, Town.gh(-222) + 5.6, -216); cam.look_at(Vector3(6 + sin(a) * 8, 22, -420)); hero.root.rotation.y = PI; hero.pose(dt, 0, 0)
-	elif mode == "talk": _talk_step(dt)
+	elif mode == "talk": _talk_step(dt); _meanwhile(dt)
 	elif mode == "dead": _taken(dt)
 	elif mode in ["sail", "end"]: _sail(dt)
 	if mode in ["play", "menu", "dead"]: _crowd_step(dt)
 	if room == "" and mode != "menu":
 		for i in range(sits.size() - 1, -1, -1): if not sits[i].sit_step(dt): sits.remove_at(i)
-	if mode in ["play", "menu"] and not ways.busy(): _apart()
+	if mode in ["play", "menu", "talk"] and not ways.busy(): _apart()
 	Town.up = false; _make_way(dt)
 	_boat(dt); sexton.look_on = mode == "play" and hero.root.position.distance_to(sexton.root.position) < 9; sexton.look = hero.root.position + Vector3.UP * 1.6
 	if mode != "talk" or tk.m != sexton: sexton.pose(dt, 0, 0)
@@ -386,9 +386,9 @@ func _apart() -> void:
 # a door that is about to open or stands open: passers-by and police walk round it
 var ajar := {}
 func _make_way(dt: float) -> void:
-	for i in Town.d.doors.size(): if float(city.doors.get(i, 0.0)) > 0 or absf(city.g["door%d" % i].rotation.y) > 0.05: ajar[i] = maxf(ajar.get(i, 0.0), 0.2)   # a talk may begin between the knock and the opening
+	for i in Town.d.doors.size(): if float(city.doors.get(i, 0.0)) > 0 or absf(city.turned.get(i, 0.0)) > 0.05: ajar[i] = maxf(ajar.get(i, 0.0), 0.2)   # a talk may begin between the knock and the opening
 	for i in ajar.keys():
-		ajar[i] -= dt; if ajar[i] < 0 and not npcs.any(func(n): return n.d == i) and absf(city.g["door%d" % i].rotation.y) < 0.05: ajar.erase(i); continue
+		ajar[i] -= dt; if ajar[i] < 0 and not npcs.any(func(n): return n.d == i) and absf(city.turned.get(i, 0.0)) < 0.05: ajar.erase(i); continue
 		var d: Dictionary = Town.d.doors[i]
 		for m in foes.filter(func(f): return not f.dead).map(func(f): return f.m) + crowd.filter(func(c): return c.down == 0).map(func(c): return c.m):
 			var p: Vector3 = m.root.position; var v := Vector3(p.x - d.x, 0, p.z - d.z); var L := v.length()
@@ -631,6 +631,11 @@ func _head(m: Man) -> Vector3: return m.body.where("Head") + Vector3.UP * 0.075
 func hush() -> void:
 	if mode != "talk" or tk.t < 0.35: return
 	var q := tk; snd.stop(q.v); say_t = 0.01; hero.show_it(true); show_mode("play"); cd = 0.35; cam.attributes = null; if q.done.is_valid(): q.done.call()
+# while somebody talks the street behind them lives on; the police wait where they are
+func _meanwhile(dt: float) -> void:
+	for f in foes: if not f.dead: f.m.pose(dt, 0, 0)
+	for n in npcs: if n.m != tk.get("m"): n.m.pose(dt, 0, 0)
+	if room == "": for i in range(crowd.size() - 1, -1, -1): var c: Civ = crowd[i]; if not c.step(dt): c.part(); c.gone(); crowd.remove_at(i)
 func _talk_step(dt: float) -> void:
 	var m: Man = tk.m; tk.t += dt; var y := m.root.rotation.y; var f := Vector3(sin(y), 0, cos(y)); var s := Vector3(cos(y), 0, -sin(y)); tk.h = tk.h.lerp(_head(m), minf(1, dt * 3)); var D: float = 1.02 - minf(0.14, tk.t * 0.02); cam.global_position = tk.h + f * D + s * 0.3 + Vector3.UP * 0.02; cam.look_at(tk.h + s * 0.075 - Vector3.UP * 0.035); cam.fov = 32
 	if cam.attributes == null: var a := CameraAttributesPractical.new(); a.dof_blur_far_enabled = true; a.dof_blur_far_distance = 1.6; a.dof_blur_far_transition = 2.5; a.dof_blur_amount = 0.09; cam.attributes = a
@@ -666,7 +671,9 @@ func _npc(n: Dictionary, dt: float) -> bool:   # out to the threshold, a word, b
 	var m: Man = n.m; var sp := 0.0
 	if n.ph == 0:
 		n.k = minf(1, n.k + dt / 0.75); sp = 0.9; if n.k >= 1: n.ph = 1; talk(m, "d%d" % n.d, Town.d.lines[n.d])
-	elif n.ph == 1: n.t -= dt; if n.t < 0 and mode == "play": n.ph = 2
+	elif n.ph == 1:
+		n.t -= dt
+		if n.t < 0 and mode == "play": n.ph = 2   # on a line of its own: what follows would otherwise belong to this condition
 	else: n.k = maxf(0, n.k - dt / 0.9); sp = 0.8; if n.k < 0.45: city.doors[n.d] = 0.0
 	m.root.position = (n.a as Vector3).lerp(n.z, n.k); m.look_on = true; m.look = hero.root.position + Vector3.UP * 1.6; m.pose(dt, sp if mode == "play" else 0.0, 0, 0, 0, -1 if n.ph == 2 else 1); return n.ph < 2 or n.k > 0
 

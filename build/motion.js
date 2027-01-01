@@ -36,6 +36,8 @@ function glance(r,dt,yaw){const h=r.b.Head;if(!h)return;let w=0,p=0;const L=r.lo
   const k=Math.min(1,dt*(L?5:3));r.hy=(r.hy||0)+(w-(r.hy||0))*k;r.hx=(r.hx||0)+(p-(r.hx||0))*k;if(Math.abs(r.hy)+Math.abs(r.hx)<.01)return;const y=yaw+r.hy;ax.set(-Math.cos(y),0,Math.sin(y));
   for(const[b,m]of[[r.b.neck||r.b.Neck,.4],[h,.6]]){turn(b,UP,r.hy*m);turn(b,ax,r.hx*m)}}
 
+// how far the soles of some models hang above the ground in the calm pose, in metres, measured on the shoes; the same as in man.gd
+const LOW={polis2:.04,m_printer:.04,w_sephardic:.03,w_matron:.03,m_waiter:.03,m_priest:.03,hafiye:.03,w_widow:.02,w_student:.02,w_seamstress:.02,w_nurse:.02,w_grandmother:.02,m_dervish:.02,anahit:.02};
 const BL=r=>r.weapon==='sabre'||r.weapon==='knife',X=new V,Y=new V,M=new THREE.Matrix4;
 const basis=(o,dir,roll=0)=>{X.crossVectors(UP,dir).normalize();Y.crossVectors(dir,X).normalize();M.makeBasis(X,Y,dir);o.quaternion.setFromRotationMatrix(M);if(roll)o.rotateZ(roll)}; // +z of the weapon follows dir
 const NAT={walkw:.9,walk:.69,run:5.76,crouch:1.35};             // metres per second the clips were recorded at
@@ -87,7 +89,7 @@ export function pose(r,dt,sp,aim,pitch=0,crouch=0,rel=1){
       const lift=p.y-py,gy=V0||r.deck?0:ground.floor(p.x,p.z)-py;p.off=gy;p.lift=lift;d0=Math.min(d0,gy);
       const dn=lift<.165*r.hk;if(dn&&!p['d'+0]&&r['up'+i]&&spd>.5)r.onStep?.(i,p,spd);r['up'+i]=!dn&&lift>.18*r.hk||(!dn&&r['up'+i])}
     const drop=Math.min(0,d0)+idle*Math.max(0,Math.min(d0,.2));r.pd=lerp(r.pd||0,drop,Math.min(1,dt*14));
-    H.getWorldPosition(hw);const cr=(r.cw||0);hw.y+=r.pd+idle*(1-cr)*(r.gun&&!r.calm?.02:.045)-idle*.014*Math.abs(Math.sin(swayT))-cr*.34;hw.x+=c0*sw;hw.z-=s0*sw;
+    H.getWorldPosition(hw);const cr=(r.cw||0);const low=r.deck||V0?0:LOW[r.name]||0;hw.y+=r.pd-low+idle*(1-cr)*(r.gun&&!r.calm?.02:.045)-idle*.014*Math.abs(Math.sin(swayT))-cr*.34;hw.x+=c0*sw;hw.z-=s0*sw;
     if(!V0&&!idle0(idle)&&crouch<.5&&r.act.walk&&W.walk>.3){const sx=an[0].x-an[1].x,sz=an[0].z-an[1].z,s2=Math.min(.95,Math.hypot(sx,sz))/2,L=.9*r.hk;hw.y-=(L-Math.sqrt(Math.max(.01,L*L-s2*s2)))*.62*W.walk/(W.walk+(W.idle||0)+(W.run||0)+.001)}   // the body sinks a little at the full stride and rises over the standing leg
     if(V0){const k=Math.sin(Math.PI*V0.p);hw.y+=k*.06}
     r.lm=lerp(r.lm||0,cl((an[1].lift-an[0].lift)/.16,-1,1)*(1-idle),Math.min(1,dt*13));   /* hurt: he sinks when the weight comes on the left leg */
@@ -97,7 +99,7 @@ export function pose(r,dt,sp,aim,pitch=0,crouch=0,rel=1){
     if(sw)turn(H,t3.set(s0,0,c0),sw*1.5);
     for(let i=0;i<2;i++){const s=SIDES[i],p=an[i],sg=i?-1:1;wp(b[s+'UpLeg'],A);wp(b[s+'Leg'],B);wp(b[s+'Foot'],C);
       pol.copy(B).sub(t1.copy(A).add(C).multiplyScalar(.5)).normalize().multiplyScalar(.5);pol.x+=lerp(s0,sf,.4)*.6;pol.z+=lerp(c0,cf,.4)*.6;pol.x+=c0*sg*cr*.35;pol.z-=s0*sg*cr*.35;
-      p.y+=Math.max(p.off,r.pd-.02);
+      p.y+=Math.max(p.off,r.pd-.02)-low;
       if(V0){const k=ss(.05,.3,V0.p)*(1-ss(.72,.98,V0.p));t2.set(s0*(.05+.3*(V0.p-.4)),0,c0*(.05+.3*(V0.p-.4)));t2.x+=c0*(.42+sg*.06);t2.z-=s0*(.42+sg*.06);wp(H,t3).add(t2);t3.y-=.31-.05*sg;p.lerp(t3,k)}
       reach(b[s+'UpLeg'],b[s+'Leg'],b[s+'Foot'],p,pol,1);
       // the sole follows the street

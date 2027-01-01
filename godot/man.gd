@@ -60,6 +60,8 @@ var rw := 0.0
 var bolt := 0.0
 var cq := 0.0
 var wl := 0.0
+# how far the soles of some models hang above the ground in the calm pose, in metres, measured on the shoes
+const LOW := {"polis2": 0.04, "m_printer": 0.04, "w_sephardic": 0.03, "w_matron": 0.03, "m_waiter": 0.03, "m_priest": 0.03, "hafiye": 0.03, "w_widow": 0.02, "w_student": 0.02, "w_seamstress": 0.02, "w_nurse": 0.02, "w_grandmother": 0.02, "m_dervish": 0.02, "anahit": 0.02}
 var wall := false
 var sw := 0.0
 var sw_to := ""

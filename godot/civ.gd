@@ -112,7 +112,9 @@ func step(dt: float) -> bool:
 	else: want = 0.9 if hurt else v
 	sp = lerpf(sp, want, minf(1, dt * 5))
 	if (talk or pt > 0 or bark > 0) and not run: m.face_to(atan2(P.x - p.x, P.z - p.z), dt, 4)
-	elif mate: var a := atan2(mate.pos().x - p.x, mate.pos().z - p.z); m.face_to(a, dt, 4); if sp > 0.05: p = Town.walk(p, sin(a) * sp, cos(a) * sp, dt)
+	elif mate:
+		var a := atan2(mate.pos().x - p.x, mate.pos().z - p.z); m.face_to(a, dt, 4)
+		if sp > 0.05: p = Town.walk(p, sin(a) * sp, cos(a) * sp, dt)   # on a line of its own: what follows would otherwise belong to this condition
 	elif sp > 0.05:
 		if not ln.is_empty() and ((p.z < ln.z0 + 1.5 + turn and d < 0) or (p.z > ln.z1 - 1.5 - turn and d > 0)):
 			if run: cow = randf_range(4, 8)
@@ -146,7 +148,9 @@ func sit_step(dt: float) -> bool:
 	var w := 0.0
 	if post.has("haul"):   # a porter carries crates to the ship and walks back with an empty back
 		var H: Array = post.haul; var to: Array = H[1] if u < 1 else H[0]; var e := Vector2(to[0] - p.x, to[1] - p.z)
-		if stop > 0: stop -= dt; m.stoop = sin(PI * clampf(1 - stop / 2.6, 0, 1)) * 1.5; if stop <= 1.3: m.carry = "load" if u < 1 else ""; m.hunch = 0.62 if u < 1 else 0.0
+		if stop > 0:
+			stop -= dt; m.stoop = sin(PI * clampf(1 - stop / 2.6, 0, 1)) * 1.5
+			if stop <= 1.3: m.carry = "load" if u < 1 else ""; m.hunch = 0.62 if u < 1 else 0.0
 		elif e.length() < 0.2: u = 1 if u < 1 else 0; stop = 2.6
 		elif D > 1.1: w = 0.85 if u < 1 else 1.25; var a := atan2(e.x, e.y); m.face_to(a, dt, 5); m.root.position = Town.walk(p, sin(a) * w, cos(a) * w, dt)
 	elif post.has("organ"): var a: float = g.city.g.crank.rotation.x; var r := m.root.rotation.y; var f := Vector3(sin(r), 0, cos(r)); var x := Vector3(cos(r), 0, -sin(r)); var y: float = g.city.g.laterna.global_position.y; m.hold = [p + x * 0.43 + f * 0.38 + Vector3.UP * (y + 1.08 - p.y), p - x * 0.50 + f * (0.32 + 0.09 * sin(a)) + Vector3.UP * (y + 1.15 + 0.09 * cos(a) - p.y)]; m.lean = 0.10 + sin(a) * 0.02

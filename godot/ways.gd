@@ -217,7 +217,9 @@ func story(dt: float) -> void:   # the second prompt, and what he has achieved w
 	if n.is_empty(): use2_t = 0
 	else:
 		ui.use2.text = ("Hold L1. " if g.pad else "Hold V. ") + n.t
-		if g.keys.get(KEY_V, false): use2_t += dt; if use2_t > n.d: use2_t = 0; g.keys[KEY_V] = false; n.f.call()
+		if g.keys.get(KEY_V, false):
+			use2_t += dt
+			if use2_t > n.d: use2_t = 0; g.keys[KEY_V] = false; n.f.call()
 		else: use2_t = 0
 		var w: float = g.hud.F.b.get_string_size(ui.use2.text, 0, -1, 17).x; ui.ub2.position.x = -w / 2; ui.ub2.size.x = w * minf(1, use2_t / n.d) if not n.is_empty() else 0.0
 	var p := P(); if g.room == "" and not busy():
