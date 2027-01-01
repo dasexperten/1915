@@ -1,0 +1,5 @@
+// Walks along every joined pair of road points at real walking speed and real frame time; long steps jump over places where one gets caught   (must say stuck 0)
+import{g,b}from'./lib.mjs';await g.waitForFunction('window.__rs.town&&__rs.rooms()',{timeout:120000});
+let n=0,stuck=0,list=[];const N=await g.evaluate(()=>__rs.NAV.N.length);
+for(let f=0;f<N;f+=20){const r=await g.evaluate((f,e)=>{const r=__rs,{N}=r.NAV,V=r.P.constructor,out={n:0,bad:[]};for(let i=f;i<Math.min(e,N.length);i++)for(let k=0;k<N.length;k++){const A=N[i],B=N[k],L=Math.hypot(A.x-B.x,A.z-B.z);if(i===k||A.x>330||B.x>330||L<1.2||L>12||!r.clear(A,B)||!r.cover.free(A.x,A.z)||!r.cover.free(B.x,B.z))continue;out.n++;const p=new V(A.x,0,A.z);let w=B,j=0;const m=L/.03*3+200;for(;j<m&&Math.hypot(p.x-B.x,p.z-B.z)>.8;j++){if(j%6===0)w=r.cover.way(p,B.x,B.z);const d=Math.hypot(w.x-p.x,w.z-p.z)||1;r.walk(p,(w.x-p.x)/d*1.8,(w.z-p.z)/d*1.8,.0167)}if(j>=m)out.bad.push([A.x,A.z,B.x,B.z,p.x,p.z].map(v=>+v.toFixed(1)).join(' '))}return out},f,f+20);n+=r.n;stuck+=r.bad.length;list.push(...r.bad)}
+console.log(JSON.stringify({walks:n,stuck,list:list.slice(0,40)}));await b.close();process.exit(stuck?1:0)

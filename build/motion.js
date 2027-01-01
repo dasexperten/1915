@@ -51,8 +51,8 @@ export function pose(r,dt,sp,aim,pitch=0,crouch=0,rel=1){
   if(!r.hk){const s=r.name;r.hk=cl((H.getWorldPosition(tp).y-root.position.y)/.985,.8,1.1);r.st??=0;void s}
   back(r);let warp=1;
   if(!r.busy){let sd='idle';if(!r.gun&&!r.carry&&!r.hold&&!r.jug&&!r.close&&!r.lod&&!(r.cw>.1)){if(r.tn&&(r.say||r.chat))sd='talk';else if(r.ls&&r.tn)sd='listen';if(sd!=='idle'&&!r.act[sd])r.extra(sd,sd==='talk'?r.tn:'listen')}
-    const t=crouch>.5?'crouch':sp<.15?sd:sp<2.7?'walk':'run';let s=0;for(const n in r.act){W[n]=(W[n]||0)+((n===t?1:0)-(W[n]||0))*Math.min(1,dt*9);s+=W[n]}warp=0;
-    for(const n in r.act){const w=W[n]/s;r.act[n].setEffectiveWeight(w);if(n==='idle'||n==='talk'||n==='listen'){warp+=w;continue}const want=Math.max(sp,.12)/((n==='walk'&&NAT[r.wn]||NAT[n])*r.hk),CY=n==='walk'?r.wn==='walkw'?.967:1.39:0,ts=CY?cl(CY/cl(1.18-.10*sp,.8,1.15),.7,1.75)*Math.min(1,.45+sp*.9):cl(want**.58,n==='run'?.62:.35,n==='run'?1.3:2.1);r.act[n].timeScale=n==='crouch'&&sp<.15?0:ts*(rel<0?-1:1);warp+=w*cl(want/ts,.35,CY?1.95:1.85)}
+    const t=crouch>.5?'crouch':sp<.15?sd:sp<2.7?'walk':'run';let s=0;for(const n in r.act){W[n]=(W[n]||0)+((n===t?1:0)-(W[n]||0))*Math.min(1,dt*9);s+=W[n]}warp=0;r.leg=0;
+    for(const n in r.act){const w=W[n]/s;r.act[n].setEffectiveWeight(w);if(n==='idle'||n==='talk'||n==='listen'){warp+=w;continue}const want=Math.max(sp,.12)/((n==='walk'&&NAT[r.wn]||NAT[n])*r.hk),CY=n==='walk'?r.wn==='walkw'?.967:1.39:0,ts=CY?cl(CY/cl(1.18-.10*sp,.8,1.15),.7,1.75)*Math.min(1,.45+sp*.9):cl(want**.58,n==='run'?.62:.35,n==='run'?1.3:2.1);r.act[n].timeScale=n==='crouch'&&sp<.15?0:ts*(rel<0?-1:1);const wp1=cl(want/ts,.35,CY?1.95:1.85);warp+=w*wp1;r.leg+=w*ts*wp1*(n==='walk'&&NAT[r.wn]||NAT[n])*r.hk/* metres per second the feet cover */}
     r.act_idle=W.idle/s;r.act.idle.timeScale=0;r.act.idle.time=3.83+.1*Math.sin(r.cl*.8)}
   else r.act_idle=0;
   r.mx.update(dt);keep(r);

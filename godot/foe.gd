@@ -220,7 +220,7 @@ func _step(dt: float) -> bool:
 		t = Vector2(goal.x, goal.z)
 	var end := t; hopt -= dt
 	if me.distance_to(t) > 1.0:
-		if hopt < 0 or way == Vector2.INF or me.distance_to(way) < 0.4: hopt = randf_range(0.3, 0.45); way = Town.way(me, Town.route(me, t))
+		if hopt < 0 or way == Vector2.INF or me.distance_to(way) < 0.4: hopt = randf_range(0.3, 0.45); way = Town.way(me, t)
 		t = way
 	var v := t - me; var gd := v.length(); var ge := me.distance_to(end); var stop := (1.25 if rush else 0.35) if kind == "sabre" else ((0.12 if st == "go" else 0.16) if smart and st != "open" else 0.4)
 	var want: float = k.sp * (1.0 if alert else 0.4) * fast * (0.45 if sup > 0 and fast == 1 else 1.0) if ge > stop and not (sus > 0.25 and not alert) and fl <= 0 and aim <= 0 and pt <= 0.2 and mel <= 0 else 0.0; sp = lerpf(sp, want, minf(1, dt * 8))

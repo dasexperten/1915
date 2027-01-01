@@ -1,0 +1,7 @@
+// Thousands of short walks: first two seconds blindly in any direction, against walls, corners and stalls, then from there to some place near   (must say stuck 0)
+import{g,b}from'./lib.mjs';await g.waitForFunction('window.__rs.town&&__rs.rooms()',{timeout:120000});
+let n=0,stuck=0;const list=[];for(let f=0;f<+(process.env.N||20);f++){const r=await g.evaluate(()=>{const r=__rs,V=r.P.constructor,L=r.LANES.filter(l=>l.x0<330),out={n:0,bad:[]},R=Math.random,ok=(x,z)=>r.inside(x,z,.42)&&r.cover.free(x,z);
+  const any=()=>{for(;;){const l=L[Math.floor(R()*L.length)],x=l.x0+R()*(l.x1-l.x0),z=l.z0+R()*(l.z1-l.z0);if(ok(x,z))return new V(x,0,z)}},end=p=>{for(;;){const x=p.x+(R()-.5)*60,z=p.z+(R()-.5)*60;if(ok(x,z))return{x,z}}};
+  for(let i=0;i<500;i++){const p=any(),t=end(p);for(let k=0;k<3;k++){const a=R()*6.283;for(let j=0;j<40;j++)r.walk(p,Math.cos(a)*4.3,Math.sin(a)*4.3,.0167)}const a=[p.x,p.z];let w=t,ox=p.x,oz=p.z,ok=0;for(let j=0;j<20000;j++){if(Math.hypot(p.x-t.x,p.z-t.z)<1.6){ok=1;break}if(j%300===299){if(Math.hypot(p.x-ox,p.z-oz)<1)break;ox=p.x;oz=p.z}if(j%5===0)w=r.cover.way(p,t.x,t.z);const d=Math.hypot(w.x-p.x,w.z-p.z)||1;r.walk(p,(w.x-p.x)/d*4.3,(w.z-p.z)/d*4.3,.0167)}
+    out.n++;if(!ok)out.bad.push([p.x,p.z,t.x,t.z,'from',...a].map(v=>v.toFixed?+v.toFixed(3):v).join(' '))}return out});n+=r.n;stuck+=r.bad.length;list.push(...r.bad)}
+console.log(JSON.stringify({walks:n,stuck,list:list.slice(0,25)},null,1));await b.close();process.exit(stuck?1:0)

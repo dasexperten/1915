@@ -91,6 +91,7 @@ func _hands() -> void:
 func _end(m: String) -> void:
 	print("BOT ", m, " t ", roundi(t), " kills ", g.S.kills, " arrests ", deaths, " z ", roundi(g.hero.root.position.z), " real s ", (Time.get_ticks_msec() - t0) / 1000); kind = "done"; if watch: watch.tell()
 	get_tree().quit()
+var hop := Vector2.INF
 func _play(dt: float) -> void:
 	t += dt; n += 1; var P: Vector3 = g.hero.root.position; g.keys.clear(); g.firing = false
 	if n % 1500 == 0: print("t ", roundi(t), " z ", roundi(P.z), " hp ", roundi(g.S.hp), " got ", g.S.got, " hold ", roundi(g.S.hold), " police ", g.foes.size(), " people ", g.crowd.size())
@@ -116,7 +117,10 @@ func _play(dt: float) -> void:
 		if w[3] == "peb" and Vector2(P.x, P.z).distance_to(to) < 4 and t - q_t > 25: g.ways.noise(a3); g.quests.pebble(a3)   # he throws the pebble
 	if mine != "" or far:
 		if mine == "" and g.S.got: to = Vector2(-2, -200)
-		var p2 := Vector2(P.x, P.z); to = Town.way(p2, Town.route(p2, to))
+		var p2 := Vector2(P.x, P.z); if n % 8 == 0 or hop == Vector2.INF or p2.distance_to(hop) < 0.6: hop = Town.way(p2, to)
+		to = hop
+	else: hop = Vector2.INF
+	if g.room != "": mine = "Go"; to = Vector2(Town.d.rx[g.room], Town.d.rz - 0.9)   # he got into a house: out again
 	if n % 45 == 0: side = (-side if side != 0 else 1.0) if Vector2(P.x, P.z).distance_to(l) < 0.4 else 0.0; l = Vector2(P.x, P.z)
 	if e and D < 45:
 		var v: Vector3 = e.pos() + Vector3.UP * 1.2 - g.cam.global_position; g.yaw = atan2(-v.x, -v.z) + randf_range(-0.012, 0.012); g.pit = asin(clampf(v.normalized().y, -1, 1)); g.keys.ads = true; if n % 4 == 0: g.shoot()

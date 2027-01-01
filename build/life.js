@@ -19,7 +19,7 @@ export function makeLife(scene,W,{snd,skiff,touch}){
   const ear={x:0,z:0};const vol=(x,z,r=26)=>cl(1.1-Math.hypot(x-ear.x,z-ear.z)/r,0,1);
 
   // ---------- the tram: runs up and down the Grande Rue, waits at the stops, brakes and rings for anyone on the rails
-  const tram=W.tram,T={z:-40,v:0,d:-1,wait:7,ring:0,stop:-1};const STOPS=[-8,-62,-112,-160],box=tram&&{x:0,z:-40,hx:1.25,hz:4.75,y0:0,y1:40};let tl=null;if(tram){obst.push(box);tl=[0,33,-45];lamps.push(tl)}
+  const tram=W.tram,T={z:-40,v:0,d:-1,wait:7,ring:0,stop:-1};const STOPS=[-8,-62,-112,-160],box=tram&&{x:0,z:-40,hx:1.25,hz:4.75,y0:0,y1:40,move:1};let tl=null;if(tram){obst.push(box);tl=[0,33,-45];lamps.push(tl)}
   const tramStep=(dt,c)=>{if(!tram)return;const ahead=(p,L)=>{const q=(p.z-T.z)*T.d;return q>3.6&&q<L&&Math.abs(p.x-cx(p.z))<1.75};
     let hold=c.fear>0&&Math.abs(c.P.z-T.z)<60;if(c.mode==='play'){if(ahead(c.P,15)){hold=1;if((T.ring-=dt)<0){T.ring=1.6;snd.play('tram',.8,{x:0,z:T.z},{far:1.8})}}for(const p of c.near)if(ahead(p,10))hold=1}
     if(T.wait>0){T.wait-=dt;T.v=Math.max(0,T.v-dt*3);if(T.wait<=0){snd.play('tram',.7,{x:0,z:T.z},{far:1.8})}}

@@ -63,6 +63,7 @@ var cam_y := 0.0
 var back_t := 0.0
 var dare_t := 0.0
 var use_t := 0.0
+var use_n := ""
 var pull := {}
 var end_t := 0.0
 var pro_t := 0.0
@@ -574,7 +575,7 @@ func _crowd_step(dt: float) -> void:
 			elif not ln.is_empty(): z = randf_range(ln.z0 + 2, ln.z1 - 2)
 			var o := randf_range(0.3, ln.h - 0.8) if not ln.is_empty() else Town.wid(z, s) - randf_range(1, minf(3.4, Town.wid(z, s) * 0.7)); var x: float = ln.x + s * o if not ln.is_empty() else Town.cx(z) + s * o
 			var twin := func(c): return c.m.name == n and Vector2(c.pos().x - x, c.pos().z - z).length() < 30
-			if (menu or Vector2(x - P.x, z - P.z).length() > (5 if crowd_t < 3 else 13)) and not crowd.any(twin) and not sits.any(twin):
+			if (menu or Vector2(x - P.x, z - P.z).length() > (5 if crowd_t < 3 else 13)) and not crowd.any(twin) and not sits.any(twin) and not Town.stuck_in(Town.push(Town.on(x, z)), 0.3):
 				var c := Civ.new(); c.g = self; c.m = Man.new(n); c.m.root.position = Town.push(Town.on(x, z)); c.m.dress(); if c.m.new_face() > 0 and randf() < 0.6 or had: c.m.dye(randi() % 42)
 				c.ln = ln; c.s = s; c.o = o; c.d = -1.0 if randf() < 0.5 else 1.0; c.v = 0.75 if n in ["w_grandmother", "m_poet"] else randf_range(1, 1.45); c.stop = randf_range(3, 14) if randf() < 0.3 else 0.0; c.tells = n in ["m_clerk", "m_sailor", "m_levantine", "m_grocer", "w_lady", "m_hamal"] and randf() < 0.5; c.m.on_step = func(p, v): if p.distance_squared_to(hero.root.position) < 200: snd.play("run" if v > 3 else "step", 0.18, p)
 				crowd.append(c)
@@ -793,6 +794,7 @@ func _story(dt: float) -> void:
 	for i in Town.d.caches.size(): city.g["box%d" % i].visible = not S.cc.has(i)
 	var n := near(); var u: Label = hud.ui.use; u.visible = not n.is_empty(); hud.ui.ub.visible = u.visible
 	if n.is_empty(): use_t = 0; pull = {}; return
+	if n.t != use_n: use_n = n.t; use_t = 0   # something else to do: it starts from the beginning
 	u.text = ("Hold △. " if pad else "Hold E. ") + n.t; var uw: float = hud.F.b.get_string_size(u.text, 0, -1, 17).x
 	if keys.get(KEY_E, false):
 		pull = n.get("p", {}); var there: bool = pull.is_empty() or Vector2(pull.x - P.x, pull.z - P.z).length() < 0.28; use_t += dt if there else dt * 0.5

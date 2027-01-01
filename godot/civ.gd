@@ -41,8 +41,11 @@ func pos() -> Vector3: return m.root.position
 var errand := Vector3.INF
 var errand_f := Callable()
 var errand_t := 0.0
+var errand_n := 99.0   # when he last looked for his way, and where it leads next
+var errand_w := Vector2.ZERO
 func _errand(dt: float) -> bool:
-	var p := pos(); errand_t += dt; stop = 0; mate = null; m.chat = false; var a := Vector2(p.x, p.z); var t := Vector2(errand.x, errand.z); var w := Town.way(a, Town.route(a, t)); var b := atan2(w.x - a.x, w.y - a.y); sp = lerpf(sp, 4.3, minf(1, dt * 4)); m.root.position = Town.walk(p, sin(b) * sp, cos(b) * sp, dt); m.face_to(b, dt, 7); m.look_on = false; m.lod = p.distance_to(g.hero.root.position) > 26; m.pose(dt, sp, 0)
+	var p := pos(); errand_t += dt; stop = 0; mate = null; m.chat = false; var a := Vector2(p.x, p.z); var t := Vector2(errand.x, errand.z); if errand_t - errand_n > 0.25 or errand_t < errand_n or a.distance_to(errand_w) < 0.4: errand_n = errand_t; errand_w = Town.way(a, t)
+	var w := errand_w; var b := atan2(w.x - a.x, w.y - a.y); sp = lerpf(sp, 4.3, minf(1, dt * 4)); m.root.position = Town.walk(p, sin(b) * sp, cos(b) * sp, dt); m.face_to(b, dt, 7); m.look_on = false; m.lod = p.distance_to(g.hero.root.position) > 26; m.pose(dt, sp, 0)
 	if a.distance_to(t) < 2.2 or errand_t > 22: errand = Vector3.INF; errand_t = 0; stop = 4; errand_f.call()
 	return true
 func gone() -> void: m.free_it(); if pool: pool.queue_free()
