@@ -59,6 +59,8 @@ var rl := -1.0
 var rw := 0.0
 var bolt := 0.0
 var cq := 0.0
+var wl := 0.0
+var wall := false
 var sw := 0.0
 var sw_to := ""
 var sup := 0.0
@@ -195,7 +197,7 @@ func pose(dt: float, speed: float, aim: float, p := 0.0, crouch := 0.0, rel := 1
 	sp = speed
 	for i in 2: var h := dt / 2; fv = (fv - fl * 150 * h) * (1 - 13 * h); fl += fv * h; kv = (kv - kick * 210 * h) * (1 - 17 * h); kick += kv * h
 	stab = maxf(0, stab - dt / 0.46); par = maxf(0, par - dt / 0.42); cut = maxf(0, cut - dt / 0.8); gs = lerpf(gs, 1.0 if env.size() > 0 or chat else 0.0, minf(1, dt * 4))
-	guard = lerpf(guard, 1.0 if weapon == "knife" else 0.0, minf(1, dt * 10)); cq = lerpf(cq, 1.0 if crouch > 0.5 and weapon != "" and not blade() and busy == "" else 0.0, minf(1, dt * 7))
+	wl = lerpf(wl, 1.0 if wall else 0.0, minf(1, dt * 18)); guard = lerpf(guard, 1.0 if weapon == "knife" else 0.0, minf(1, dt * 10)); cq = lerpf(cq, 1.0 if crouch > 0.5 and weapon != "" and not blade() and busy == "" else 0.0, minf(1, dt * 7))
 	rw = Body.ss(0, 0.1, rl) * (1 - Body.ss(0.9, 1, rl)) if rl >= 0 and rl < 1 and not blade() else 0.0
 	if busy == "" and not dead:
 		var t := "crouch" if crouch > 0.5 else ("idle" if speed < 0.15 else ("walk" if speed < 2.7 else "run"))
@@ -231,6 +233,7 @@ func things(dt: float) -> void:
 			"sabre": d = (hd + f * 0.6).normalized() if busy == "slash" else (hd * 0.35 + Vector3.UP + f * 0.35).normalized()
 			"rifle": d = (f * 0.45 - rt * 0.75 + Vector3.UP * 0.55).normalized().lerp(aim_d, maxf(a, rw * 0.6)); d = (d + Vector3.UP * kick * 0.12).normalized(); roll = -rw * 0.5 - (0.35 * sin(PI * clampf((1 - bolt) * 1.1, 0, 1)) if bolt > 0 else 0.0)
 			_: d = (hd - Vector3.UP * 0.25).normalized().lerp(aim_d, a); d = (d.normalized().lerp((f * 0.55 + Vector3.UP * 0.6 - rt * 0.35).normalized(), rw) + Vector3.UP * kick * 0.55).normalized(); roll = -rw * 0.7
+		if wl > 0.01 and not blade(): d = d.lerp((Vector3.UP - f * 0.06 - rt * 0.10).normalized(), wl).normalized()   # a wall right before him: the barrel goes up
 		var x := Vector3.UP.cross(d); x = x.normalized() if x.length() > 0.02 else rt; gun.global_transform = Transform3D(Basis(x, d.cross(x).normalized(), d) * Basis(Vector3.BACK, roll), grip); muzzle = grip + d * (0.82 if weapon == "rifle" else 0.2) + Vector3.UP * 0.05
 	if prop:
 		prop.visible = on and carry != ""; var bone := func(n: String) -> Vector3: return body.where(n)

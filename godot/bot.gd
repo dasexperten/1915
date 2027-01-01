@@ -29,7 +29,7 @@ func begin(a: PackedStringArray) -> void:
 	if kind == "": g.bot = null; queue_free()
 func ex(code: String) -> Variant:
 	var s := GDScript.new(); s.source_code = "extends RefCounted\nfunc run(g, b):\n\t" + code.replace("\n", "\n\t") + "\n"; var e := s.reload(); if e: print("BAD ", code); return null
-	return s.new().run(g, self)
+	return await s.new().run(g, self)
 func frame(raw: float) -> void:
 	if kind == "shots":
 		g._cine_step(raw); g.step(raw * g.slow); _eye(); if not busy: busy = true; _shots()

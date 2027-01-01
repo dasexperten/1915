@@ -49,7 +49,20 @@ func look() -> void:
 			var n: Node3D = g.city.g["door%d" % w]; if absf(n.global_position.x - p.x) > 2.5 or absf(n.global_position.z - p.z) > 2.5: continue
 			var box: AABB = g.city.leaf_box(w); for b in ["Hips", "Spine01", "Head", "LeftHand", "RightHand", "LeftLeg", "RightLeg"]:
 				var q: Vector3 = n.global_transform.affine_inverse() * bone.call(m, b); var r := 0.12 if b in ["Hips", "Spine01", "Head"] else 0.05; if box.grow(r).has_point(q): hit("door through a person", 0.1, p, L[i][1] + " " + b)
-	if g.hero.gun and g.hero.root.visible and g.hero.a > 0.5: if not Town.ray(g.hero.root.position + Vector3.UP * 1.4, g.hero.muzzle).is_empty(): hit("weapon in a wall", 0.1, g.hero.root.position, "Levon")
+	if g.hero.gun and g.hero.root.visible and g.hero.a > 0.5: _gun()
 	var cp: Vector3 = g.cam.global_position; for q in L: var m: Man = q[0]; if m != g.hero and m.root.visible and m.root.global_position.distance_to(cp) < 2.0 and Vector2(cp.x - m.root.global_position.x, cp.z - m.root.global_position.z).length() < 0.25 and cp.y < m.root.global_position.y + 1.8: hit("camera in a person", 0.1, cp, q[1])
+# how far the point is from the nearest free air: 0 when only the line to it grazes a corner
+func _depth(m: Vector3) -> float:
+	var q := PhysicsPointQueryParameters3D.new(); q.position = m
+	if Town.space.intersect_point(q, 1).is_empty(): return 0.0
+	for r in 40:
+		for k in 16: q.position = m + Vector3(cos(k * PI / 8), 0, sin(k * PI / 8)) * (r + 1) * 0.02; if Town.space.intersect_point(q, 1).is_empty(): return (r + 1) * 0.02
+	return 0.8
+# how deep the muzzle is in a wall
+func _gun() -> void:
+	var o: Vector3 = g.hero.root.position + Vector3.UP * 1.4; var m: Vector3 = g.hero.muzzle; var h := Town.ray(o, m)
+	if h.is_empty(): return
+	var deep := _depth(m); hit("weapon in a wall", deep, g.hero.root.position, "Levon %s, raised %.1f, near %s" % [g.S.w, g.hero.a, g.near_wall])
+	if OS.get_cmdline_user_args().has("guns"): print("GUN deep %.2f %s a %.2f near %s aim_t %.1f cd %.2f sp %.1f reach %.2f side %.2f up %.2f at %s n %s" % [deep, g.S.w, g.hero.a, g.near_wall, g.aim_t, g.cd, g.hero.sp, Vector2(m.x - o.x, m.z - o.z).length(), (m - o).dot(g.look_dir().cross(Vector3.UP)), m.y - o.y, o, h.normal])
 func tell() -> void:
 	print("WATCH ", frames, " frames"); for k in bad: print("WATCH %-24s %5d times, worst %.2f m: %s" % [k, bad[k].n, bad[k].deep, bad[k].where])

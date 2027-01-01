@@ -349,7 +349,8 @@ func _player(dt: float) -> void:
 	if hero.sw > 0:
 		var p0 := 1 - hero.sw; hero.sw = maxf(0, hero.sw - dt / 0.5); var p1 := 1 - hero.sw; if p0 <= 0.45 and p1 > 0.45: hero.set_gun("")
 		if p0 <= 0.62 and p1 > 0.62: hero.set_gun("" if S.hid else S.w); if not S.hid and S.w != "knife": snd.play("bolt" if S.w == "rifle" else "reload", 0.6)
-	var ch := P + Vector3.UP * 1.42; var gl := 1.25 if S.w == "rifle" else 0.95; var by := hero.root.rotation.y + hero.tw; near_wall = room == "" and S.w != "knife" and not (Town.ray(ch, ch + look_dir() * gl).is_empty() and Town.ray(ch, ch + Vector3(sin(by), 0, cos(by)) * gl).is_empty())   # where he looks, and where his body still points
+	var ch := P + Vector3.UP * 1.42; var gl := 1.25 if S.w == "rifle" else 0.95; var by := hero.root.rotation.y + hero.tw; near_wall = room == "" and S.w != "knife" and (_tight(ch, look_dir(), gl) or _tight(ch, Vector3(sin(by), 0, cos(by)), gl))   # where he looks, and where his body still points
+	hero.wall = near_wall
 	if near_wall: hero.a = move_toward(hero.a, 0.0, dt * 16)
 	if aim and near_wall: aim = false; hero.cq = 1.0   # too close to a wall: the weapon stays at his chest
 	hero.pose(dt, hero.sp, 1.0 if aim else 0.0, pit, 1.0 if crouch or dash_t > 0.05 else 0.0, -1 if step_to != Vector3.INF else rv); cd -= dt; recoil = maxf(0, recoil - dt * 0.14)
@@ -385,6 +386,7 @@ func _apart() -> void:
 # a door that is about to open or stands open: passers-by and police walk round it
 var ajar := {}
 func _make_way(dt: float) -> void:
+	for i in Town.d.doors.size(): if float(city.doors.get(i, 0.0)) > 0 or absf(city.g["door%d" % i].rotation.y) > 0.05: ajar[i] = maxf(ajar.get(i, 0.0), 0.2)   # a talk may begin between the knock and the opening
 	for i in ajar.keys():
 		ajar[i] -= dt; if ajar[i] < 0 and not npcs.any(func(n): return n.d == i) and absf(city.g["door%d" % i].rotation.y) < 0.05: ajar.erase(i); continue
 		var d: Dictionary = Town.d.doors[i]
@@ -398,6 +400,11 @@ func move() -> Vector2: return Vector2(key(KEY_D, KEY_RIGHT) - key(KEY_A, KEY_LE
 func look_dir() -> Vector3: return Vector3(-sin(yaw) * cos(pit), sin(pit), -cos(yaw) * cos(pit))
 func flat() -> Vector3: return Vector3(-sin(yaw), 0, -cos(yaw))
 
+# is there a wall before the weapon: straight ahead, and a hand's breadth to either side, for he holds it to the right of his chest
+func _tight(c: Vector3, d: Vector3, l: float) -> bool:
+	var s := d.cross(Vector3.UP).normalized(); l += 0.12 if near_wall else 0.0
+	for k: float in [0.0, -0.15, 0.15, 0.32]: if not Town.ray(c + s * k, c + s * k + d * l).is_empty(): return true
+	return false
 # the camera looks over his right shoulder; near a wall it comes closer, and he is not drawn when it would sit in his neck
 func _chase(dt: float) -> void:
 	var P := hero.root.position; if recoil > 0.001 and cd > 0: pit = clampf(pit + recoil * dt * 1.2, -0.75, 0.75)
