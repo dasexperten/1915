@@ -4,19 +4,20 @@
 import * as THREE from 'three';
 import {MV,STAND,WAY} from './moves.js';
 const V=THREE.Vector3,cl=(x,a,b)=>Math.min(b,Math.max(a,x)),lerp=(a,b,t)=>a+(b-a)*t,ss=(a,b,x)=>{x=cl((x-a)/(b-a),0,1);return x*x*(3-2*x)},rand=(a,b)=>a+Math.random()*(b-a),pick=L=>L[Math.floor(Math.random()*L.length)];
+const CHG=[.45,1.05];   // a heavy blow held back gathers force in two stages, as in Origins
 const WIND=.64,WIND_RED=1,PARRY=.34,CLOSE=6.5;
 const share=(d,t,hit,T)=>{const h=d.hit/d.T;return t<hit?t/hit*h:h+(t-hit)/Math.max(.01,T-hit)*(1-h)};
 export function makeMelee(G){
-  const M={mv:'',t:0,n:0,nt:0,queue:'',qt:0,held:-1,tgt:null,lock:false,struck:[],stam:100,tired:false,rest:0,adr:0,safe:0,crit:0,par:0,parCd:0,reel:0,turnT:0,a0:0,pull:0,late:0,fin:null,count:{hit:0,par:0,fin:0,dodge:0,hurt:0,kick:0,two:0,wind:0,over:0}};
+  const M={down:false,chg:0,mv:'',t:0,n:0,nt:0,queue:'',qt:0,held:-1,tgt:null,lock:false,struck:[],stam:100,tired:false,rest:0,adr:0,safe:0,crit:0,par:0,parCd:0,reel:0,turnT:0,a0:0,pull:0,late:0,fin:null,count:{hit:0,par:0,fin:0,dodge:0,hurt:0,kick:0,two:0,wind:0,over:0}};
   const flat=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),hero=()=>G.hero,sab=()=>G.S.w==='sabre',dry=()=>G.snd.play('dry',.25);
-  M.reset=()=>{Object.assign(M,{mv:'',t:0,n:0,queue:'',held:-1,tgt:null,lock:false,stam:100,tired:false,adr:0,safe:0,crit:0,par:0,reel:0,late:0,fin:null});const h=hero();if(h){h.mv=null;h.mw=0;h.duel=false}};
+  M.reset=()=>{Object.assign(M,{down:false,chg:0,mv:'',t:0,n:0,queue:'',held:-1,tgt:null,lock:false,stam:100,tired:false,adr:0,safe:0,crit:0,par:0,reel:0,late:0,fin:null});const h=hero();if(h){h.mv=null;h.mw=0;h.duel=false}};
   M.on=()=>G.mode==='play'&&!G.S.rm&&!G.S.hid&&(G.S.w==='knife'||G.S.w==='sabre');
   M.near=r=>G.foes.filter(f=>!f.dead&&f.see>.2&&Math.abs(f.p.y-G.P.y)<1.6&&flat(f.p,G.P)<r);
   M.fighting=()=>M.on()&&M.near(CLOSE+1.5).length>0;
-  M.acting=()=>M.mv!=='';
+  M.acting=()=>M.mv!=='';M.stage=()=>(M.chg>=CHG[0]?1:0)+(M.chg>=CHG[1]?1:0);
   // ---------- what the player asks for
-  M.press=()=>{if(M.on())M.held=0};
-  M.release=()=>{if(M.held>=0&&M.held<.26&&M.on())M.ask('light');M.held=-1};
+  M.press=()=>{if(M.on()){M.held=0;M.down=true}};
+  M.release=()=>{M.down=false;if(M.held>=0&&M.held<.26&&M.on())M.ask('light');M.held=-1};
   M.ask=k=>{if(M.reel>0)return;M.queue=k;M.qt=.32};
   M.parry=()=>{if(!M.on()||M.reel>0||M.parCd>0||M.fin)return;if(M.mv&&M.t<MV[M.mv].hit&&MV[M.mv].heavy)return;begin('par');M.par=PARRY;M.parCd=.55;G.snd.play('cloth',.6);
     for(const f of M.near(3.2)){const b=f.bl;if(b&&!b.red&&!b.done&&b.hit-b.t<PARRY&&b.hit-b.t>-.03){turned(f);return}}};
@@ -31,7 +32,7 @@ export function makeMelee(G){
   const spend=x=>{M.stam-=x;M.rest=.8;if(M.stam<=0){M.stam=0;M.tired=true}};
   function aim(r){const P=G.P,y=G.yaw;if(M.lock&&M.tgt&&!M.tgt.dead&&flat(M.tgt.p,P)<10)return;const s=G.move();let fx=-Math.sin(y),fz=-Math.cos(y);if(Math.hypot(s.x,s.y)>.2){const a=-Math.sin(y)*s.y+Math.cos(y)*s.x,b=-Math.cos(y)*s.y-Math.sin(y)*s.x,l=Math.hypot(a,b);fx=a/l;fz=b/l}
     let b=null,bs=1e9;for(const f of G.foes){if(f.dead||Math.abs(f.p.y-P.y)>1.6)continue;const x=f.p.x-P.x,z=f.p.z-P.z,d=Math.hypot(x,z);if(d>r)continue;const c=(x*fx+z*fz)/Math.max(d,.05),q=d+(1-c)*1.5-(f===M.tgt?.8:0)-(f.open>0?1:0);if(q<bs&&(d<1.5||c>-.2)){bs=q;b=f}}M.tgt=b}
-  function begin(k){const h=hero(),d=MV[k],P=G.P;M.mv=k;M.t=0;M.struck=[];h.mv=d;h.mp=0;M.pull=0;M.a0=h.root.rotation.y;G.begun();
+  function begin(k){const h=hero(),d=MV[k],P=G.P;M.mv=k;M.t=0;M.chg=0;M.struck=[];h.mv=d;h.mp=0;M.pull=0;M.a0=h.root.rotation.y;G.begun();
     if(M.tgt&&!M.tgt.dead){const x=M.tgt.p.x-P.x,z=M.tgt.p.z-P.z;M.a0=Math.atan2(x,z);M.pull=cl(Math.hypot(x,z)-(d.fin??(sab()?1.25:.95)),-.3,d.in+.9)}   // he goes as far as the blow needs
     else if(k!=='par'){M.a0=G.yaw+Math.PI;M.pull=d.in*.5}}
   function start(k){const s=sab();aim(s?3.9:3.4);if(M.tgt&&finish())return;
@@ -47,10 +48,10 @@ export function makeMelee(G){
     if(!M.on()){M.mv='';M.held=-1;h.mv=null;M.fin=null;return}
     if(M.tgt&&(M.tgt.dead||flat(M.tgt.p,G.P)>11)){M.tgt=null;if(M.lock)M.target()}
     if(M.held>=0&&(M.held+=dt)>=.26){M.ask('heavy');M.held=-1}if(M.qt<0)M.queue='';
-    if(M.mv){const d=MV[M.mv],was=M.t;M.t+=dt;h.mp=M.t/d.T;if(was<d.hit&&M.t>=d.hit)blow(d);if(M.mv&&(M.t>=d.T||M.t>=d.go&&M.queue)){M.mv='';M.fin=null}}
+    if(M.mv){const d=MV[M.mv],was=M.t;if(d.heavy&&M.mv!=='over'&&M.down&&M.t>=d.hit*.56&&M.t<d.hit&&M.chg<1.35){M.drawn=true;const s0=M.stage();M.chg+=dt;if(M.stage()>s0){G.snd.play('sabre',.45,null,{rate:1.5+.35*M.stage()});G.shake(.2*M.stage())}}else{M.drawn=false;M.t+=dt*G.goods.stat('sp',1)}h.mp=M.t/d.T;if(was<d.hit&&M.t>=d.hit)blow(d);if(M.mv&&(M.t>=d.T||M.t>=d.go&&M.queue)){M.mv='';M.fin=null}}
     if(!M.mv&&M.queue&&M.reel<=0){const q=M.queue;M.queue='';start(q)}if(!M.mv)h.mv=null};
   // where he goes meanwhile: with the blow; null when he is free
-  M.drive=()=>{if(M.reel>.15)return[0,0];if(!M.mv)return null;const d=MV[M.mv],H=Math.min(d.hit,5),w=d.hit<5?Math.min(d.hit,.45):.2,from=Math.max(0,H-w*.75);if(!M.pull||M.t<from||M.t>H+.02)return[0,0];const v=M.pull/(w*.77);return[Math.sin(M.a0)*v,Math.cos(M.a0)*v]};
+  M.drive=()=>{if(M.reel>.15)return[0,0];if(!M.mv)return null;const d=MV[M.mv],H=Math.min(d.hit,5),w=d.hit<5?Math.min(d.hit,.45):.2,from=Math.max(0,H-w*.75);if(!M.pull||M.drawn&&d.heavy||M.t<from||M.t>H+.02)return[0,0];const v=M.pull/(w*.77);return[Math.sin(M.a0)*v,Math.cos(M.a0)*v]};
   M.face=()=>{const P=G.P;if(M.mv){const d=MV[M.mv];if(d.spin)return M.a0-Math.PI*2*ss(.26,.8,M.t/d.T);if(M.tgt&&!M.tgt.dead&&M.t<d.hit)M.a0=Math.atan2(M.tgt.p.x-P.x,M.tgt.p.z-P.z);return M.a0}
     const L=M.near(CLOSE);let f=M.tgt&&!M.tgt.dead?M.tgt:null;if(!f)for(const q of L)if(!f||flat(q.p,P)<flat(f.p,P))f=q;return f&&M.fighting()?Math.atan2(f.p.x-P.x,f.p.z-P.z):null};
   function blow(d){const P=G.P,fx=Math.sin(M.a0),fz=Math.cos(M.a0);for(const f of[...G.foes]){if(f.dead||M.struck.includes(f)||Math.abs(f.p.y-P.y)>1.6||M.fin&&f!==M.fin)continue;const x=f.p.x-P.x,z=f.p.z-P.z,D=Math.hypot(x,z);if(D>d.r+G.goods.stat('r',0)||D>.5&&(x*fx+z*fz)/D<d.arc)continue;if(!M.fin&&!G.clear(P,f.p,.05))continue;
@@ -64,8 +65,8 @@ export function makeMelee(G){
     if(M.fin){G.spray(at,bk,12);G.snd.play('sabre',.8,at,{rate:.75});G.shake(.5);M.adr=Math.min(3,M.adr+.34);G.hurtFoe(f,999,hv,0);seen(f);return}
     if(d.leg){shove(f,v,9);stun(f,1.5);G.snd.play('fall',.8,at);G.shake(.5);G.hurtFoe(f,d.dmg,hv,0);G.slow(.35);return}
     if(guards(f)){const m=new V(P.x+v.x*.75,P.y+1.35,P.z+v.z*.75);G.snd.play('sabre',1,m,{rate:1.2+Math.random()*.15});G.snd.play('brass',.6,m,{rate:.65});G.sparks(m);G.shake(.5);if(d.heavy){stun(f,1.25);shove(f,v,3);return}f.r.par=1;shove(f,v,1);G.flinch(hero(),-v.x,-v.z,.9);M.nt=.5;backAt(f,.28);return}
-    const k=(s?.72:.66)*G.goods.stat('dmg',1)*(M.crit>0?2:1)*(behind(f)?1.5:1);M.crit=0;M.count.hit++;M.adr=Math.min(3,M.adr+(d.heavy?.34:.2));G.spray(at,bk,s?8:5);G.snd.play('sabre',.55,at,{rate:.8});G.snd.play('hurt',.25,at,{rate:.8});G.shake(d.heavy?.5:.28);G.slow(d.heavy?.3:.45);
-    shove(f,v,d.push);G.hurtFoe(f,d.dmg*k,hv,0);seen(f);if(!f.dead)struck(f,d.heavy||d.push>2.2)}
+    const st=d.heavy?M.stage():0,k=[1,1.4,1.9][st]*(s?.72:.66)*G.goods.stat('dmg',1)*(M.crit>0?2:1)*(behind(f)?1.5:1);M.crit=0;M.count.hit++;M.adr=Math.min(3,M.adr+(d.heavy?.34:.2));G.spray(at,bk,s?8:5);G.snd.play('sabre',.55,at,{rate:.8});G.snd.play('hurt',.25,at,{rate:.8});G.shake(d.heavy?.5:.28);G.slow(d.heavy?.3:.45);
+    shove(f,v,d.push*[1,1.35,1.8][st]);G.hurtFoe(f,d.dmg*k,hv,0);seen(f);if(!f.dead)struck(f,d.heavy||d.push>2.2);if(!f.dead&&st===2){/* fully gathered: he is thrown off his feet */stun(f,1.3);G.flinch(f.r,v.x,v.z,2.2);G.snd.play('fall',.7,at)}}
   // ---------- their blows arrive
   function turned(f){const P=G.P,x=f.p.x-P.x,z=f.p.z-P.z,D=Math.hypot(x,z)||1,v={x:x/D,z:z/D},at=new V(P.x+v.x*.65,P.y+1.45,P.z+v.z*.65);M.a0=Math.atan2(v.x,v.z);M.tgt=f;M.count.par++;stun(f,1.7);shove(f,v,1.8);G.flinch(f.r,v.x,v.z,1.7);M.safe=.45;M.par=M.parCd=0;M.stam=100;M.tired=false;M.adr=Math.min(3,M.adr+.5);G.shake(.6);G.slow(.22);
     G.snd.play('sabre',1,at,{rate:1.35});G.snd.play('brass',.8,at,{rate:.7});G.sparks(at);if(M.mv==='par')M.t=Math.max(M.t,.18)}
@@ -105,6 +106,6 @@ export function makeMelee(G){
     for(const f of L){const v=at(z.set(f.p.x,f.p.y+1.95,f.p.z));if(!v)continue;const w=46;g.fillStyle='rgba(6,9,24,.6)';g.fillRect(v[0]-w/2-1,v[1]-1,w+2,5);g.fillStyle=f.open>0?'#f3d79a':'#f6e7cc';g.fillRect(v[0]-w/2,v[1],w*cl(f.hp/f.k.hp,0,1),3);if(M.lock&&M.tgt===f){g.beginPath();g.moveTo(v[0]-5,v[1]-12);g.lineTo(v[0]+5,v[1]-12);g.lineTo(v[0],v[1]-5);g.fill()}
       const b=f.bl;if(!b||b.done)continue;const left=b.hit-b.t;let k=0;if(b.red)k=cl(b.t*6,0,1)*(.75+.25*Math.sin(b.t*26));else if(left<.44){k=cl((.44-left)*12,0,1);if(left<PARRY&&flat(f.p,G.P)<3.2)gold=true}if(k<.02||!f.r.gun)continue;z.set(0,0,.2).applyQuaternion(f.r.gun.quaternion).add(f.r.gun.position);const q=at(z);if(!q)continue;
       const R=(b.red?34:28)*k,col=b.red?'255,59,42':'255,216,115';g.fillStyle=`rgba(${col},.2)`;g.beginPath();g.arc(q[0],q[1],R*.55,0,7);g.fill();g.fillStyle=`rgba(${col},.95)`;for(let a=0;a<4;a++){const t=a*Math.PI/2+(b.red?Math.PI/4:0),x=Math.cos(t),y=Math.sin(t);g.beginPath();g.moveTo(q[0]+x*R,q[1]+y*R);g.lineTo(q[0]-y*R*.13,q[1]+x*R*.13);g.lineTo(q[0]+y*R*.13,q[1]-x*R*.13);g.fill()}g.fillStyle='#fffff0';g.beginPath();g.arc(q[0],q[1],R*.16,0,7);g.fill()}
-    if(bars){const r=document.getElementById('hb').getBoundingClientRect(),w=document.getElementById('hp').clientWidth,x0=r.left,y=r.bottom+6;g.fillStyle='rgba(255,255,255,.14)';g.fillRect(x0,y,w,4);g.fillStyle=M.tired?'#d8603c':'#f3d79a';g.fillRect(x0,y,w*M.stam/100,4);const s=(w-14)/3;for(let i=0;i<3;i++){g.fillStyle='rgba(255,255,255,.14)';g.fillRect(x0+i*(s+7),y+9,s,4);g.fillStyle='#7fb4e8';g.fillRect(x0+i*(s+7),y+9,s*cl(M.adr-i,0,1),4)}}
+    if(bars){const r=document.getElementById('hb').getBoundingClientRect(),w=document.getElementById('hp').clientWidth,x0=r.left,y=r.bottom+6;g.fillStyle='rgba(255,255,255,.14)';g.fillRect(x0,y,w,4);g.fillStyle=M.tired?'#d8603c':'#f3d79a';g.fillRect(x0,y,w*M.stam/100,4);if(M.chg>0&&M.mv)for(let i=0;i<2;i++){const X=x0+w+18+i*20,Y=y+5;g.fillStyle=M.stage()>i?'#f3d79a':'rgba(255,255,255,.18)';g.beginPath();g.moveTo(X,Y-7);g.lineTo(X+7,Y);g.lineTo(X,Y+7);g.lineTo(X-7,Y);g.fill()}const s=(w-14)/3;for(let i=0;i<3;i++){g.fillStyle='rgba(255,255,255,.14)';g.fillRect(x0+i*(s+7),y+9,s,4);g.fillStyle='#7fb4e8';g.fillRect(x0+i*(s+7),y+9,s*cl(M.adr-i,0,1),4)}}
     return gold};
   return M}

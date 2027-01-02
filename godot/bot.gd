@@ -139,7 +139,7 @@ func _hands() -> void:
 		await wait(0.02); if g.hud.ui.par.visible: await tap(KEY_F); won = g.fight.count.par > 0; break
 	await wait(2.6); ok("F at the gold light turns the sabre aside and he is open", won)
 	for i in 12: if not f.dead: mouse(MOUSE_BUTTON_LEFT, true); await wait(0.08); mouse(MOUSE_BUTTON_LEFT, false); await wait(0.5)
-	ok("the next blows finish him", f.dead); await _melee_keys(); await _goods_keys()
+	ok("the next blows finish him", f.dead); await _melee_keys(); await _charge(); await _goods_keys()
 	g.S.hp = 5.0; g.hurt(50.0, g.hero.root.position + Vector3(0, 0, -4)); await wait(3.2); ok("arrest, sign on the screen", g.mode == "dead" and g.hud.ui.dead.modulate.a > 0.9); g.again(); await wait(0.6); ok("try again", g.mode == "play" and g.S.hp > 90); g._finish(); await wait(10.0); ok("the crossing leads to the last page", g.mode == "end"); print("HANDS ", "all ok" if bad == 0 else "%d wrong" % bad); if watch: watch.tell()
 	get_tree().quit()
 func _end(m: String) -> void:
@@ -317,3 +317,16 @@ func _hand(e: Foe, D: float, dt: float) -> void:
 		nx = 0.12
 	elif D > 2.4: g.keys[KEY_W] = true; g.keys[KEY_SHIFT] = D > 5
 	elif nx < 0: M.ask("heavy" if randf() < 0.22 else "light"); nx = 0.3
+# a heavy blow held longer hits harder, in two stages
+func _charge() -> void:
+	var M: Melee = g.fight; var out := []
+	for hold: float in [0.3, 1.1, 1.9]:
+		for q in g.foes: q.m.free_it()
+		g.foes.clear(); M.reset(); g.S.hp = 100.0; g.S.sab = 1; g.S.w = "sabre"; g.S.hid = false; g.hero.set_gun("sabre"); g.hero.root.position = Town.on(2.5, -16); g.yaw = 0.0
+		var f := Foe.make(g, "komiser", -18.2, 0, 2.5); f.see = 1.0; f.vis = true; f.hp = 900.0; f.k = f.k.duplicate(); f.k.hp = 900.0; g.foes.append(f); var t := 0.0; await wait(0.3); mouse(MOUSE_BUTTON_LEFT, true)
+		while t < 4.0 and f.hp >= 900: f.at = {}; f.cd = 9; f.gh = 0; f.open = 0.2; M.turn_t = 9; f.m.root.position = Town.on(2.5, -18.0); t += g.get_process_delta_time(); await _let(t > hold and M.down)
+		mouse(MOUSE_BUTTON_LEFT, false); out.append(roundi(900 - f.hp)); await wait(0.9)
+	ok("a heavy blow held longer hits harder, in two stages: %s" % str(out), out[0] > 0 and out[1] > out[0] * 1.25 and out[2] > out[1] * 1.2)
+func _let(go: bool) -> void:
+	if go: mouse(MOUSE_BUTTON_LEFT, false)
+	await get_tree().process_frame

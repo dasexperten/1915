@@ -93,6 +93,11 @@ var nt := 0.0
 var queue := ""
 var qt := 0.0
 var held := -1.0        # how long the button has been down
+var down := false       # still down: the heavy blow is drawn back and gathers force, in two stages, as in Origins
+var chg := 0.0
+var drawn := false     # he stands with the blade drawn back
+const CHG := [0.45, 1.05]
+func stage() -> int: return (1 if chg >= CHG[0] else 0) + (1 if chg >= CHG[1] else 0)
 var tgt: Foe
 var lock := false
 var struck: Array = []
@@ -118,7 +123,7 @@ func _init(main: Node) -> void:
 	g = main; tm = ImmediateMesh.new(); var o := MeshInstance3D.new(); o.mesh = tm; o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; o.custom_aabb = AABB(Vector3(-3000, -300, -3000), Vector3(6000, 900, 6000))
 	var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.vertex_color_use_as_albedo = true; m.cull_mode = BaseMaterial3D.CULL_DISABLED; o.material_override = m; g.add_child(o)
 func reset() -> void:
-	mv = ""; t = 0; n = 0; queue = ""; held = -1; tgt = null; lock = false; stam = 100; tired = false; adr = 0; safe = 0; crit = 0; par = 0; reel = 0; fin = null; trail.clear(); g.hero.mv = {}; g.hero.mw = 0.0
+	mv = ""; t = 0; n = 0; queue = ""; held = -1; down = false; chg = 0; tgt = null; lock = false; stam = 100; tired = false; adr = 0; safe = 0; crit = 0; par = 0; reel = 0; fin = null; trail.clear(); g.hero.mv = {}; g.hero.mw = 0.0
 
 func has(w: String) -> bool: return g.goods.has(w)
 func best() -> String: return "sabre" if has("sabre") else ("knife" if has("knife") else "")
@@ -130,8 +135,9 @@ func acting() -> bool: return mv != ""
 # ---------- what the player asks for
 func press() -> void:
 	if not on(): return
-	held = 0.0
+	held = 0.0; down = true
 func release() -> void:
+	down = false
 	if held >= 0 and held < 0.26 and on(): ask("light")
 	held = -1.0
 func ask(k: String) -> void:
@@ -183,7 +189,7 @@ func _aim(r: float) -> void:
 		var q := d + (1 - v.dot(F) / maxf(d, 0.05)) * 1.5 - (0.8 if f == tgt else 0.0) - (1.0 if f.open > 0 else 0.0); if q < bs and (d < 1.5 or v.dot(F) / d > -0.2): bs = q; b = f
 	tgt = b
 func _begin(k: String) -> void:
-	mv = k; t = 0; struck = []; var P: Vector3 = g.hero.root.position; var d: Dictionary = MV[k]; g.hero.mv = d; g.hero.mp = 0.0; g.aim_t = 0; g.back_t = 0; pull = 0.0
+	mv = k; t = 0; chg = 0.0; struck = []; var P: Vector3 = g.hero.root.position; var d: Dictionary = MV[k]; g.hero.mv = d; g.hero.mp = 0.0; g.aim_t = 0; g.back_t = 0; pull = 0.0
 	a0 = g.hero.root.rotation.y
 	if tgt and not tgt.dead:
 		var v: Vector3 = tgt.pos() - P; a0 = atan2(v.x, v.z); var D := Vector2(v.x, v.z).length(); var want: float = d.get("fin", 1.25 if g.S.w == "sabre" else 0.95); pull = clampf(D - want, -0.3, float(d["in"]) + 0.9)   # he goes as far as the blow needs
@@ -220,7 +226,11 @@ func step(dt: float) -> void:
 		if held >= 0.26: ask("heavy"); held = -1.0
 	if qt < 0: queue = ""
 	if mv != "":
-		var d: Dictionary = MV[mv]; var was := t; t += dt; g.hero.mp = t / d.T
+		var d: Dictionary = MV[mv]; var was := t; var back: float = d.hit * 0.56
+		if d.has("heavy") and mv != "over" and down and t >= back and t < d.hit and chg < 1.35:
+			drawn = true; var s0 := stage(); chg += dt; if stage() > s0: g.snd.play("sabre", 0.45, null, 1.5 + 0.35 * stage()); g.shake = 0.2 * stage()
+		else: drawn = false; t += dt * float(g.goods.stat("sp", 1.0))
+		g.hero.mp = t / d.T
 		if was < d.hit and t >= d.hit: _blow(d)
 		if t >= d.T or (t >= d.go and queue != ""): mv = ""; fin = null
 	if mv == "" and queue != "" and reel <= 0: var q := queue; queue = ""; _start(q)
@@ -231,7 +241,7 @@ func step(dt: float) -> void:
 func drive(v: Vector3, dt: float) -> Vector3:
 	if reel > 0.15: return Vector3.ZERO
 	if mv == "": return v
-	var d: Dictionary = MV[mv]; if pull == 0: return Vector3.ZERO
+	var d: Dictionary = MV[mv]; if pull == 0 or (drawn and d.has("heavy")): return Vector3.ZERO
 	var w: float = minf(d.hit, 0.45) if d.hit < 5 else 0.2; var from: float = maxf(0, minf(d.hit, 5) - w * 0.75)
 	if t < from or t > minf(d.hit, 5) + 0.02: return Vector3.ZERO
 	return Vector3(sin(a0), 0, cos(a0)) * pull / (w * 0.77)
@@ -267,10 +277,11 @@ func _land(f: Foe, d: Dictionary, v: Vector3) -> void:
 		var m: Vector3 = P + v * 0.75 + Vector3.UP * 1.35; g.snd.play("sabre", 1, m, 1.2 + randf() * 0.15); g.snd.play("brass", 0.6, m, 0.65); g.fx.sparks(m); g.shake = 0.5
 		if heavy: f.stun(1.25); f.shove(v, 3.0); return
 		f.m.par = 1; f.shove(v, 1.0); g.hero.flinch(-v.x, -v.z, 0.9); nt = 0.5; f.back_at(0.28); return
-	var k: float = (0.72 if sab else 0.66) * g.goods.stat("dmg", 1.0) * (2.0 if crit > 0 else 1.0) * (1.5 if f.behind(P) else 1.0); crit = 0
+	var st := stage() if heavy else 0; var k: float = [1.0, 1.4, 1.9][st] * (0.72 if sab else 0.66) * g.goods.stat("dmg", 1.0) * (2.0 if crit > 0 else 1.0) * (1.5 if f.behind(P) else 1.0); crit = 0
 	count.hit += 1; adr = minf(3, adr + (0.34 if heavy else 0.2)); g.fx.blood(at, -v, 9 if sab else 6); g.snd.play("sabre", 0.55, at, 0.8); g.snd.play("hurt", 0.25, at, 0.8); g.shake = 0.5 if heavy else 0.28; g.slow = minf(g.slow, 0.30 if heavy else 0.45)
-	f.shove(v, d.push); g.hurt_foe(f, d.dmg * k, v, false); _seen(f)
+	f.shove(v, d.push * [1.0, 1.35, 1.8][st]); g.hurt_foe(f, d.dmg * k, v, false); _seen(f)
 	if not f.dead: f.struck(heavy or d.push > 2.2)
+	if not f.dead and st == 2: f.stun(1.3); f.m.flinch(v.x, v.z, 2.2); g.snd.play("fall", 0.7, at)   # fully gathered: he is thrown off his feet
 func _seen(f: Foe) -> void:
 	if not f.dead: f.see = maxf(f.see, 0.5)
 	for o: Foe in g.foes: if not o.dead and o.see <= 0.2 and o.pos().distance_to(g.hero.root.position) < 16 and Town.los(o.pos() + Vector3.UP * 1.6, g.hero.root.position + Vector3.UP * 1.3): o.see = 0.3

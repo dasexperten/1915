@@ -3,11 +3,11 @@ class_name Goods
 
 # k: what it is, n name, c price, g the thing he holds, then what it does: dmg and reach of a blade, shots and force of a gun
 const ALL := {
-	"knife": {"k": "knife", "n": "Typesetter's knife", "hy": "Գրաշարի դանակ", "c": 4, "g": "knife", "dmg": 1.0, "r": 0.0, "t": "It cut lead and string all day. Light, quick, and nobody looks at it twice."},
-	"dagger": {"k": "knife", "n": "Silver-mounted dagger", "hy": "Արծաթազարդ դաշույն", "c": 16, "g": "ph_dagger", "dmg": 1.35, "r": 0.12, "t": "Forged for a collector. Longer and heavier, goes through a greatcoat."},
-	"sabre": {"k": "sabre", "n": "Police sabre", "hy": "Ոստիկանական թուր", "c": 18, "g": "sabre", "dmg": 1.0, "r": 0.0, "t": "The one they all carry. Balanced for a cut from the shoulder."},
-	"shashka": {"k": "sabre", "n": "Caucasian shashka", "hy": "Կովկասյան շաշկա", "c": 30, "g": "ph_sabre", "dmg": 1.25, "r": 0.05, "t": "No guard, all edge. Brought home from the eastern front."},
-	"estoc": {"k": "sabre", "n": "Long thrusting sword", "hy": "Երկար սուր", "c": 42, "g": "ph_estoc", "dmg": 1.2, "r": 0.40, "t": "Out of an antiquary's window. Nobody reaches further."},
+	"knife": {"k": "knife", "n": "Typesetter's knife", "hy": "Գրաշարի դանակ", "c": 4, "g": "knife", "dmg": 1.0, "r": 0.0, "sp": 1.0, "t": "It cut lead and string all day. Light, quick, and nobody looks at it twice."},
+	"dagger": {"k": "knife", "n": "Silver-mounted dagger", "hy": "Արծաթազարդ դաշույն", "c": 16, "g": "ph_dagger", "dmg": 1.35, "r": 0.12, "sp": 0.9, "t": "Forged for a collector. Longer and heavier, goes through a greatcoat."},
+	"sabre": {"k": "sabre", "n": "Police sabre", "hy": "Ոստիկանական թուր", "c": 18, "g": "sabre", "dmg": 1.0, "r": 0.0, "sp": 1.0, "t": "The one they all carry. Balanced for a cut from the shoulder."},
+	"shashka": {"k": "sabre", "n": "Caucasian shashka", "hy": "Կովկասյան շաշկա", "c": 30, "g": "ph_sabre", "dmg": 1.25, "r": 0.05, "sp": 0.93, "t": "No guard, all edge. Brought home from the eastern front."},
+	"estoc": {"k": "sabre", "n": "Long thrusting sword", "hy": "Երկար սուր", "c": 42, "g": "ph_estoc", "dmg": 1.2, "r": 0.40, "sp": 0.84, "t": "Out of an antiquary's window. Nobody reaches further."},
 	"revolver": {"k": "revolver", "n": "Nagant revolver", "hy": "Նագան ատրճանակ", "c": 24, "g": "revolver", "t": "Seven shots. Loud enough for the whole quarter."},
 	"rifle": {"k": "rifle", "n": "Infantry rifle", "hy": "Հետևակային հրացան", "c": 40, "g": "rifle", "t": "Five shots, and one is enough."},
 	"shot7": {"k": "shots", "n": "Seven revolver cartridges", "hy": "Յոթ փամփուշտ", "c": 3, "g": "", "for": "revolver", "n_": 7, "t": "In a twist of newspaper."},

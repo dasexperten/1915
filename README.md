@@ -121,3 +121,19 @@ In the Windows and Mac version every task can be solved in at least five ways (`
 ## Hands, fingers, backs
 
 People who talk move as people did in front of the cameras: `blender/gestures.py` cuts 25 gestures out of the CMU motion capture library (mocap.cs.cmu.edu, free for any use; the database was created with funding from NSF EIA-0196217; BVH files by cgspeed) into `build/gestures.json`, as directions that fit every figure. `python blender/fingers.py build/c_*.js` (and the same for `godot/assets/<figure>.glb`) gives a figure joints for its fingers, `blender/back.py` flattens Levon's back. `motion.js` and `body.gd` put them to work: gestures with pauses, fingers that open, hang loose or close round a grip, a spine as straight as the figure was made.
+
+## The fight, rule by rule
+
+| Rule | Game | Here |
+|---|---|---|
+| Golden flash: turn the blade aside; red flash: only get out of the way | Mirage | `meets`, `WAY.red`, `PARRY` |
+| Who was turned aside is open and falls to one blow; the strong ones need more; strength comes back | Mirage | `_turned`, `_finish` |
+| Blows and steps cost strength | Mirage | `stam` |
+| Light series, heavy blow breaks the guard | Odyssey, Origins | `k1`-`k4`, `s1`-`s3`, `guards` |
+| A step at the last moment slows time | Odyssey | `dodge`, `late` |
+| Kick, second wind, a blow all round for the marks gathered in the fight | Odyssey | `kick`, `breathe`, `over` |
+| Blows hit whoever is in reach of the blade: length, place, number | Origins | `_blow` |
+| Every weapon has its own speed, reach and force | Origins | `sp`, `r`, `dmg` in `goods.gd` |
+| A heavy blow gathers force in two stages, the second throws him off his feet | Origins | `chg`, `stage` |
+
+The movements are our own; nothing of Ubisoft's files is used, and they publish no timings.

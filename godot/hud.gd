@@ -136,7 +136,7 @@ func _shop_draw(v: Control) -> void:
 		v.draw_string(F.b if on else F.r, Vector2(4, y + 24), q.n, 0, -1, 18, INK if on else Color(INK, 0.82)); var st := G.state(L[i]); v.draw_string(F.r, Vector2(300, y + 24), st, 0, 130, 15, Color(INK, 0.6)); var c := G.price(L[i])
 		v.draw_string(F.b, Vector2(430, y + 24), "%d coins" % c if c > 0 else ("" if q.k in ["med", "shots"] else ("yours" if G.shop != "bag" else "")), HORIZONTAL_ALIGNMENT_RIGHT, 104, 17, GOLD if g.S.coins >= c else Color("c8705c"))
 	var q: Dictionary = Goods.ALL[L[G.at]]; var y := L.size() * 37.0 + 14
-	var bars: Array = [["Force", float(q.get("dmg", 0)) / 1.4], ["Reach", (0.9 if q.k == "knife" else 1.35) / 1.9 + float(q.get("r", 0)) / 1.9]] if q.k in ["knife", "sabre"] else ([["Unseen", 1.25 - float(q.hush)]] if q.k == "wear" else [])
+	var bars: Array = [["Force", float(q.get("dmg", 0)) / 1.4], ["Reach", (0.9 if q.k == "knife" else 1.35) / 1.9 + float(q.get("r", 0)) / 1.9], ["Speed", float(q.get("sp", 1)) * (1.0 if q.k == "knife" else 0.74)]] if q.k in ["knife", "sabre"] else ([["Unseen", 1.25 - float(q.hush)]] if q.k == "wear" else [])
 	if q.k in ["revolver", "rifle"]: var d: Dictionary = Town.d.gun[q.k]; bars = [["Force", d.dmg / 120.0], ["Speed", 0.4 / d.rate], ["Shots", d.cap / 8.0]]
 	if y < 330: for i in bars.size(): v.draw_string(F.r, Vector2(4, y + 14 + i * 22), bars[i][0], 0, 80, 15, Color(INK, 0.8)); v.draw_rect(Rect2(80, y + 5 + i * 22, 220, 6), Color(INK, 0.15)); v.draw_rect(Rect2(80, y + 5 + i * 22, 220 * clampf(bars[i][1], 0.04, 1), 6), GOLD)
 func shop_step() -> void:
@@ -171,6 +171,7 @@ func _duel(c: Control) -> void:
 				c.draw_circle(q, r * 0.16, Color(1, 1, 0.94))
 	if F0.on() and (F0.fighting() or F0.stam < 99):
 		var y := c.size.y - 24.0; c.draw_rect(Rect2(24, y, 230, 4), Color(1, 1, 1, 0.14)); c.draw_rect(Rect2(24, y, 2.3 * F0.stam, 4), Color("d8603c") if F0.tired else GOLD)
+		if F0.chg > 0 and F0.acting(): for i in 2: var o := Vector2(272 + i * 20, y + 5); var q := 7.0; c.draw_colored_polygon(PackedVector2Array([o + Vector2(0, -q), o + Vector2(q, 0), o + Vector2(0, q), o + Vector2(-q, 0)]), GOLD if F0.stage() > i else Color(1, 1, 1, 0.18))
 		for i in 3: var x := 24.0 + i * 79; c.draw_rect(Rect2(x, y + 9, 72, 4), Color(1, 1, 1, 0.14)); c.draw_rect(Rect2(x, y + 9, 72 * clampf(F0.adr - i, 0, 1), 4), Color("7fb4e8"))
 func _marks(c: Control) -> void:
 	_duel(c)
