@@ -24,3 +24,8 @@ for g in sorted(glob.glob(here+'/assets/*.glb')):
         if im: im.resize((S,S) if k!='r' else (1024,1024),Image.LANCZOS).save(f'{here}/assets/ch_{n}_{k}.jpg',quality=q,subsampling=0 if k=='n' else 1)
     done+=1
 print('people',done,round(sum(os.path.getsize(f) for f in glob.glob(here+'/assets/ch_*.jpg'))/1e6),'MB')
+# the weave of the cloth seen from near: linen and wool of Poly Haven (godot/fetch.py)
+for n,o in(('rough_linen','linen'),('poly_wool_herringbone','wool')):
+    p=f'{here}/ph/tex/{n}'
+    if os.path.exists(p+'_d.jpg') and not os.path.exists(f'{here}/assets/weave_{o}_d.jpg'):
+        a=np.array(Image.open(p+'_d.jpg').convert('L'),float);Image.fromarray(np.clip(a/a.mean()*128,0,255).astype('uint8')).save(f'{here}/assets/weave_{o}_d.jpg',quality=90);Image.open(p+'_n.jpg').save(f'{here}/assets/weave_{o}_n.jpg',quality=92)

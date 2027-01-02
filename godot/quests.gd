@@ -85,7 +85,7 @@ func _people(q: Dictionary) -> void:
 
 func done_by(q: Dictionary, w: Array) -> void:
 	if done(q.id): return
-	g.S.qd.append(q.id); g.ways.used(q.id, w[0]); g.S.coins += 1; g.snd.play("books", 0.7); g.say(q.ok, 7); if ResourceLoader.exists("res://assets/v_q_%s.mp3" % q.id): g.after(0.5, func(): g.snd.voice("q_" + q.id, null, 1.0))
+	g.S.qd.append(q.id); g.ways.used(q.id, w[0]); var thanks: int = 5 + (q.id.length() * 7 + q.id.unicode_at(0)) % 5; g.S.coins += thanks; g.snd.play("books", 0.7); g.snd.play("drop", 0.5, null, 1.3, 0.6); g.say(q.ok, 7); g.hud.thank(thanks); if ResourceLoader.exists("res://assets/v_q_%s.mp3" % q.id): g.after(0.5, func(): g.snd.voice("q_" + q.id, null, 1.0))
 	if on.has(q.id):
 		for n in on[q.id].it: n.visible = false
 		if q.get("flee", false):

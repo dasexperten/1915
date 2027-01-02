@@ -90,7 +90,7 @@ func _ready() -> void:
 	quiet = args.has("quiet"); if quiet: get_window().unfocusable = true
 	get_window().title = "1915"; hud = Hud.new(); hud.g = self; add_child(hud); hud.menu(); snd = Sound.new(); snd.main = self; cam = Camera3D.new(); cam.fov = 60; cam.near = 0.08; cam.far = 2400; add_child(cam); cam.make_current()
 	await get_tree().process_frame; await get_tree().process_frame
-	Town.ready(JSON.parse_string(FileAccess.get_file_as_string("res://assets/game.json"))); Man.data = Town.d; Man.stage = self; add_child(snd); fx = Fx.new(); add_child(fx); birds = Birds.new()
+	var plan: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/game.json")); Goods.plan(plan); Town.ready(plan); goods = Goods.new(self); Man.data = Town.d; Man.stage = self; add_child(snd); fx = Fx.new(); add_child(fx); birds = Birds.new()
 	Town.d.gun.sabre = {"n": "Sabre", "cap": 0, "dmg": 26, "rate": 0.6, "rel": 1, "spread": 0, "kick": 0}; fight = Melee.new(self); hero = Man.new("levon", "revolver"); hero.root.position = Town.on(9, -225.6); snd.tr.menu.p.play()
 	city = City.new(); city.st = JSON.parse_string(FileAccess.get_file_as_string("res://assets/street.json")); city.fx = fx; add_child(city); city.add_child(birds); city.light(); city.time(0.12); city.visible = false
 	await city.build(func(x): hud.ui.go.text = "Lighting the lamps  %d%%" % roundi(x * 70); await get_tree().process_frame)
@@ -123,7 +123,11 @@ func _sit_down() -> void:
 		for w in ["broom", "jug"]: if t.has(w): c.m.prop = (load("res://assets/%s.glb" % w) as PackedScene).instantiate(); add_child(c.m.prop)
 		sits.append(c)
 
-func fresh() -> Dictionary: return {"x": -1.6, "z": 4.0, "hp": 100.0, "got": 0, "warned": [], "kills": 0, "w": "revolver", "am": {"revolver": 7, "rifle": 0}, "res": {"revolver": 35, "rifle": 0}, "has": 0, "done": {}, "hold": 0.0, "boat": 0, "hid": false, "fails": 0, "cc": [], "card": [], "bk": [], "tk": {}, "dd": [], "pl": [], "rs2": [], "deed": [], "coat": 0, "nw": 6.0, "idle": 0.0, "sab": 0, "lz": 4.0, "th": 0, "pb": 0, "sd": 0, "back": "", "up": false, "coins": 2, "used": {}, "asked": [], "sent": 0, "brought": 0, "bell": 0, "lit": 0, "roof1": 0, "pass_t": 0.0, "pass_h": 0.0, "tab": 0, "by": "", "qd": [], "qg": [], "qi": [], "tl": []}
+func fresh() -> Dictionary: return {"x": -1.6, "z": 4.0, "hp": 100.0, "got": 0, "warned": [], "kills": 0, "w": "revolver", "am": {"revolver": 7, "rifle": 0}, "res": {"revolver": 35, "rifle": 0}, "has": 0, "done": {}, "hold": 0.0, "boat": 0, "hid": false, "fails": 0, "cc": [], "card": [], "bk": [], "tk": {}, "dd": [], "pl": [], "rs2": [], "deed": [], "coat": 0, "nw": 6.0, "own": ["knife", "revolver", "w_work"], "use": {"knife": "knife", "revolver": "revolver"}, "med": {"bandage": 0, "tonic": 0}, "wear": "w_work", "idle": 0.0, "sab": 0, "lz": 4.0, "th": 0, "pb": 0, "sd": 0, "back": "", "up": false, "coins": 2, "used": {}, "asked": [], "sent": 0, "brought": 0, "bell": 0, "lit": 0, "roof1": 0, "pass_t": 0.0, "pass_h": 0.0, "tab": 0, "by": "", "qd": [], "qg": [], "qi": [], "tl": []}
+var goods: Goods
+func _map() -> void:
+	if ways.open: ways.open = false; return
+	hud.cmap.size = hud.get_viewport_rect().size if hud.cmap.size.x < 10 else hud.cmap.size; show_mode("city"); hud.cmap.open()
 func check() -> void:
 	if not ways.climbing.is_empty() or not ways.leap.is_empty(): after(0.3, check); return
 	S.fails = 0; S.x = hero.root.position.x; S.z = hero.root.position.z; save = S.duplicate(true)
@@ -139,6 +143,7 @@ func reset(s: Dictionary) -> void:
 	for k in Town.d.rx: city.g["r_" + k].visible = false
 	city.tod = -1; city.indoors(false); city.g.book.visible = not S.got; if S.hold > 0: S.hold = 55.0
 	if fight: fight.reset()
+	goods.begin(); goods.lay()
 	_sit_down(); save = S.duplicate(true)
 
 func show_mode(m: String) -> void:
@@ -154,10 +159,13 @@ func pro_end() -> void:
 	if pro_m: var tw := create_tween(); tw.tween_property(pro_m, "volume_db", -50.0, 3.0); tw.tween_callback(pro_m.queue_free)
 	pro_m = null
 func start() -> void:
-	reset(fresh()); show_mode("play"); say("They are in the next street already. The registers in Holy Trinity church list every family. Get there first.", 7); card("press"); after(7.5, func(): say("Blue doors belong to people on the list. Knock and warn them.", 5))
+	var s := fresh(); if not quiet or args.has("poor"): s.merge(Goods.poor(), true)
+	reset(s); show_mode("play"); say("They are in the next street already. The registers in Holy Trinity church list every family. Get there first.", 7); card("press"); after(7.5, func(): say("Blue doors belong to people on the list. Knock and warn them.", 5)); after(14.0, func(): if not goods.has("knife"): say("Empty hands. His knife lies on the stool before the printing house.", 5)); after(20.5, func(): say("Tab: the map of the city. I: his bag. T: a bandage.", 5))
 func again() -> void:   # never back to a corner with an empty gun; after several arrests in one place they shoot a little worse
-	var o := save.duplicate(true); o.hid = false; if o.w in ["knife", "sabre"]: o.w = "revolver"
-	o.res.revolver = maxi(o.res.revolver, 28); o.am.revolver = 7; o.fails = mini(4, o.fails + 1); reset(o); S.hp = 100.0; show_mode("play")
+	var o := save.duplicate(true); o.hid = not o.use.has("revolver") and not o.use.has("knife"); if o.w in ["knife", "sabre"] and o.use.has("revolver"): o.w = "revolver"
+	if o.use.has("revolver"): o.res.revolver = maxi(o.res.revolver, 28); o.am.revolver = 7
+	if not o.use.has(o.w): o.w = "knife"
+	o.fails = mini(4, o.fails + 1); reset(o); S.hp = 100.0; show_mode("play")
 func go_on() -> void: show_mode("play")
 func card(n: String) -> void:
 	if S.card.has(n) or bot: return
@@ -177,6 +185,14 @@ func _pad(e: InputEvent) -> void:
 		pad = true
 		if e.pressed and mode in ["menu", "pause", "dead", "end"]:
 			if e.button_index == JOY_BUTTON_A or (e.button_index == JOY_BUTTON_START and mode == "pause"): {"menu": prologue, "pause": go_on, "dead": again, "end": start}[mode].call(); keys.clear()
+			return
+		if mode == "shop":
+			if e.pressed:
+				match e.button_index:
+					JOY_BUTTON_DPAD_UP: goods.move(-1)
+					JOY_BUTTON_DPAD_DOWN: goods.move(1)
+					JOY_BUTTON_A, JOY_BUTTON_Y: goods.buy()
+					JOY_BUTTON_B: goods.close()
 			return
 		if e.button_index == JOY_BUTTON_B and mode == "play":
 			if e.pressed: pad_c = not pad_c; keys[KEY_C] = pad_c
@@ -225,6 +241,31 @@ func _input(e: InputEvent) -> void:
 		"map":
 			if press and (e is InputEventMouseButton or e.physical_keycode in [KEY_M, KEY_ESCAPE, KEY_SPACE, KEY_ENTER]): show_mode("play"); cd = 0.3
 			return
+		"city":
+			if e is InputEventMouse: hud.cmap.input(e); return
+			if e is InputEventKey: keys[e.physical_keycode] = e.pressed
+			if not press: return
+			if e.physical_keycode in [KEY_TAB, KEY_ESCAPE]: keys.clear(); show_mode("play"); cd = 0.3
+			if e.physical_keycode == KEY_M: keys.clear(); show_mode("map")
+			if e.physical_keycode == KEY_L: keys.clear(); show_mode("play"); cd = 0.3; ways.open = true
+			if e.physical_keycode in [KEY_ENTER, KEY_E]: hud.cmap.put(hud.cmap.size / 2)
+			return
+		"shop":
+			if e is InputEventKey: keys[e.physical_keycode] = e.pressed and e.physical_keycode in [KEY_A, KEY_D, KEY_LEFT, KEY_RIGHT]
+			if not press: return
+			if e is InputEventMouseButton:
+				match e.button_index:
+					MOUSE_BUTTON_WHEEL_UP: goods.move(-1)
+					MOUSE_BUTTON_WHEEL_DOWN: goods.move(1)
+					MOUSE_BUTTON_LEFT: goods.buy()
+					MOUSE_BUTTON_RIGHT: goods.close()
+				return
+			match e.physical_keycode:
+				KEY_UP, KEY_W: goods.move(-1)
+				KEY_DOWN, KEY_S: goods.move(1)
+				KEY_E, KEY_ENTER, KEY_SPACE: goods.buy()
+				KEY_ESCAPE, KEY_TAB, KEY_I: goods.close()
+			return
 		"pause":
 			if e is InputEventKey and press and e.physical_keycode in [KEY_ESCAPE, KEY_P]: go_on()
 			return
@@ -249,6 +290,8 @@ func _input(e: InputEvent) -> void:
 					if fight.on(): fight.over()
 					else: reload()
 				KEY_X: fight.breathe()
+				KEY_T: goods.heal()
+				KEY_I: goods.open_bag()
 				KEY_SPACE: leap()
 				KEY_1: swap("revolver")
 				KEY_2: swap("rifle")
@@ -262,7 +305,8 @@ func _input(e: InputEvent) -> void:
 				KEY_G:
 					if fight.fighting(): fight.kick()
 					else: ways.throw()
-				KEY_TAB: ways.open = not ways.open
+				KEY_TAB: _map()
+				KEY_L: ways.open = not ways.open
 				KEY_M: if room == "": show_mode("map")
 				KEY_ESCAPE, KEY_P: show_mode("pause")
 # the trigger, or the blade: a short press strikes, a long one strikes hard
@@ -305,7 +349,7 @@ func _quality(raw: float) -> void:
 func set_quality(i: int) -> void:
 	q_l = i; var q: Array = Q[i]; var v := get_viewport(); v.scaling_3d_scale = clampf(float(q[0]) / maxf(get_window().size.y, 1), 0.35, 1.0); v.msaa_3d = Viewport.MSAA_2X if q[3] else Viewport.MSAA_DISABLED; city.env.ssao_enabled = q[1]; city.env.glow_enabled = q[4]; city.sun.shadow_enabled = q[2] > 0; city.sun.directional_shadow_max_distance = maxf(q[2], 10); city.lamp_n = q[5]
 func step(dt: float) -> void:
-	if mode in ["pause", "map"]: hud.step(dt); return
+	if mode in ["pause", "map", "city"]: hud.step(dt); return
 	now += dt; card_t += dt
 	if mode == "card": hud.step(dt); return
 	if mode == "pro":
@@ -328,6 +372,7 @@ func step(dt: float) -> void:
 		for i in range(npcs.size() - 1, -1, -1): if not _npc(npcs[i], dt): npcs[i].m.free_it(); npcs.remove_at(i)
 	elif mode == "menu": var a := now * 0.05; cam.global_position = Vector3(3 + sin(a) * 2.2, Town.gh(-222) + 5.6, -216); cam.look_at(Vector3(6 + sin(a) * 8, 22, -420)); hero.root.rotation.y = PI; hero.pose(dt, 0, 0)
 	elif mode == "talk": _talk_step(dt); _meanwhile(dt)
+	elif mode == "shop": goods.step(dt)
 	elif mode == "dead": _taken(dt)
 	elif mode in ["sail", "end"]: _sail(dt)
 	if mode in ["play", "menu", "dead"]: _crowd_step(dt)
@@ -508,9 +553,12 @@ func leap() -> void:
 # ---------- weapons
 func conceal() -> void:
 	if ways.busy() or room != "" or not hop.is_empty() or not pull.is_empty(): return
+	if S.hid and not goods.has(S.w):
+		if goods.any() == "": say("His hands are empty. He needs something to defend himself with.", 3); return
+		S.w = goods.any()
 	S.back = ""; rel = 0; firing = false; aim_t = 0; S.hid = not S.hid; hero.sw_to = S.w; hero.sw = 1; cd = 0.52; snd.play("cloth", 0.6); if S.hid and not S.th: S.th = 1; say("Your weapon is under the coat. Walk, do not run, and keep a few steps away from the police.", 5)
 func swap(w: String) -> void:
-	if ways.busy() or room != "" or (w == "rifle" and not S.has): return
+	if ways.busy() or room != "" or not goods.has(w): return
 	if S.hid: S.w = w; conceal(); return
 	if w == S.w or (w == "sabre" and not fight.has("sabre")): return
 	fight.mv = ""; hero.mv = {}; S.back = ""; hero.sw_to = w; S.w = w; rel = 0; cd = 0.52; hero.sw = 1; snd.play("cloth", 0.5)
@@ -550,11 +598,11 @@ func hurt_foe(f: Foe, dmg: float, v: Vector3, head: bool) -> void:
 	if f.hp > 0: snd.play("hurt", 0.5, f.pos() + Vector3.UP * 1.4, 0.86, 0.0, 1.6); return
 	S.kills += 1; f.die(v, dmg > 100); snd.play("die", 0.75, f.pos() + Vector3.UP, 1.0, 0.0, 1.6); snd.play("fall", 0.8, f.pos(), 1.0, 0.75)
 	for o in foes: if not o.dead and o.pos().distance_to(f.pos()) < 6: o.sup = maxf(o.sup, randf_range(0.35, 0.65))
-	after(0.7, _loot.bind(String(f.way_of().w if f.way_of().w == "sabre" else f.k.w)))
+	if bot: after(0.7, _loot.bind(String(f.way_of().w if f.way_of().w == "sabre" else f.k.w)))   # the player searches them himself
 func _loot(w: String) -> void:
-	if w == "sabre" and S.get("sab", 0) == 0: S.sab = 1; say("You took a sabre. Press 4 to fight with it.")
+	if w == "sabre" and S.get("sab", 0) == 0: goods.take("sabre"); say("You took a sabre. Press 4 to fight with it.")
 	if w == "rifle":
-		if not S.has: S.has = 1; S.am.rifle = 5; S.res.rifle = 10; say("You took a Mauser rifle. Press 2 to use it.")
+		if not S.has: goods.take("rifle"); S.am.rifle = 5; S.res.rifle = 10; say("You took a Mauser rifle. Press 2 to use it.")
 		else: S.res.rifle = mini(30, S.res.rifle + 5)
 	S.res.revolver = mini(56, S.res.revolver + (3 if w == "rifle" else 6))
 func hurt(d: float, from: Vector3) -> void:
@@ -568,6 +616,7 @@ func _blade() -> bool: return S.w == "knife" or S.w == "sabre"
 func _knife() -> void: S.back = ("hid:" if S.hid else "") + S.w; S.w = fight.best(); S.hid = false; rel = 0; hero.sw = 0; hero.set_gun(S.w); snd.play("cloth", 0.5); snd.play("sabre", 0.35, null, 1.5)
 func stab() -> void:
 	if ways.pull_in() or ways.busy() or room != "" or not hop.is_empty() or not pull.is_empty(): return
+	if fight.best() == "": say("His hands are empty. He needs something to defend himself with.", 3); return
 	if not fight.on(): _knife()
 	if foes.any(func(f): return f.at.size() > 0 and not f.at.red and f.at.hit - f.at.t < 0.5 and f.pos().distance_to(hero.root.position) < 3): fight.parry()
 	else: fight.ask("light")
@@ -576,7 +625,7 @@ func _back_step(dt: float) -> void:
 	if not _blade() or S.hid: S.back = ""; return
 	if fight.acting() or foes.any(func(f): return not f.dead and f.see > 0.2 and f.pos().distance_squared_to(hero.root.position) < 110): back_t = 0; return
 	back_t += dt; if back_t < 2.2: return
-	var w: String = S.back; S.back = ""; if w.begins_with("hid:"): S.hid = true; S.w = w.substr(4); if _blade(): S.w = "revolver"
+	var w: String = S.back; S.back = ""; if w.begins_with("hid:"): S.hid = true; S.w = w.substr(4); if _blade() and goods.has("revolver"): S.w = "revolver"
 	if S.hid: hero.sw_to = S.w; hero.sw = 1; cd = 0.52; snd.play("cloth", 0.5)
 	else: swap(w)
 func _dare(dt: float) -> void:
@@ -679,6 +728,8 @@ func _talk_step(dt: float) -> void:
 # ---------- what one can do here
 func near() -> Dictionary:
 	var P := hero.root.position; if room != "": return _room_near()
+	var kn := goods.near_knife(); if not kn.is_empty(): return kn
+	var fb := goods.body() if not ways.busy() else null; if fb and not fight.fighting(): return {"t": "Search the " + {"polis": "policeman", "jandarma": "gendarme", "sabre": "policeman", "komiser": "commissar"}[fb.kind], "d": 0.55, "f": goods.search.bind(fb)}
 	var nw := ways.near(); if not nw.is_empty() or ways.busy() or S.up: return nw
 	var C: Dictionary = Town.d.church
 	if not S.got and Vector2(P.x - C.x, P.z - C.z).length() < 2.9:
@@ -787,6 +838,7 @@ func _room_near() -> Dictionary:
 	if R.has("roof") and out.e.get("r", 0) == 1 and Vector2(P.x - X - R.roof[0], P.z - Town.d.rz + R.roof[1]).length() < 0.95: return {"t": "Climb out on to the roof", "d": 0.4, "f": _to_roof}
 	if R.has("stair") and room_t > 0.6 and Vector2(P.x - X - R.stair[0], P.z - Town.d.rz + R.stair[1]).length() < 0.95: return {"t": "Go upstairs", "d": 0.35, "f": _floor.bind("up2" if room == "sofa2" else ("up3" if out.e.get("r", 0) == 1 and absi(roundi(out.e.x + out.e.z)) % 3 else "up1"))}
 	if absf(P.x - X) < 1.1 and P.z > Town.d.rz - 1.5 and room_t > 0.6: return {"t": "Go back out to the street", "d": 0.35, "f": _go_out}
+	if keeper and Goods.SHOP.has(room) and keeper.root.position.distance_to(P) < 3.3 and room_t > 1.0 and (S.deed.has(room) or room == "arms"): return {"t": "See what he sells" if not keeper.woman else "See what she sells", "d": 0.35, "f": goods.open.bind(room)}
 	if keeper and not S.deed.has(room) and keeper.root.position.distance_to(P) < 3.1 and room_t > 1.2: return {"t": Town.d.room[room][3], "d": 0.7, "f": _deed.bind(room)}
 	var b := _talker(); return {"t": "Talk to " + b.m.who(), "d": 0.3, "f": _chat_with.bind(b)} if not b.is_empty() else {}
 func _room_step(dt: float) -> void:

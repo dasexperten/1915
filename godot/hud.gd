@@ -56,6 +56,7 @@ func build() -> void:
 	var h := layer("hud"); var tl := at_edge(h, Control.PRESET_TOP_LEFT); var bl := at_edge(h, Control.PRESET_BOTTOM_LEFT); var br := at_edge(h, Control.PRESET_BOTTOM_RIGHT); var ce := at_edge(h, Control.PRESET_CENTER); var tr := at_edge(h, Control.PRESET_TOP_RIGHT); var tc := at_edge(h, Control.PRESET_CENTER_TOP)
 	ui.obj = text(tl, "", "f", 25, 28.75, 24, 20, 400, 0, INK, 2); ui.sub = text(tl, "", "r", 17, 25.5, 24, 48.5, 400, 0, INK, 2); text(bl, "Levon", "r", 17, 25.5, 24, -68.5, 230, 0, INK, 2); ui.bar = box(bl, INK, 24, -38, 230, 8)
 	ui.am = text(br, "", "b", 46, 46, -426, -91.5, 400, 2, INK, 2); ui.amt = text(br, "", "b", 22, 22, -426, -71, 400, 2, INK, 2); ui.wn = text(br, "", "r", 17, 25.5, -426, -45.8, 400, 2, INK, 2)
+	ui.coin = text(br, "", "r", 17, 25.5, -426, -118, 400, 2, GOLD, 2); ui.thx = text(tc, "", "f", 30, 36, -400, 118, 800, 1, GOLD, 2); ui.thx.modulate.a = 0; _shop()
 	ui.x = ce; ce.draw.connect(func():
 		var s: float = 5 + g.hero.sp * 2 + g.recoil * 180 - g.ads * 3; var c := RED if g.hit_t > 0 else INK
 		for r in [Rect2(-1, -9 - s, 2, 9), Rect2(-1, s, 2, 9), Rect2(-9 - s, -1, 9, 2), Rect2(s, -1, 9, 2)]: ce.draw_rect(r.grow(1.5), Color(0, 0, 0, 0.35)); ce.draw_rect(r, c))
@@ -74,6 +75,7 @@ func build() -> void:
 	screen("pause", "Paused", "The whistles are getting closer.", "Continue", 125.2, func(): g.go_on()); screen("dead", "They took you", "Another name crossed off the list. Go back to the last corner you held.", "Try again", 125.1, func(): g.again())
 	var e := layer("end"); picture(e, "s_end"); shade(e, SIDE); var ec := column(e); text(ec, "Կոստանդնուպոլիս", "hy", 27, 35.1, 64, 150.8, 560, 0, INK, 0); text(ec, "You got out", "f", 104, 98.8, 64, 199.9, 900, 0, INK, 0); ui.score = text(ec, "", "r", 17, 25.5, 64, 312.7, 560)
 	text(ec, "Most did not. On the night of 24 April 1915 the Ottoman authorities arrested about 235 to 270 Armenian writers, clergy, doctors, teachers and deputies in Constantinople, and more in the days after. Most were deported inland and killed.", "r", 17, 25.5, 64, 377.7, 560); text(ec, "It marked the beginning of the Armenian Genocide. Estimates of the dead commonly range from 600,000 to 1.5 million. Armenians remember them every year on 24 April.", "r", 17, 25.5, 64, 468.2, 560); button(ec, "Play again", 64, 533.2, 134.4, func(): g.start())
+	var cy := layer("city"); fill(cy, Color("1c140d")); cmap = CityMap.new(g); cy.add_child(cmap); full(cmap)
 	var mx := layer("map"); fill(mx, Color(0.024, 0.035, 0.094, 0.94)); var mc := at_edge(mx, Control.PRESET_CENTER); var mt := TextureRect.new(); mt.texture = load("res://assets/cmap.png"); mt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; mt.mouse_filter = Control.MOUSE_FILTER_IGNORE; mc.add_child(mt); mt.position = Vector2(-601.6, -317.3); mt.size = Vector2(896, 634.7)
 	var rt := RichTextLabel.new(); rt.bbcode_enabled = true; rt.fit_content = true; rt.scroll_active = false; rt.mouse_filter = Control.MOUSE_FILTER_IGNORE; rt.add_theme_font_override("normal_font", F.r); rt.add_theme_font_override("bold_font", F.b); rt.add_theme_font_size_override("normal_font_size", 16); rt.add_theme_font_size_override("bold_font_size", 16); rt.add_theme_color_override("default_color", INK); rt.add_theme_constant_override("line_separation", 3); rt.add_theme_constant_override("paragraph_separation", 9); var N := ""
 	for q in Town.d.sites: if String(q[5]) != "": N += "[p][color=#f3d79a][b]%s. [/b][/color]%s[/p]" % [q[0], q[5]]
@@ -98,7 +100,7 @@ func ways_panel() -> void:
 	ui.ways.visible = g.ways.open and g.room == ""; if not ui.ways.visible: ui.wn2 = -1; return
 	var key: int = g.ways.count() * 10 + (1 if g.S.got else 0) + 1000 * g.quests.count(); if ui.wn2 == key: return
 	ui.wn2 = key; for c in ui.wbody.get_children(): c.queue_free()
-	var B: Control = ui.wbody; text(B, "There is always another way", "f", 40, 42, -580, -326, 900, 0, INK, 0); text(B, "Tasks done: %d of %d, Yusuf comes after %d.   Ways found: %d of %d.   Coins: %d.   Tab closes this page." % [g.quests.count(), Quests.ALL.size(), Quests.NEED, g.ways.count(), g.ways.total(), g.S.coins], "r", 17, 25.5, -580, -276, 900, 0, Color(INK, 0.8), 0); var X := [-580, -580, 30, 30, 30]; var Y := [-226, 78, -226, -34, 158]; var n := 0
+	var B: Control = ui.wbody; text(B, "There is always another way", "f", 40, 42, -580, -326, 900, 0, INK, 0); text(B, "Tasks done: %d of %d, Yusuf comes after %d.   Ways found: %d of %d.   Coins: %d.   L closes this page." % [g.quests.count(), Quests.ALL.size(), Quests.NEED, g.ways.count(), g.ways.total(), g.S.coins], "r", 17, 25.5, -580, -276, 900, 0, Color(INK, 0.8), 0); var X := [-580, -580, 30, 30, 30]; var Y := [-226, 78, -226, -34, 158]; var n := 0
 	var tk: String = g.ways.task()
 	for k: String in ["police", tk if not Ways.LIST.has(tk) else "books", "warn", "quay", "leave"]:
 		var L: Array = Ways.LIST.get(k, []); var now: bool = k == tk
@@ -118,8 +120,29 @@ func pro_step(t: float) -> void:
 	ui.pe.position.y = -50.4 - 28 * maxi(1, ui.pe.get_line_count()) + (28 - F.r.get_height(20)) / 2
 
 var since := 0.0
+var thx_t := 0.0
+var cmap: CityMap
+func thank(n: int) -> void: ui.thx.text = "Լավություն.  Thank you.  +%d coins" % n; thx_t = 4.5
+# ---------- the shop: the list on the left, he himself with the thing on the right
+func _shop() -> void:
+	var p := layer("shop"); shade(p, SIDE); shade(p, [[0.0, Color(0.024, 0.035, 0.094, 0.6)], [0.42, Color(0.024, 0.035, 0.094, 0.45)], [0.56, Color(0.024, 0.035, 0.094, 0.0)], [1.0, Color(0.024, 0.035, 0.094, 0.0)]]); var c := column(p); ui.sh1 = text(c, "", "hy", 24, 31, 64, 70, 560, 0, INK, 0); ui.sh2 = text(c, "", "f", 52, 56, 64, 100, 560, 0, INK, 0); ui.shc = text(c, "", "b", 22, 28, 64, 166, 560, 0, GOLD, 0); var v := Control.new(); c.add_child(v); v.position = Vector2(64, 210); v.size = Vector2(560, 440); v.draw.connect(_shop_draw.bind(v)); ui.shv = v
+	ui.sht = text(c, "", "r", 17, 25.5, 64, 560, 520); ui.shs = text(c, "", "b", 17, 25.5, 64, 622, 560, 0, GOLD, 0); text(c, "Arrows or wheel: choose.   E: buy or take.   A, D: turn him.   Esc: leave.", "r", 15, 22, 64, 664, 620, 0, Color(INK, 0.75), 0)
+func _shop_draw(v: Control) -> void:
+	var G: Goods = g.goods; if G.shop == "": return
+	var L: Array = G.list()
+	for i in L.size():
+		var q: Dictionary = Goods.ALL[L[i]]; var y := i * 37.0; var on := i == G.at
+		if on: v.draw_rect(Rect2(-12, y, 560, 35), Color(INK, 0.13)); v.draw_rect(Rect2(-12, y, 4, 35), RED)
+		v.draw_string(F.b if on else F.r, Vector2(4, y + 24), q.n, 0, -1, 18, INK if on else Color(INK, 0.82)); var st := G.state(L[i]); v.draw_string(F.r, Vector2(300, y + 24), st, 0, 130, 15, Color(INK, 0.6)); var c := G.price(L[i])
+		v.draw_string(F.b, Vector2(430, y + 24), "%d coins" % c if c > 0 else ("" if q.k in ["med", "shots"] else ("yours" if G.shop != "bag" else "")), HORIZONTAL_ALIGNMENT_RIGHT, 104, 17, GOLD if g.S.coins >= c else Color("c8705c"))
+	var q: Dictionary = Goods.ALL[L[G.at]]; var y := L.size() * 37.0 + 14
+	var bars: Array = [["Force", float(q.get("dmg", 0)) / 1.4], ["Reach", (0.9 if q.k == "knife" else 1.35) / 1.9 + float(q.get("r", 0)) / 1.9]] if q.k in ["knife", "sabre"] else ([["Unseen", 1.25 - float(q.hush)]] if q.k == "wear" else [])
+	if q.k in ["revolver", "rifle"]: var d: Dictionary = Town.d.gun[q.k]; bars = [["Force", d.dmg / 120.0], ["Speed", 0.4 / d.rate], ["Shots", d.cap / 8.0]]
+	if y < 330: for i in bars.size(): v.draw_string(F.r, Vector2(4, y + 14 + i * 22), bars[i][0], 0, 80, 15, Color(INK, 0.8)); v.draw_rect(Rect2(80, y + 5 + i * 22, 220, 6), Color(INK, 0.15)); v.draw_rect(Rect2(80, y + 5 + i * 22, 220 * clampf(bars[i][1], 0.04, 1), 6), GOLD)
+func shop_step() -> void:
+	var G: Goods = g.goods; var q: Dictionary = Goods.ALL[G.list()[G.at]]; ui.sh1.text = Goods.SHOP[G.shop].hy; ui.sh2.text = Goods.SHOP[G.shop].n; ui.shc.text = "%d coins" % g.S.coins; ui.sht.text = q.hy + "\n" + q.t; ui.shs.text = G.said; ui.shv.queue_redraw()
 func show_mode(m: String) -> void:
-	since = 0; for k in ["menu", "pause", "dead", "end", "pro", "map", "card"]: ui[k].visible = k == m
+	since = 0; for k in ["menu", "pause", "dead", "end", "pro", "map", "card", "shop", "city"]: ui[k].visible = k == m
 	ui.ppl.visible = false; ui.hud.visible = m == "play"; ui.bars.visible = m == "talk"; ui.say.visible = m in ["play", "talk"]; ui.graded.visible = m != "pro"; if m == "dead": ui.dead.modulate.a = 0.0
 var say_on := false
 func say(t: String, top := "") -> void:
@@ -151,6 +174,9 @@ func _marks(c: Control) -> void:
 	_duel(c)
 	var cam: Camera3D = g.cam; var P: Vector3 = g.hero.root.position; var V := c.size; var L: Array = []; var o: Array = g.goal(); var far: float = P.z + 340 if o[1] == "Reach the quay" else o[0].distance_to(P); L.append([o[0], "%d m" % roundi(far) if far > 3 else "", RED])
 	if g.room == "": for i in Town.d.doors.size(): var d: Dictionary = Town.d.doors[i]; var q := Vector3(d.x, Town.gh(d.z) + 3.7, d.z); if not g.S.warned.has(i) and q.distance_to(P) < 30: L.append([q, d.name, Color("3f82c9")])
+	if g.room == "" and cmap.mark != Vector2.INF:   # his own mark from the map, until he stands on it
+		var mk := Vector3(cmap.mark.x, Town.base(cmap.mark.x, cmap.mark.y) + 2.4, cmap.mark.y); var md := Vector2(P.x, P.z).distance_to(cmap.mark); L.append([mk, "%d m" % roundi(md), Color("3fa98a")])
+		if md < 4: cmap.mark = Vector2.INF
 	for q in L:
 		if cam.is_position_behind(q[0]): continue
 		var v := cam.unproject_position(q[0]); if absf(v.x / V.x * 2 - 1) > 1.05: continue
@@ -160,6 +186,7 @@ func _dots(c: Control) -> void:
 	var P: Vector3 = g.hero.root.position; var yaw: float = g.yaw; var K := 84.0 / 62.0; var o := c.size / 2; var dot := func(x: float, z: float, col: Color, r: float): var q := Vector2(x - P.x, z - P.z).rotated(yaw).limit_length(57) * K + o; c.draw_circle(q, r + 1.0, Color("14182c"), true, -1, true); c.draw_circle(q, r, col, true, -1, true)
 	for i in Town.d.doors.size(): var d: Dictionary = Town.d.doors[i]; if not g.S.warned.has(i) and Vector2(d.x - P.x, d.z - P.z).length() < 62: dot.call(d.x, d.z, Color("4a8fe0"), 4.0)
 	for q in g.foes: if not q.dead and q.see > 0.2: dot.call(q.pos().x, q.pos().z, Color("e0503c"), 3.4)
+	if cmap.mark != Vector2.INF: dot.call(cmap.mark.x, cmap.mark.y, Color("3fa98a"), 5.0)
 	var e: Array = g.goal(); dot.call(e[0].x, e[0].z, Color("f0b83c"), 5.0); var A := PackedVector2Array([o + Vector2(0, -8), o + Vector2(6, 7), o + Vector2(0, 3.5), o + Vector2(-6, 7)]); c.draw_colored_polygon(A, Color.WHITE); A.append(A[0]); c.draw_polyline(A, Color("14182c"), 1.6, true)
 
 func step(dt: float) -> void:
@@ -167,9 +194,12 @@ func step(dt: float) -> void:
 	if g.mode == "dead": ui.dead.modulate.a = clampf((since - 1.3) / 1.4, 0, 1)
 	if g.mode == "card": var z := 1 + 0.07 * pow(1 - clampf(since / 14, 0, 1), 2.2); ui.cimg.scale = Vector2.ONE * z; ui.cimg.pivot_offset = ui.cimg.size / 2
 	ui.sayb.modulate.a = move_toward(ui.sayb.modulate.a, 1.0 if say_on else 0.0, dt / 0.35); var bot: float = -(93.6 if g.mode == "talk" else 122.4) * get_viewport().get_visible_rect().size.y / 720.0; var n: int = maxi(1, ui.en.get_line_count()); ui.en.position.y = bot - n * 31.5 + (31.5 - F.m.get_height(21)) / 2; ui.hy.position.y = bot - n * 31.5 - 3 - ui.hy.get_line_count() * 26.5 + (26.5 - F.hy.get_height(19)) / 2
+	if g.mode == "city": cmap.step(dt); return
+	if g.mode == "shop": shop_step(); return
 	if g.mode != "play": return
-	ways_panel(); var o: Array = g.goal(); ui.obj.text = o[1]; ui.sub.text = "Yusuf lands in %d seconds" % ceili(S.hold) if S.hold > 0 else "Tasks: %d of %d.   Households warned: %d of %d" % [g.quests.count(), Quests.ALL.size(), S.warned.size(), Town.d.doors.size()]; ui.bar.size.x = 230.0 * S.hp / 100; ui.x.queue_redraw(); ui.marks.queue_redraw(); ui.dots.queue_redraw(); ui.minir.visible = g.room == ""; ui.mini.set_shader_parameter("p", Vector2(g.hero.root.position.x, g.hero.root.position.z)); ui.mini.set_shader_parameter("yaw", g.yaw)
+	ways_panel(); var o: Array = g.goal(); ui.obj.text = o[1]; ui.sub.text = "Yusuf lands in %d seconds" % ceili(S.hold) if S.hold > 0 else "Favours (Լավություն): %d of %d.   Households warned: %d of %d" % [g.quests.count(), Quests.ALL.size(), S.warned.size(), Town.d.doors.size()]; ui.bar.size.x = 230.0 * S.hp / 100; ui.x.queue_redraw(); ui.marks.queue_redraw(); ui.dots.queue_redraw(); ui.minir.visible = g.room == ""; ui.mini.set_shader_parameter("p", Vector2(g.hero.root.position.x, g.hero.root.position.z)); ui.mini.set_shader_parameter("yaw", g.yaw)
 	var P: Vector3 = g.hero.root.position; var seen: bool = g.foes.any(func(f): return not f.dead and f.see > 0.2 and f.pos().distance_squared_to(P) < 2500); var sus := 0.0; for f in g.foes: if not f.dead: sus = maxf(sus, f.sus)
-	ui.am.text = "" if S.hid or S.w in ["knife", "sabre"] or g.room != "" else ("…" if g.rel > 0 else "%d / %d" % [S.am[S.w], S.res[S.w]]); ui.amt.text = "" if not S.hid or g.room != "" else ("They know you" if seen or S.hold > 0 else ("They are looking at you" if sus > 0.15 else "Nobody suspects you")); ui.amt.label_settings.font_color = Color("ff9a7a") if seen or sus > 0.15 else INK; ui.wn.text = "" if g.room != "" else ("Weapon hidden" if S.hid else Town.d.gun[S.w].n); ui.x.visible = not S.hid and g.cine.is_empty() and g.room == ""
+	ui.am.text = "" if S.hid or S.w in ["knife", "sabre"] or g.room != "" else ("…" if g.rel > 0 else "%d / %d" % [S.am[S.w], S.res[S.w]]); ui.amt.text = "" if not S.hid or g.room != "" else ("They know you" if seen or S.hold > 0 else ("They are looking at you" if sus > 0.15 else "Nobody suspects you")); ui.amt.label_settings.font_color = Color("ff9a7a") if seen or sus > 0.15 else INK; ui.wn.text = "" if g.room != "" else (("Empty hands" if g.goods.any() == "" else "Weapon hidden") if S.hid else (Goods.ALL[S.use[S.w]].n if S.use.has(S.w) and S.w in ["knife", "sabre"] else Town.d.gun[S.w].n)); ui.x.visible = not S.hid and g.cine.is_empty() and g.room == ""
+	ui.coin.text = "%d coins%s" % [g.S.coins, "" if g.S.med.bandage + g.S.med.tonic == 0 else "   %d against wounds (T)" % (g.S.med.bandage + g.S.med.tonic)]; ui.thx.modulate.a = clampf(thx_t, 0, 1); thx_t -= dt
 	ui.part.text = "R1" if g.pad else "F"
 	ui.par.visible = g.foes.any(func(f): return not f.dead and f.v2().distance_to(Vector2(P.x, P.z)) < 3.2 and f.at.size() > 0 and not f.at.red and not f.at.done and f.at.hit - f.at.t < Melee.PARRY)

@@ -94,7 +94,10 @@ func _hands() -> void:
 	mouse(MOUSE_BUTTON_WHEEL_DOWN, true); mouse(MOUSE_BUTTON_WHEEL_DOWN, false); await wait(1.2); ok("the wheel takes the revolver", g.S.w == "revolver"); mouse(MOUSE_BUTTON_WHEEL_UP, true); mouse(MOUSE_BUTTON_WHEEL_UP, false); await wait(1.2); ok("the wheel takes the rifle", g.S.w == "rifle"); await tap(KEY_1); await wait(1.2)
 	for k: int in [KEY_C, KEY_CTRL]: key(k, true); await wait(0.6); var low: bool = g.crouch and g.hero.cur == "crouch"; key(k, false); await wait(0.6); ok("%s crouches and gets up" % OS.get_keycode_string(k as Key), low and not g.crouch)
 	await tap(KEY_G); await wait(0.15); ok("G throws a stone", not g.ways.peb.is_empty()); await wait(2.5); ok("the stone lands", g.ways.peb.is_empty())
-	calm.call(); await tap(KEY_TAB); await wait(0.3); ok("Tab opens the list of ways", g.ways.open and g.hud.ui.ways.visible); await tap(KEY_TAB); await wait(0.3); ok("Tab closes it", not g.ways.open and not g.hud.ui.ways.visible)
+	calm.call(); await tap(KEY_L); await wait(0.3); ok("L opens the list of ways", g.ways.open and g.hud.ui.ways.visible); await tap(KEY_L); await wait(0.3); ok("L closes it", not g.ways.open and not g.hud.ui.ways.visible)
+	await tap(KEY_TAB); await wait(0.3); var M: CityMap = g.hud.cmap; ok("Tab opens the map of the city", g.mode == "city" and M.visible and M.pins.any(func(q): return q.k == "goal") and M.pins.filter(func(q): return q.k == "fav").size() == 12)
+	M.zoom(2.0, M.size / 2); await wait(0.1); ok("the map comes closer", M.z > 1.5); var mc := M.c; key(KEY_D, true); await wait(0.3); key(KEY_D, false); ok("D moves the map", M.c.x > mc.x + 2); await tap(KEY_E); await wait(0.1); ok("E sets his own mark", M.mark != Vector2.INF); M.mark = Vector2.INF
+	await tap(KEY_TAB); await wait(0.4); ok("Tab closes the map", g.mode == "play")
 	for q: Array in [[KEY_UP, 0, -1], [KEY_DOWN, 0, 1], [KEY_LEFT, -1, 0], [KEY_RIGHT, 1, 0]]:
 		await spot.call(); await wait(0.3); p = g.hero.root.position; key(q[0], true); await wait(1.2); key(q[0], false); var go: Vector3 = g.hero.root.position - p; ok("arrow %s walks" % OS.get_keycode_string(q[0] as Key), go.x * q[1] + go.z * q[2] > 0.7); await wait(0.3)
 	await tap(KEY_P); await wait(0.4); ok("P pauses", g.mode == "pause"); await tap(KEY_P); await wait(0.4); ok("P goes on", g.mode == "play")
@@ -112,7 +115,7 @@ func _hands() -> void:
 	var d6: Dictionary = Town.d.doors[6]; g.foes.clear(); g.fear = 0.0; g.hero.root.position = Town.on(d6.x + d6.nx * 1.1, d6.z + d6.nz * 1.1); await wait(0.4); ok("pad: the prompt names L1: " + g.hud.ui.use2.text, g.hud.ui.use2.text.begins_with("Hold L1")); J.call(JOY_BUTTON_LEFT_SHOULDER, true); await wait(1.2); J.call(JOY_BUTTON_LEFT_SHOULDER, false); ok("pad: L1 held slips the note", g.S.warned.has(6))
 	var d1: Dictionary = Town.d.doors[1]; g.hero.root.position = Town.on(d1.x + d1.nx * 1.1, d1.z + d1.nz * 1.1); g.fear = 0.0; await wait(0.4); J.call(JOY_BUTTON_Y, true); await wait(4.6); J.call(JOY_BUTTON_Y, false); ok("pad: triangle knocks, somebody speaks", g.S.warned.has(1)); if g.mode == "talk": await wait(0.5); await tp.call(JOY_BUTTON_A); await wait(0.5); ok("pad: cross ends the talk", g.mode == "play")
 	await wait(3.0); calm.call(); if g.ways.open: g.ways.open = false
-	await tp.call(JOY_BUTTON_BACK); await wait(0.4); ok("pad: the small left button opens the list of ways", g.ways.open); if g.ways.open: await tp.call(JOY_BUTTON_BACK); await wait(0.3)
+	await tp.call(JOY_BUTTON_BACK); await wait(0.4); ok("pad: the small left button opens the map of the city", g.mode == "city"); if g.mode == "city": await tp.call(JOY_BUTTON_BACK); await wait(0.4)
 	if g.mode != "play": await tp.call(JOY_BUTTON_START); await wait(0.3)
 	await tap(KEY_3); await wait(1.2)
 	await wait(1.0); g.reset(g.fresh()); for i in 8: g.S.done[i] = 1
@@ -122,7 +125,8 @@ func _hands() -> void:
 		seen[w.k] = 1; g.fear = 0.0; for f in g.foes: f.m.free_it()
 		g.foes.clear(); g.S.idle = 0.0; g.hero.root.position = Town.on(w.x, w.z); await wait(0.3); key(KEY_E, true); await wait(1.3); key(KEY_E, false); await wait(0.4); var i: bool = g.room == w.k; await wait(1.0); if g.keeper: g.hero.root.position = near_keeper()
 		await wait(0.3); var n: Dictionary = g.near(); if not n.is_empty(): key(KEY_E, true); await wait(1.3); key(KEY_E, false)
-		var done: bool = g.S.deed.has(w.k) or w.k == "hotel"; await wait(0.5); if g.room != "": g.hero.root.position = Vector3(Town.d.rx[w.k], Town.gh(5), Town.d.rz - 0.9); await wait(0.4); key(KEY_E, true); await wait(1.3); key(KEY_E, false); await wait(0.5)
+		var done: bool = g.S.deed.has(w.k) or w.k == "hotel"; await wait(0.5); if g.mode == "shop": g.goods.close(); await wait(0.5)
+		if g.room != "": g.hero.root.position = Vector3(Town.d.rx[w.k], Town.gh(5), Town.d.rz - 0.9); await wait(0.4); key(KEY_E, true); await wait(1.3); key(KEY_E, false); await wait(0.5)
 		ok("%s: in, does what one does there, out" % w.k, i and done and g.room == "")
 	var who := ""; g.hero.root.position = Town.on(1, -45); g.S.bk = Town.d.bark.keys()
 	for k in 40:
@@ -135,7 +139,7 @@ func _hands() -> void:
 		await wait(0.02); if g.hud.ui.par.visible: await tap(KEY_F); won = g.fight.count.par > 0; break
 	await wait(2.6); ok("F at the gold light turns the sabre aside and he is open", won)
 	for i in 12: if not f.dead: mouse(MOUSE_BUTTON_LEFT, true); await wait(0.08); mouse(MOUSE_BUTTON_LEFT, false); await wait(0.5)
-	ok("the next blows finish him", f.dead); await _melee_keys(); if true: pass
+	ok("the next blows finish him", f.dead); await _melee_keys(); await _goods_keys()
 	g.S.hp = 5.0; g.hurt(50.0, g.hero.root.position + Vector3(0, 0, -4)); await wait(3.2); ok("arrest, sign on the screen", g.mode == "dead" and g.hud.ui.dead.modulate.a > 0.9); g.again(); await wait(0.6); ok("try again", g.mode == "play" and g.S.hp > 90); g._finish(); await wait(10.0); ok("the crossing leads to the last page", g.mode == "end"); print("HANDS ", "all ok" if bad == 0 else "%d wrong" % bad); if watch: watch.tell()
 	get_tree().quit()
 func _end(m: String) -> void:
@@ -272,3 +276,25 @@ func _melee_keys() -> void:
 				await wait(0.3); ok(n + how + " away from a red blow", M.count.dodge > d0 and M.count.hurt == h0); await wait(1.0)
 	for q in g.foes: q.m.free_it()
 	g.foes.clear(); M.reset()
+
+# ---------- money, shops, the bag, the fallen
+func _goods_keys() -> void:
+	var G: Goods = g.goods; var S: Dictionary = g.S; for q in g.foes: q.m.free_it()
+	g.foes.clear(); g.fight.reset(); S.merge(Goods.poor(), true); S.sab = 0; S.has = 0; S.hp = 100.0; S.deed.clear(); G.begin(); g.hero.set_gun(""); g.hero.second(false); g.hero.root.position = Town.on(3.4, 0.8); G.lay(); await wait(0.4)
+	await tap(KEY_F); await wait(0.3); ok("empty hands stay empty", g.hero.weapon == "")
+	key(KEY_E, true); await wait(0.9); key(KEY_E, false); ok("E takes his knife from the stool", G.has("knife") and not G.blade.visible)
+	await wait(0.4); await tap(KEY_F); await wait(0.6); ok("F draws the knife", S.w == "knife" and g.hero.weapon == "knife"); await tap(KEY_H); await wait(0.6)
+	var f := Foe.make(g, "polis", 0.0, 0, 0.5); g.foes.append(f); f.die(Vector3(1, 0, 0), false); await wait(1.4); g.hero.root.position = f.pos() + Vector3(0.7, 0, 0); await wait(0.3); var c: int = S.coins
+	key(KEY_E, true); await wait(1.1); key(KEY_E, false); ok("E searches the fallen: coins, revolver, tunic", S.coins > c and G.has("revolver") and S.own.has("w_pol"))
+	await tap(KEY_I); await wait(0.3); ok("I opens the bag", g.mode == "shop" and G.shop == "bag")
+	for i in 12: if G.list()[G.at] != "w_pol": await tap(KEY_DOWN); await wait(0.05)
+	await tap(KEY_E); await wait(0.1); ok("E puts the tunic on", S.wear == "w_pol" and g.hero.suit == "polis"); await tap(KEY_I); await wait(0.5); ok("I closes the bag", g.mode == "play" and g.hero.suit == "polis")
+	S.hp = 40.0; S.med.bandage = 1; await tap(KEY_T); await wait(0.2); ok("T: a bandage heals", S.hp > 80 and S.med.bandage == 0)
+	for k: String in ["arms", "farm", "tail"]:
+		var e: Dictionary = {}
+		for w in Town.d.ways: if w.k == k: e = w; break
+		g._go_in(e); await wait(1.6); ok("into " + k, g.room == k and g.keeper != null); S.deed.append(k); g.hero.root.position = Vector3(Town.d.rx[k], Town.gh(5), g.keeper.root.position.z + 2.0) if k != "tail" else Vector3(Town.d.rx[k], Town.gh(5), g.keeper.root.position.z + 1.9); await wait(0.5)
+		key(KEY_E, true); await wait(0.8); key(KEY_E, false); await wait(0.2); ok("E: the shop opens in " + k, g.mode == "shop" and G.shop == k)
+		S.coins = 0; G.at = 1; G._show(); await tap(KEY_E); await wait(0.1); ok("no coins, no goods in " + k, not S.own.has(G.list()[1]) and S.coins == 0 and (k != "farm" or S.med.tonic == 0))
+		S.coins = 60; await tap(KEY_E); await wait(0.1); ok("bought in " + k, S.coins < 60 and (S.own.has(G.list()[1]) or S.med.tonic == 1)); await tap(KEY_ESCAPE); await wait(0.5); ok("Esc leaves the shop " + k, g.mode == "play" and G.shop == ""); g._go_out(); await wait(1.2)
+	ok("dagger in his hand", S.use.knife == "dagger" and g.hero.skin.knife == "ph_dagger" and G.stat("dmg", 1.0) > 0.9); S.merge(Goods.armed(), true); G.begin(); g.hero.root.position = Town.on(2.5, -16); g.hero.last = Vector3.INF; S.w = "revolver"; S.hid = false; g.hero.set_gun("revolver"); S.am.revolver = 7; S.res.revolver = 28; await wait(0.3)

@@ -167,11 +167,62 @@ func set_gun(w: String) -> void:
 	for k in guns: guns[k].visible = false
 	weapon = w; gun = null
 	if w == "": return
-	if not guns.has(w): var g: Node3D = (load("res://assets/%s.glb" % w) as PackedScene).instantiate(); stage.add_child(g); guns[w] = g
-	gun = guns[w]; gun.visible = root.visible
+	var file: String = skin.get(w, "ph_rifle" if w == "rifle" else w)
+	if not guns.has(file): var g: Node3D = (load("res://assets/%s.glb" % file) as PackedScene).instantiate(); stage.add_child(g); guns[file] = g
+	gun = guns[file]; gun.visible = root.visible
 
 # the knife in the other hand, when he fights with both
 var off: Node3D
+var skin := {}   # which knife, which sabre
+# another person's whole costume on his own bones: of himself the head and the hands stay
+var suit := ""
+var coat: MeshInstance3D
+var own: Mesh
+static var suits := {}
+var tone := Vector3.ONE
+func outfit(n: String) -> void:
+	if n == suit: return
+	suit = n
+	if own == null: own = mesh.mesh
+	if coat: coat.queue_free(); coat = null
+	if n == "": mesh.mesh = own; return
+	load_one(n)
+	if not suits.has(n): var b: Node3D = scenes[n].s.instantiate(); var o: MeshInstance3D = b.find_children("*", "MeshInstance3D", true, false)[0]; suits[n] = [_part(o.mesh, o.skin, false, o.mesh.surface_get_material(0).albedo_texture), o.skin, o.mesh.surface_get_material(0), tone]; b.free()
+	if not suits.has("me"): suits.me = _part(own, mesh.skin, true, mat.get_shader_parameter("map")); suits.tone = tone
+	mesh.mesh = suits.me; coat = MeshInstance3D.new(); coat.mesh = suits[n][0]; coat.skin = suits[n][1]; mesh.get_parent().add_child(coat); coat.transform = mesh.transform; coat.skeleton = coat.get_path_to(sk); coat.extra_cull_margin = 1.0
+	var s: BaseMaterial3D = suits[n][2]; var m := ShaderMaterial.new(); m.shader = mat.shader; m.set_shader_parameter("map", s.albedo_texture); m.set_shader_parameter("nmap", s.normal_texture); _sharp(m, n); coat.material_override = m; var t0: Vector3 = suits[n][3]; var t1: Vector3 = suits.tone; if t0.x > 0.1: m.set_shader_parameter("tone", Vector4(t1.x, t1.y, t1.z, 1.0)); m.set_shader_parameter("tone0", t0)
+# mine: head, neck and hands; otherwise everything but them
+func _part(from: Mesh, skin_: Skin, mine: bool, pic: Texture2D) -> ArrayMesh:
+	var im := pic.get_image(); if im.is_compressed(): im.decompress()
+	im.resize(512, 512, Image.INTERPOLATE_BILINEAR)   # skin is told from cloth by its colour
+	var A := from.surface_get_arrays(0); var B: PackedInt32Array = A[Mesh.ARRAY_BONES]; var W: PackedFloat32Array = A[Mesh.ARRAY_WEIGHTS]; var U: PackedVector2Array = A[Mesh.ARRAY_TEX_UV]; var I: PackedInt32Array = A[Mesh.ARRAY_INDEX]; var N: int = (A[Mesh.ARRAY_VERTEX] as PackedVector3Array).size(); var k := B.size() / N
+	var kind: Array[int] = []
+	for i in skin_.get_bind_count():
+		var q := String(skin_.get_bind_name(i))
+		if q == "": q = sk.get_bone_name(skin_.get_bind_bone(i))
+		kind.append(1 if q in ["Head", "head_end", "headfront"] else (2 if q == "neck" else (3 if q.contains("Hand") else 0)))
+	var keep := PackedByteArray(); keep.resize(N); var deep := PackedFloat32Array(); deep.resize(N)
+	var C := PackedColorArray(); C.resize(N); var sum := Vector3.ZERO; var cnt := 0.0
+	for v in N:
+		var h := 0.0; var n := 0.0; var p := 0.0; var c := im.get_pixel(clampi(int(fposmod(U[v].x, 1.0) * 512), 0, 511), clampi(int(fposmod(U[v].y, 1.0) * 512), 0, 511)); var flesh := c.r > 0.30 and c.r - c.b > 0.12 and c.r > c.g * 1.2
+		for j in k:
+			match kind[B[v * k + j]]:
+				1: h += W[v * k + j]
+				2: n += W[v * k + j]
+				3: p += W[v * k + j]
+		C[v] = Color(smoothstep(0.1, 0.3, h + n), 1, 0)
+		if flesh and n > 0.4: sum += Vector3(c.r, c.g, c.b); cnt += 1
+		deep[v] = 0.006 * smoothstep(0.85, 0.45, h) if h + n > p else 0.009 * smoothstep(0.9, 0.5, p)
+		keep[v] = int(h > 0.36 or (h > 0.16 and flesh) or p > 0.45 or (p > 0.15 and flesh)) if mine else int(h < 0.62 and p < 0.85 and not (flesh and p > 0.4))
+	if not mine: A[Mesh.ARRAY_COLOR] = C
+	tone = sum / maxf(1.0, cnt) if cnt > 25 else Vector3.ZERO
+	if mine:   # under collar and cuff his own skin lies a little deeper
+		var P: PackedVector3Array = A[Mesh.ARRAY_VERTEX]; var Q: PackedVector3Array = A[Mesh.ARRAY_NORMAL]
+		for v in N: P[v] -= Q[v] * deep[v]
+		A[Mesh.ARRAY_VERTEX] = P
+	var J := PackedInt32Array()
+	for t in range(0, I.size(), 3): if keep[I[t]] + keep[I[t + 1]] + keep[I[t + 2]] >= (3 if mine else 1): J.append(I[t]); J.append(I[t + 1]); J.append(I[t + 2])
+	A[Mesh.ARRAY_INDEX] = J; var r := ArrayMesh.new(); r.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, A, [], {}, from.surface_get_format(0) & (Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)); return r
 # clothes in full sharpness (godot/hires.py) and the weave of the cloth
 static func _sharp(m: ShaderMaterial, n: String) -> void:
 	for q in [["map", "d"], ["nmap", "n"], ["rmap", "r"]]: if ResourceLoader.exists("res://assets/ch_%s_%s.jpg" % [n, q[1]]): m.set_shader_parameter(q[0], load("res://assets/ch_%s_%s.jpg" % [n, q[1]]))

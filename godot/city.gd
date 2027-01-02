@@ -102,6 +102,7 @@ func build(tick: Callable) -> void:
 	for k in ["tram", "boat"]: if g.has(k): g[k].position = g[k].position
 	for i in 10: if g.has("gull%d" % i): gulls.append({"n": g["gull%d" % i], "a": randf() * TAU, "r": randf_range(8, 26), "h": randf_range(14, 30), "z": randf_range(-300, -430), "x": randf_range(-20, 30), "v": randf_range(0.18, 0.32)})
 	tram_ob = Town.add(0, -40, 0, 1.25, 4.75, 0, 40); Town.tram = tram_ob; Town._tz = INF; tram_body = AnimatableBody3D.new(); var cs := CollisionShape3D.new(); var bs := BoxShape3D.new(); bs.size = Vector3(2.5, 3.4, 9.5); cs.shape = bs; cs.position.y = 1.7; tram_body.add_child(cs); tram_body.sync_to_physics = false; add_child(tram_body)
+	Goods.room(self)
 	await tick.call(0.9)
 
 func _glob(n: Node) -> Transform3D:

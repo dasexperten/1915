@@ -1,5 +1,5 @@
 class_name Ways
-# More than one way out of everything. For each task at least five: they can be mixed, and the list under Tab shows which ones he has found.
+# More than one way out of everything. For each task at least five: they can be mixed, and the list under L shows which ones he has found.
 # Here live the roofs and ladders, the hay, the pebble, the coin, the favours people do, the tram, the tunnel, and the other boats.
 
 const LIST := {
@@ -23,7 +23,7 @@ const HY := {
 	"Out on the water an oar strikes faster.": "Ջրի վրա թիակն արագացավ։",
 	"The cellar passage comes out in the churchyard.": "Նկուղի անցքը դուրս է գալիս եկեղեցու բակում։",
 	"Up here the city belongs to cats and laundry. The police rarely look up.": "Այստեղ վերևում քաղաքը կատուներինն է և լվացքինը։ Ոստիկանները հազվադեպ են վեր նայում։",
-	"There is always another way. Tab shows them all.": "Միշտ կա մեկ այլ ճանապարհ։ Tab-ը ցույց է տալիս բոլորը։",
+	"There is always another way. L shows them all.": "Միշտ կա մեկ այլ ճանապարհ։ L-ը ցույց է տալիս բոլորը։",
 	"You have no coin left.": "Այլևս ոսկի չունես։"}
 
 var g: Node
@@ -227,7 +227,7 @@ func story(dt: float) -> void:   # the second prompt, and what he has achieved w
 		if S.got and p.z < -262 and p.z > -310 and p.x < -16.5 and p.x > -22.5: used("quay", "back")
 		if S.hid and g.foes.any(func(f): return not f.dead and f.see <= 0.2 and f.vis and f.pos().distance_to(p) < 11): S.pass_t = S.pass_t + dt; if S.pass_t > 4: used("police", "coat")
 	if S.kills > 0: used("police", "fight")
-	if g.room == "" and g.fear <= 0 and not S.tab: S.pass_h += dt; if S.pass_h > 26 and g.say_t <= 0: S.tab = 1; g.say("There is always another way. Tab shows them all.", 5)
+	if g.room == "" and g.fear <= 0 and not S.tab: S.pass_h += dt; if S.pass_h > 26 and g.say_t <= 0: S.tab = 1; g.say("There is always another way. L shows them all.", 5)
 	if S.hold > 0 and nest < 0 and S.hold < 25 and not S.lit: used("leave", "hold")
 # which list matters most just now
 func task() -> String:

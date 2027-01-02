@@ -22,6 +22,8 @@ uniform vec4 eye0;
 uniform vec4 eye1;
 uniform vec4 mouth;
 uniform float size = 0.36;
+uniform vec4 tone = vec4(0.0);   // a borrowed costume: the strip of neck under the collar takes his own colour of skin (srgb)
+uniform vec3 tone0 = vec3(1.0);
 uniform float blink = 0.0;
 uniform float talk = 0.0;
 void lid(inout vec3 c, vec4 e, vec2 u) {
@@ -45,6 +47,7 @@ void fragment() {
 	float near0 = weave * COLOR.g * (1.0 - smoothstep(2.5, 7.0, length(wp - CAMERA_POSITION_WORLD)));
 	float lum = dot(base, vec3(0.3, 0.6, 0.1)), light = smoothstep(0.22, 0.42, lum), skin = smoothstep(0.05, 0.14, base.r - base.b) * light;
 	near0 *= 1.0 - skin;
+	if (tone.a > 0.5) { float fl = COLOR.r * smoothstep(1.25, 1.55, base.r / max(base.g, 0.01)) * smoothstep(0.03, 0.08, base.r); base *= mix(vec3(1.0), pow(tone.rgb / tone0, vec3(2.2)), fl); near0 *= 1.0 - fl; }
 	vec2 wv = UV * mix(20.0, 14.0, light);
 	base *= mix(1.0, mix(texture(wool_d, wv).r, texture(linen_d, wv).r, light) * 2.0, near0 * 0.55);
 	vec4 dy = mix(dye2, dye, COLOR.b);

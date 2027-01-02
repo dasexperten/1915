@@ -120,8 +120,8 @@ func _init(main: Node) -> void:
 func reset() -> void:
 	mv = ""; t = 0; n = 0; queue = ""; held = -1; tgt = null; lock = false; stam = 100; tired = false; adr = 0; safe = 0; crit = 0; par = 0; reel = 0; fin = null; trail.clear(); g.hero.mv = {}; g.hero.mw = 0.0
 
-func has(w: String) -> bool: return w == "knife" or (w == "sabre" and g.S.get("sab", 0) == 1)
-func best() -> String: return "sabre" if has("sabre") else "knife"
+func has(w: String) -> bool: return g.goods.has(w)
+func best() -> String: return "sabre" if has("sabre") else ("knife" if has("knife") else "")
 func on() -> bool: return g.mode == "play" and g.room == "" and not g.S.hid and (g.S.w == "knife" or g.S.w == "sabre") and not g.ways.busy()
 func near(r: float) -> Array: var P: Vector3 = g.hero.root.position; return g.foes.filter(func(f): return not f.dead and f.see > 0.2 and absf(f.pos().y - P.y) < 1.6 and f.pos().distance_squared_to(P) < r * r)
 func fighting() -> bool: return on() and near(CLOSE + 1.5).size() > 0
@@ -250,7 +250,7 @@ func _blow(d: Dictionary) -> void:
 	var P: Vector3 = g.hero.root.position; var F := Vector3(sin(a0), 0, cos(a0)); var any := false
 	for f: Foe in g.foes.duplicate():
 		if f.dead or f in struck or absf(f.pos().y - P.y) > 1.6 or (fin and f != fin): continue
-		var v: Vector3 = f.pos() - P; v.y = 0; var D := v.length(); if D > d.r or (D > 0.5 and v.dot(F) / D < d.arc): continue
+		var v: Vector3 = f.pos() - P; v.y = 0; var D := v.length(); if D > d.r + g.goods.stat("r", 0.0) or (D > 0.5 and v.dot(F) / D < d.arc): continue
 		if not fin and not Town.clear(Vector2(P.x, P.z), Vector2(f.pos().x, f.pos().z), 0.05): continue
 		struck.append(f); any = true; _land(f, d, v / maxf(D, 0.01))
 		if g.S.w == "knife" and not d.has("heavy"): break
@@ -267,7 +267,7 @@ func _land(f: Foe, d: Dictionary, v: Vector3) -> void:
 		var m: Vector3 = P + v * 0.75 + Vector3.UP * 1.35; g.snd.play("sabre", 1, m, 1.2 + randf() * 0.15); g.snd.play("brass", 0.6, m, 0.65); g.fx.sparks(m); g.shake = 0.5
 		if heavy: f.stun(1.25); f.shove(v, 3.0); return
 		f.m.par = 1; f.shove(v, 1.0); g.hero.flinch(-v.x, -v.z, 0.9); nt = 0.5; f.back_at(0.28); return
-	var k := (0.72 if sab else 0.66) * (2.0 if crit > 0 else 1.0) * (1.5 if f.behind(P) else 1.0); crit = 0
+	var k: float = (0.72 if sab else 0.66) * g.goods.stat("dmg", 1.0) * (2.0 if crit > 0 else 1.0) * (1.5 if f.behind(P) else 1.0); crit = 0
 	count.hit += 1; adr = minf(3, adr + (0.34 if heavy else 0.2)); g.fx.blood(at, -v, 9 if sab else 6); g.snd.play("sabre", 0.55, at, 0.8); g.snd.play("hurt", 0.25, at, 0.8); g.shake = 0.5 if heavy else 0.28; g.slow = minf(g.slow, 0.30 if heavy else 0.45)
 	f.shove(v, d.push); g.hurt_foe(f, d.dmg * k, v, false); _seen(f)
 	if not f.dead: f.struck(heavy or d.push > 2.2)

@@ -50,6 +50,8 @@ var lie := 0.0
 var mc := 0.0
 var kn := false
 var blk := 0.0
+var robbed := false
+var gone0 := 0.0
 var shot := 0.0
 var since := 9.0
 var kneel := false
@@ -226,8 +228,8 @@ func _step(dt: float) -> bool:
 			if o == null: continue
 			var fy := Town.floor_at(o.position.x, o.position.z) + (0.03 if o == m.gun else 0.07)
 			if o.position.y > fy + 0.002: gun_v += dt * 9.8; o.position.y = maxf(fy, o.position.y - gun_v * dt); if o.position.y <= fy + 0.002: o.rotation = Vector3(-atan(Town.slope(p.x, p.z)), randf() * 6, PI / 2); if o == m.gun: g.snd.play("drop", 0.6, p)
-		if dt0 > 16: m.sunk = 1; m.root.position.y -= dt * 0.25
-		return dt0 < 19
+		if dt0 > (16 if robbed else 40): gone0 += dt; m.sunk = 1; m.root.position.y -= dt * 0.25
+		return gone0 < 3
 	var dx := P.x - p.x; var dz := P.z - p.z; var D := sqrt(dx * dx + dz * dz); var apart: bool = absf(P.y - p.y) > 3.0; if apart: D = maxf(D, 9.5) + 3
 	lt -= dt; cd -= dt; gt -= dt; fl = maxf(0, fl - dt); shot = maxf(0, shot - dt)
 	if lt < 0: lt = 0.22; vis = D < (75 if not apart or see > 0.2 else 22) and not g.ways.unseen(self) and Town.los(p + Vector3.UP * (1.6 - 0.68 * dk), P + Vector3.UP * (0.95 if g.crouch else 1.4))
@@ -238,7 +240,7 @@ func _step(dt: float) -> bool:
 	if hid and see <= 0.2:   # they look him over; only haste, creeping or coming too close makes them wonder
 		var q := 0.0
 		if vis: q = 0.95 if D < (3.6 if g.S.got else 2.6) else (0.55 if g.hero.sp > 5 and D < 16 else (0.35 if g.crouch and D < 13 else 0.0))
-		see = 0; sus = clampf(sus + (q * dt if q > 0 else -dt * 0.22), 0, 1)
+		see = 0; sus = clampf(sus + (q * dt * g.goods.hush() if q > 0 else -dt * 0.22), 0, 1)
 		if sus >= 1: sus = 0; see = 0.21; told = true; pt = 1.0 if k.w == "revolver" else 0.0; cd = maxf(cd, 1.2); squad.x = P.x; squad.z = P.z; squad.t = g.now; var v: Dictionary = g.snd.voice("w0", m, 1.0, "", p + Vector3.UP * 1.5); if g.say_t <= 0.5: g.say('"You! Stop! Papers!"', v.d + 0.6)
 	elif hid and (not vis or (D > 8 and g.crowd.filter(func(c): return c.down == 0 and c.m.root.position.distance_squared_to(P) < 12).size() > 1)):
 		lost += dt; if lost > 3.6: lose()

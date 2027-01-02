@@ -88,7 +88,7 @@ No new characters, movements or voices for credits without a price and the Owner
 
 Two more groups of lanes lie behind the church (models: `blender/hay.py`): row houses with walkable flat roofs, a khan, a market lane, and a square with a chapel, a well and a plane tree. Both versions have them.
 
-In the Windows and Mac version every task can be solved in at least five ways (`godot/ways.gd`). `Tab` lists them, `G` throws a pebble, `V` asks somebody for help or slips a note under a door, `E` climbs ladders, hides in the hay, pays, rides the tram. `godot/shots.sh check5.json` tries many of them one by one.
+In the Windows and Mac version every task can be solved in at least five ways (`godot/ways.gd`). `L` lists them, `G` throws a pebble, `V` asks somebody for help or slips a note under a door, `E` climbs ladders, hides in the hay, pays, rides the tram. `godot/shots.sh check5.json` tries many of them one by one.
 
 ## The outer quarters, the tasks, the houses
 
@@ -109,3 +109,10 @@ In the Windows and Mac version every task can be solved in at least five ways (`
 - `blender/vitrin.py` makes six shop displays (pharmacy, pastry, books, tailor, coffee house, grocer) with the light of the lamps baked in; `slim.py` packs them into `build/vitrin-model.js`. `city.js` puts one behind every pane of glass (`W.vit`): real things close by, the picture `tex/shops.jpg` far away. `holes()` in `quarter.py` cuts the wall behind such a pane.
 - `build/say/` holds the recorded lines of the long conversations; the browser fetches them when a conversation begins (`snd.need`), the Windows and Mac version carries them all.
 - `build/pro_music.mp3` plays under the narrator (Esin Engin, Çalıkuşu, 1986; the owner of the project states that they have the rights). Without the file the prologue runs without music.
+
+## Hand to hand, money, shops, clothes, the map (Windows and Mac)
+
+- `godot/melee.gd`: knife and sabre after Odyssey and Mirage: light and heavy blows, gold flash = turn it aside, red flash = step away, kick, second wind, finishing blows.
+- `godot/goods.gd`: he begins with empty hands, his knife lies on a stool before the printing house. `E` searches a fallen policeman (coins, cartridges, weapon, tunic), favours («Լավություն») are paid with coins, the gunsmith, the pharmacy and the tailor sell; every thing is put into his hands or on him before he buys. `I` the bag, `T` a bandage. `Man.outfit()` puts the whole costume of another figure on his own bones.
+- `godot/citymap.gd`: the map on `Tab`. Its picture is the game itself from above: `play.sh shots=tiles.json`, then `citymap.py`.
+- Scans from Poly Haven (CC0): `python godot/fetch.py`, `python godot/hires.py <originals>`, `blender -b --python blender/ph_weapons.py`, `python godot/prune.py`, in this order.
