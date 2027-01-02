@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
 import {patch,tex,G} from './mat.js';
+import {setGestures} from './motion.js';
 const Q=THREE.Quaternion,V=THREE.Vector3,gl=new GLTFLoader();
 // base64 to bytes: built in where the browser has it, otherwise a plain loop
 export const bytes=s=>{if(Uint8Array.fromBase64)return Uint8Array.fromBase64(s);const t=atob(s),n=t.length,u=new Uint8Array(n);for(let i=0;i<n;i++)u[i]=t.charCodeAt(i);return u};
@@ -58,7 +59,7 @@ function athletic(m,T,o){const G0=m.geometry,P0=G0.attributes.position,si=G0.att
 const bones=o=>{let s;o.traverse(q=>{if(q.isSkinnedMesh)s=q});return s};
 function rest(sk){const R={},m=new THREE.Matrix4(),p=new V,s=new V;sk.bones.forEach((b,i)=>{const q=new Q;m.copy(sk.boneInverses[i]).invert().decompose(p,q,s);R[b.name]={q,p:p.clone(),par:b.parent?.isBone?b.parent.name:null}});return R}
 function retarget(T,root){ // global rotation offsets from the source rest pose, applied to this body's own rest pose
-  const out={},order=Object.keys(SRC),k=T.Hips.p.y/SRC.Hips.p.y,hip=root.getObjectByName('Hips').position.clone();
+  const out={},order=Object.keys(SRC).filter(b=>!/Hand(Index|Finger|Thumb)/.test(b)),k=T.Hips.p.y/SRC.Hips.p.y,hip=root.getObjectByName('Hips').position.clone();
   const make=n=>{const c=RAW[n],tr={},g={},h={},q=new Q,l=new Q;order.forEach(b=>tr[b]=new Float32Array(c.n*4));
     for(let i=0;i<c.n;i++){for(const b of order){const s=SRC[b],a=c.q[b],pq=s.par?g[s.par]:null;if(a)l.set(a[i*4],a[i*4+1],a[i*4+2],a[i*4+3]);else l.copy(s.loc);
         g[b]=(pq?pq.clone():new Q).multiply(l);const t=T[b];if(!t)continue;const w=g[b].clone().multiply(q.copy(s.q).invert()).multiply(t.q);h[b]=w;const x=(t.par?h[t.par].clone().invert():new Q).multiply(w);tr[b].set([x.x,x.y,x.z,x.w],i*4)}}
@@ -67,7 +68,7 @@ function retarget(T,root){ // global rotation offsets from the source rest pose,
   // each movement is fitted to a body only when that body first needs it
   for(const n in RAW)Object.defineProperty(out,n,{enumerable:true,configurable:true,get(){const v=make(n);Object.defineProperty(out,n,{value:v,enumerable:true});return v}});
   return out}
-export async function loadCast(names,tick){if(!RAW)[RAW,FACE]=await Promise.all(['clips.json','faces.json'].map(async u=>(await fetch(u)).json()));
+export async function loadCast(names,tick){if(!RAW)fetch('gestures.json').then(r=>r.json()).then(setGestures).catch(()=>0);if(!RAW)[RAW,FACE]=await Promise.all(['clips.json','faces.json'].map(async u=>(await fetch(u)).json()));
   for(const n of names){const g=(await b64(`./c_${n}.js`)).scene,m=bones(g);const T=rest(m.skeleton);
     if(!SRC){SRC=T;for(const b in T)T[b].loc=T[b].par?T[T[b].par].q.clone().invert().multiply(T[b].q):T[b].q.clone()}
     m.frustumCulled=false;m.castShadow=m.receiveShadow=true;const M=m.material;M.metalnessMap=null;M.metalness=0;M.roughness=.82;M.envMapIntensity=1.25;M.normalScale?.set(1.25,1.25);for(const k of['map','normalMap'])if(M[k])M[k].anisotropy=8;M.side=2;M.shadowSide=2;if(FACE[n].f){const t=M.userData.face=tex(`tex/f/${n}.webp`,1,0);t.anisotropy=8}

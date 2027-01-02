@@ -22,6 +22,84 @@ var last_t := 0
 func setup(m: Man) -> void:
 	r = m; sk = m.sk
 	for i in sk.get_bone_count(): B[sk.get_bone_name(i)] = i
+	_rest_of()
+
+# ---------- gestures of real people (gestures.json, made by blender/gestures.py), fingers, a straight back: the same as in build/motion.js
+static var GST := {}
+var rs := {}          # how the figure was made: directions and frames of both arms, the line of the spine
+var lean0: Array[float] = []
+var gq := {}
+var gw := 0.1 + randf() * 0.25
+var gk := 0.0
+var gl := ""
+const SPINE := ["Spine02", "Spine01", "Spine", "neck", "Head"]
+func _rest_of() -> void:
+	if GST.is_empty(): GST = JSON.parse_string(FileAccess.get_file_as_string("res://assets/gestures.json"))
+	var M := {}; var k := r.mesh.skin
+	for i in k.get_bind_count():
+		var n := String(k.get_bind_name(i))
+		if n == "": n = sk.get_bone_name(k.get_bind_bone(i))
+		M[n] = r.mesh.transform * k.get_bind_pose(i).affine_inverse()
+	if not M.has("RightHand") or not M.has("LeftHand"): return
+	for s in S2:
+		var A: Transform3D = M[s + "Arm"]; var F: Transform3D = M[s + "ForeArm"]; var H: Transform3D = M[s + "Hand"]; var E: Transform3D = M.get(s + "Hand_End", H); var sg := -1.0 if s == "Right" else 1.0
+		var ua := (F.origin - A.origin).normalized(); var fa := (H.origin - F.origin).normalized(); var hd := (E.origin - H.origin).normalized(); var pn := (hd.cross(Vector3.BACK) * sg).normalized(); var hb := H.basis.orthonormalized()
+		rs[s] = {"ua": ua, "fa": fa, "hd": hd, "pn": pn, "n": ua.cross(fa).normalized(), "qA": A.basis.orthonormalized(), "qF": F.basis.orthonormalized(), "qH": hb, "ax": (hb.transposed() * hd.cross(pn)).normalized(), "tx": (hb.transposed() * (hd + Vector3.BACK * 0.8).cross(pn - Vector3.BACK * 0.5)).normalized()}
+	for i in 4: var d: Vector3 = M[SPINE[i + 1]].origin - M[SPINE[i]].origin; lean0.append(atan2(d.z, d.y))
+static func _frame(d: Vector3, n: Vector3) -> Basis: d = d.normalized(); n = (n - d * n.dot(d)).normalized(); return Basis(d, n, d.cross(n))   # a frame along d, turned towards n
+func _mix(b: String, nb: Basis, w: float) -> void:
+	var i: int = B[b]; _put(i, nb if w > 0.999 else Basis(sk.get_bone_global_pose(i).basis.orthonormalized().get_rotation_quaternion().slerp(nb.orthonormalized().get_rotation_quaternion(), w)))
+# one arm: upper arm, forearm, hand and palm lie as the directions say
+func _arm_to(s: String, ua: Vector3, fa: Vector3, hd: Vector3, pn: Vector3, w: float) -> void:
+	var o: Dictionary = rs[s]; var Y := Basis(-R, U, fh); var q := Basis(Quaternion(Y * o.ua, ua)) * Y; var n := ua.cross(fa); var bend := n.length()
+	if bend > 0.12: q = Basis(q.get_rotation_quaternion().slerp((_frame(ua, n) * _frame(o.ua, o.n).transposed()).get_rotation_quaternion(), ss(0.12, 0.45, bend) * 0.8))
+	_mix(s + "Arm", q * o.qA, w); q = Basis(Quaternion(Y * o.fa, fa)) * Y; q = Basis(q.get_rotation_quaternion().slerp((_frame(fa, pn) * _frame(o.fa, o.pn).transposed()).get_rotation_quaternion(), 0.55)); _mix(s + "ForeArm", q * o.qF, w)
+	_mix(s + "Hand", _frame(hd, pn) * _frame(o.hd, o.pn).transposed() * o.qH, w)
+func _pick() -> void:
+	var calm := false
+	for x in ["grand", "widow", "priest", "dervish", "carsaf", "lady"]: if r.name.contains(x): calm = true
+	var a := "calm" if randf() < (0.8 if calm else 0.5) else "open"; var L: Array = GST[a]; var i := randi() % L.size()
+	if gl == a + str(i): i = (i + 1) % L.size()
+	gl = a + str(i); gq = {"f": L[i].f, "t": 0.0, "m": randf() < 0.5, "v": 0.88 + randf() * 0.2, "k": 0.9 if a == "calm" else 1.0, "pt": randf() < 0.22}
+# he who speaks: one gesture after the other, each begins and ends at rest, and there are pauses between them
+func _gesture(free: float) -> void:
+	var on := r.chat or r.env.size() > 0
+	if gq.is_empty() and on and free > 0.5: gw -= dt; if gw < 0: _pick(); gw = 0.15 + randf() * 1.1
+	if gq.is_empty(): gk = 0; return
+	var g := gq; var n: int = g.f.size() - 1; var T := n / 15.0; g.t += dt * g.v
+	if not on and g.t < T - 0.45: g.t = minf(T - 0.45, g.t + dt * 1.2)
+	if g.t >= T: gq = {}; gk = 0; return
+	var u: float = g.t * 15; var i := int(u); var e := u - i; var A: Array = g.f[i]; var b: Array = g.f[mini(n, i + 1)]; var w: float = ss(0, 0.28, g.t) * ss(0, 0.42, T - g.t) * free * g.k; gk = w; var mx := -1.0 if g.m else 1.0
+	var tw := lerpf(A[24], b[24], e) / 100 * mx; turn("Spine02", U, tw * 0.35 * w); turn("Spine01", U, tw * 0.35 * w); turn("neck", U, -tw * 0.5 * w)
+	for k in 2:
+		var s: String = S2[k]
+		if (k == 1 and (r.weapon != "" or r.carry != "")) or (k == 0 and (r.carry != "" or r.lamp != null)): continue
+		var o := (1 - k if g.m else k) * 12; var v: Array[Vector3] = []
+		for j in 4: var q := o + j * 3; v.append((R * lerpf(A[q], b[q], e) * mx + U * lerpf(A[q + 1], b[q + 1], e) + fh * lerpf(A[q + 2], b[q + 2], e)).normalized())
+		_arm_to(s, v[0], v[1], v[2], v[3], w)
+# fingers: loose at rest, open in a gesture, closed round whatever he holds.   index (two joints), the others (two joints), thumb
+const LOOSE := [.22, .34, .34, .50, .12]; const OPEN := [.05, .10, .10, .16, 0.0]; const GRIP := [1.25, 1.30, 1.35, 1.35, .75]; const GUNH := [.55, .95, 1.30, 1.35, .70]; const POINT := [.02, .06, 1.15, 1.25, .55]; const FIST := [1.25, 1.35, 1.3, 1.4, .6]
+const FN := ["HandIndex1", "HandIndex2", "HandFinger1", "HandFinger2", "HandThumb1"]
+var fg := [LOOSE.duplicate(), LOOSE.duplicate()]
+func _fingers() -> void:
+	if rs.is_empty() or not B.has("RightHandIndex1"): return
+	var k := minf(1, dt * 9); var gun := r.weapon != ""
+	for i in 2:
+		var s: String = S2[i]; var L := i == 0; var t: Array = LOOSE
+		if not L and gun: t = GRIP if r.blade() else GUNH
+		elif L and ((r.off and r.off.visible) or r.lamp or r.carry != ""): t = GRIP
+		elif L and gun and not r.blade() and r.a > 0.3: t = GUNH
+		elif not L and r.carry in ["tray", "load", "rod", "pole"]: t = GRIP
+		elif gk > 0.05: t = POINT if gq.get("pt", false) and bool(gq.m) == L else OPEN
+		elif L and r.fw > 0.3: t = FIST
+		var br := sin(r.cl * 0.9 + i * 2 + r.ph) * 0.04 if t == LOOSE else 0.0
+		for j in 5: fg[i][j] += ((lerpf(LOOSE[j], OPEN[j], gk) if t == OPEN else t[j]) + br - fg[i][j]) * k; sk.set_bone_pose_rotation(B[s + FN[j]], Quaternion(rs[s].tx if j == 4 else rs[s].ax, fg[i][j]))
+# the recorded stance lets the chest fall forward and the neck hang: bring the spine back to the way the figure was made
+func _upright(w: float) -> void:
+	if lean0.is_empty() or w < 0.01: return
+	var H: int = B.Head; var q := sk.get_bone_global_pose(H).basis.orthonormalized()
+	for i in 4: var d := P(SPINE[i + 1]) - P(SPINE[i]); var a := atan2(d.dot(fh), d.dot(U)) - lean0[i] + (0.035 if i < 3 and r.name == "levon" else 0.0); turn(SPINE[i], R, clampf(a, -0.5, 0.5) * w)
+	_mix("Head", q, w * 0.85)
 
 func P(b: String) -> Vector3: return sk.get_bone_global_pose(B[b]).origin
 static func ss(a: float, b: float, x: float) -> float: x = clampf((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x)
@@ -62,7 +140,7 @@ func _modify(delta: float) -> void:
 	U = Vector3.UP; fh = (rb * Vector3(sin(yw), 0, cos(yw))).normalized(); R = (rb * Vector3(-cos(yw), 0, sin(yw))).normalized()
 	var sit := r.busy in ["sit", "sitf", "drink", "roll"]; var idle := r.idle
 	if not sit: _legs(idle)
-	_chest(idle, sit); _glance(); _arms(idle, sit); _keep()
+	_chest(idle, sit); _glance(); _arms(idle, sit); _fingers(); _keep()
 # where the body really is after all of this, for everything that hangs on it (the skeleton forgets it after drawing)
 const KEEP := ["Hips", "Spine", "Spine01", "Head", "LeftForeArm", "LeftHand", "LeftHand_End", "RightHand", "LeftFoot", "RightFoot", "LeftLeg", "RightLeg"]
 var at_w := {}
@@ -125,6 +203,7 @@ func _climb() -> void:
 
 func _chest(idle: float, sit: bool) -> void:
 	if sit: turn("Spine01", R, sin(r.cl * 1.7) * 0.012); return
+	if not sit and not r.hop and r.busy == "": _upright((idle + (1 - idle) * (0.0 if r.cur == "crouch" else 1 - ss(2.2, 4, r.sp)) * 0.8) * (1.0 if r.name == "levon" else 0.7) * (1 - r.cw))
 	if r.tw != 0: turn("Spine02", U, r.tw * 0.3); turn("Spine01", U, r.tw * 0.35); turn("Spine", U, r.tw * 0.35)
 	if idle > 0.05:
 		var v := P("neck") - P("Hips"); var ln := atan2(v.dot(fh), v.y); var k := idle * (0.45 if r.weapon != "" and not r.calm else 0.85) * (1 - r.cw) * (1 - r.a * 0.6) * (ln - 0.02); turn("Spine02", R, k * 0.5); turn("Spine01", R, k * 0.5); turn("neck", R, -k * 0.6)
@@ -176,7 +255,7 @@ func _arms(idle: float, sit: bool) -> void:
 		if r.busy in ["sit", "sitf"]: arm("Left", P("LeftLeg") - fh * 0.1 + U * 0.1 + R * 0.03, -0.6, -0.3, -0.7, 1); arm("Right", P("RightLeg") - fh * 0.12 + U * 0.1 - R * 0.03, 0.6, -0.3, -0.7, 1)
 		return
 	if r.busy == "" and a < 0.5:
-		var fr := idle * (1 - a * 2) * (1 - r.cw) * (1 - r.rw); var g := r.gs * fr; var w := fr * (1 - g * 0.85); var gr := 1.0 if bare else 0.0
+		var fr := idle * (1 - a * 2) * (1 - r.cw) * (1 - r.rw); var g := 0.0 if not rs.is_empty() else r.gs * fr; var w := fr * (1 - g * 0.85); var gr := 1.0 if bare else 0.0
 		if fr > 0.02 and r.carry == "":
 			match r.st:
 				1: arm("Left", at(-0.05, 0.05 + b1, -0.19), -1, -0.1, -0.7, w); arm("Right", at(0.04, 0.02 + b1, -0.21), 1, -0.1, -0.7, w * gr)
@@ -186,6 +265,7 @@ func _arms(idle: float, sit: bool) -> void:
 				5: arm("Left", at(-0.29, -0.1 + b1, 0.05), -0.5, -0.6, -0.6, w); arm("Right", at(0.10, 0.24 + b1, 0.24), 0.6, -1, -0.3, w * gr)
 				6: var c := r.cl * 0.5 + r.ph; var q := clampf(sin(c) * 3 - 1.6, 0, 1); var s := sin(r.cl * 13) * 0.028 * q; var x := lerpf(0.12, 0.022, q); arm("Left", at(-x, 0.10, 0.37 - q * 0.07 + s), -0.9, -0.8, -0.2, w); arm("Right", at(x, 0.10, 0.37 - q * 0.07 - s), 0.9, -0.8, -0.2, w)
 				_: arm("Left", at(-0.235, -0.135 + b1, 0.07), -0.35, -0.1, -1, w * 0.85); arm("Right", at(0.235, -0.135 + b1, 0.05), 0.35, -0.1, -1, w * 0.85)
+		if not rs.is_empty(): _gesture(fr)
 		if g > 0.02:   # speech: a small set of gestures in each person's own order, the voice beats time
 			var n := int(r.cl * 0.46 + r.ph * 3); var e: Array = GES[(n * 3 + (n >> 2)) % GES.size()]; var bt := sin(r.cl * 6.1) * 0.022 * r.voice
 			for m in 6: gv[m] += (e[m] - gv[m]) * minf(1, dt * 4.2)

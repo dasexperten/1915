@@ -37,6 +37,34 @@ function fightPose(r,at,arm,R,fh){const b=r.b,w=r.fw/(1-.55*(r.dz||0)),s=STAND[r
   r.fd=d;turn(b.Spine,UP,tn*.22*w);turn(b.Spine02,UP,tn*.30*w);turn(b.Spine01,UP,tn*.34*w);turn(b.neck,UP,-tn*.55*w);turn(b.Spine02,R,-ln*.5*w);turn(b.Spine01,R,-ln*.5*w);turn(b.neck,R,ln*.45*w);
   arm('Right',at(g2,...h),.9,-.75,-.35,w);l=[l[0]-.10*Math.max(0,tn),l[1]+.05*Math.abs(tn),l[2]-.16*tn];if(r.mv?.grab)l=mixA(l,[-.04,.36,.48],ss(.05,.24,r.mp)*(1-ss(.66,.84,r.mp)));if(r.mv?.L)l=mixA(l,key(r.mv.L,cl(r.mp,0,1))[1],r.mw);if(!r.lamp)arm('Left',at(g1,...l),-.9,-.8,-.4,w*.92)}
 
+// ---------- gestures of real people (gestures.json, made by blender/gestures.py), fingers, a straight back
+let GST=null;export const setGestures=g=>{GST=g};
+const Z0=new V(0,0,1),ba=new V,bb=new V,bc=new V,bm=new THREE.Matrix4,qa=new Q,qb=new Q,qc=new Q,qd=new Q,ya=new Q;
+const frameQ=(d,n,o)=>{ba.copy(d).normalize();bb.copy(n).addScaledVector(ba,-n.dot(ba)).normalize();bc.crossVectors(ba,bb);bm.makeBasis(ba,bb,bc);return o.setFromRotationMatrix(bm)};   // a frame along d, turned towards n
+function restOf(r){if(r.rs!==undefined)return r.rs;let m=null;r.root.traverse(o=>{if(o.isSkinnedMesh&&o.name!=='coat')m=o});r.rs=null;if(!m)return null;const M={},B=m.skeleton.bones,o={};B.forEach((b,i)=>{const p=new V,q=new Q,s=new V;new THREE.Matrix4().copy(m.skeleton.boneInverses[i]).invert().decompose(p,q,s);M[b.name]={p,q}});if(!M.RightHand)return null;
+  for(const s of SIDES){const A=M[s+'Arm'],F0=M[s+'ForeArm'],H=M[s+'Hand'],E0=M[s+'Hand_End']||H,sg=s==='Right'?-1:1,ua=F0.p.clone().sub(A.p).normalize(),fa=H.p.clone().sub(F0.p).normalize(),hd=E0.p.clone().sub(H.p).normalize(),pn=new V().crossVectors(hd,Z0).multiplyScalar(sg).normalize();
+    o[s]={ua,fa,hd,pn,n:new V().crossVectors(ua,fa).normalize(),qA:A.q,qF:F0.q,qH:H.q,ax:new V().crossVectors(hd,pn).applyQuaternion(H.q.clone().invert()),tx:new V().crossVectors(hd.clone().addScaledVector(Z0,.8),pn.clone().addScaledVector(Z0,-.5)).normalize().applyQuaternion(H.q.clone().invert())}}
+  const sp=['Spine02','Spine01','Spine','neck','Head'];o.lean=sp.slice(0,4).map((k,i)=>{const a=M[k].p,b=M[sp[i+1]].p;return Math.atan2(b.z-a.z,b.y-a.y)});return r.rs=o}
+const setW=(b,q,w)=>{wq(b.parent,qd).invert();qd.multiply(q);if(w>=.999)b.quaternion.copy(qd);else b.quaternion.slerp(qd,w);b.updateMatrixWorld(true)};
+const g3=[new V,new V,new V,new V];
+// one arm: upper arm, forearm, hand and palm lie as the directions say
+function armTo(r,s,d,w,yaw){const o=r.rs[s],b=r.b;ya.setFromAxisAngle(UP,yaw);const[ua,fa,hd,pn]=d;
+  t1.copy(o.ua).applyQuaternion(ya);qa.setFromUnitVectors(t1,ua).multiply(ya);t2.crossVectors(ua,fa);const bend=t2.length();if(bend>.12){frameQ(o.ua,o.n,qb).invert();frameQ(ua,t2,qc).multiply(qb);qa.slerp(qc,ss(.12,.45,bend)*.8)}setW(b[s+'Arm'],qa.multiply(o.qA),w);
+  t1.copy(o.fa).applyQuaternion(ya);qa.setFromUnitVectors(t1,fa).multiply(ya);frameQ(o.fa,o.pn,qb).invert();frameQ(fa,pn,qc).multiply(qb);qa.slerp(qc,.55);setW(b[s+'ForeArm'],qa.multiply(o.qF),w);
+  frameQ(o.hd,o.pn,qb).invert();frameQ(hd,pn,qc).multiply(qb);setW(b[s+'Hand'],qc.multiply(o.qH),w)}
+const pickG=(r)=>{const a=r.angry||r.tn==='angry'&&r.name!=='levon'&&Math.random()<.15?'angry':Math.random()<(/grand|widow|priest|dervish|carsaf|lady/.test(r.name)?.8:.5)?'calm':'open',L=GST[a];let i;do i=Math.floor(Math.random()*L.length);while(L.length>1&&r.gl===a+i);r.gl=a+i;return{f:L[i].f,t:0,m:Math.random()<.5,v:.88+Math.random()*.2,k:a==='calm'?.9:1,pt:Math.random()<.22}};
+// he who speaks: one gesture after the other, each begins and ends at rest, and there are pauses between them
+function gesture(r,dt,R,fh,yaw,free){const on=!!(r.say||r.chat);let g=r.gq;if(!g&&on&&free>.5){r.gw=(r.gw??.1+Math.random()*.25)-dt;if(r.gw<0){g=r.gq=pickG(r);r.gw=.15+Math.random()*1.1}}
+  if(!g){r.gk=0;return 0}const n=g.f.length-1,T=n/15;g.t+=dt*g.v;if(!on&&g.t<T-.45)g.t=Math.max(g.t,Math.min(T-.45,g.t+dt*1.2));if(g.t>=T){r.gq=null;r.gk=0;return 0}
+  const u=g.t*15,i=Math.floor(u),e=u-i,A=g.f[i],B=g.f[Math.min(n,i+1)],w=ss(0,.28,g.t)*ss(0,.42,T-g.t)*free*g.k;r.gk=w;const tw=lerp(A[24],B[24],e)/100*(g.m?-1:1);turn(r.b.Spine02,UP,tw*.35*w);turn(r.b.Spine01,UP,tw*.35*w);turn(r.b.neck,UP,-tw*.5*w);
+  for(const[k,s]of SIDES.entries()){if(s==='Right'&&r.gun||s==='Left'&&(r.carry||r.lamp)||s==='Right'&&r.carry)continue;const o=(g.m?1-k:k)*12,mx=g.m?-1:1;for(let j=0;j<4;j++){const q=o+j*3;g3[j].set(0,0,0).addScaledVector(R,lerp(A[q],B[q],e)*mx).addScaledVector(UP,lerp(A[q+1],B[q+1],e)).addScaledVector(fh,lerp(A[q+2],B[q+2],e)).normalize()}armTo(r,s,g3,w,yaw)}return w}
+// fingers: loose at rest, open in a gesture, closed round whatever he holds.   index (two joints), the others (two joints), thumb
+const LOOSE=[.22,.34,.34,.50,.12],OPEN=[.05,.10,.10,.16,0],GRIP=[1.25,1.30,1.35,1.35,.75],GUNH=[.55,.95,1.30,1.35,.70],POINT=[.02,.06,1.15,1.25,.55],FIST=[1.25,1.35,1.3,1.4,.6],FN=['HandIndex1','HandIndex2','HandFinger1','HandFinger2','HandThumb1'];
+function fingers(r,dt){const o=r.rs;if(!o||!r.b.RightHandIndex1)return;const F=r.fg||=[[...LOOSE],[...LOOSE]],k=Math.min(1,dt*9);SIDES.forEach((s,i)=>{const L=i===0;let t=LOOSE;if(!L&&r.gun)t=BL(r)?GRIP:GUNH;else if(L&&(r.two||r.lamp||r.carry))t=GRIP;else if(L&&r.gun&&!BL(r)&&r.a>.3)t=GUNH;else if(!L&&/tray|load|rod|pole/.test(r.carry||''))t=GRIP;else if(r.gk>.05)t=r.gq?.pt&&(r.gq.m?L:!L)?POINT:OPEN;else if(L&&r.fw>.3)t=FIST;const br=Math.sin((r.cl||0)*.9+i*2+r.bl0)*.04;
+    for(let j=0;j<5;j++){F[i][j]+=((t===OPEN?lerp(LOOSE[j],OPEN[j],r.gk):t[j])+(t===LOOSE?br:0)-F[i][j])*k;const b=r.b[s+FN[j]];if(b)b.quaternion.setFromAxisAngle(j===4?o[s].tx:o[s].ax,F[i][j])}})}
+// the recorded stance lets the chest fall forward and the neck hang: bring the spine back to the way the figure was made
+function upright(r,w,R){const L=r.rs?.lean;if(!L||w<.01)return;const b=r.b,H=b.Head;wq(H,qa);const K=['Spine02','Spine01','Spine','neck','Head'];for(let i=0;i<4;i++){const x=b[K[i]];if(!x)return;wp(x,t1);wp(b[K[i+1]],t2).sub(t1);const a=Math.atan2(t2.dot(F.set(R.z,0,-R.x)),t2.y)-L[i]+(i<3&&r.name==='levon'?.035:0);turn(x,R,cl(a,-.5,.5)*w)}setW(H,qa,w*.85)}
+
 const face01=(r,dt)=>{const f=r.face;if(!f)return;r.bl-=dt;if(r.bl<-.16)r.bl=1.4+Math.random()*4.2;let b=r.bl<0?Math.sin(Math.min(1,-r.bl/.16)*Math.PI):0;if(r.dead&&!r.live)b=1;f.uBlink.value=b;
   const e=(r.say?r.say():0)*.62;f.uTalk.value+=(e-f.uTalk.value)*Math.min(1,dt*(e>f.uTalk.value?26:15));f.uWide.value+=((r.say?Math.sin((r.vt=(r.vt||0)+dt*7.3))*.9*Math.min(1,e*2):0)-f.uWide.value)*Math.min(1,dt*9);f.uBrow.value+=((r.say?.35+e*.6:r.fear?.9:0)-f.uBrow.value)*Math.min(1,dt*5)};
 const ax=new V,hd=new V;
@@ -63,7 +91,7 @@ export function pose(r,dt,sp,aim,pitch=0,crouch=0,rel=1){
   const b=r.b,W=r.w,root=r.root,H=b.Hips;r.cl=(r.cl??Math.random()*9)+dt;r.a+=(aim-r.a)*Math.min(1,dt*11);
   if(!r.hk){const s=r.name;r.hk=cl((H.getWorldPosition(tp).y-root.position.y)/.985,.8,1.1);r.st??=0;void s}
   back(r);let warp=1;
-  if(!r.busy){let sd='idle';if(!r.gun&&!r.carry&&!r.hold&&!r.jug&&!r.close&&!r.lod&&!(r.cw>.1)){if(r.tn&&(r.say||r.chat))sd='talk';else if(r.ls&&r.tn)sd='listen';if(sd!=='idle'&&!r.act[sd])r.extra(sd,sd==='talk'?r.tn:'listen')}
+  if(!r.busy){let sd='idle';if(!r.gun&&!r.carry&&!r.hold&&!r.jug&&!r.close&&!r.lod&&!(r.cw>.1)){if(!GST&&r.tn&&(r.say||r.chat))sd='talk';else if(!GST&&r.ls&&r.tn)sd='listen';if(sd!=='idle'&&!r.act[sd])r.extra(sd,sd==='talk'?r.tn:'listen')}
     const t=crouch>.5?'crouch':sp<.15?sd:sp<2.7?'walk':'run';let s=0;for(const n in r.act){W[n]=(W[n]||0)+((n===t?1:0)-(W[n]||0))*Math.min(1,dt*9);s+=W[n]}warp=0;r.leg=0;
     for(const n in r.act){const w=W[n]/s;r.act[n].setEffectiveWeight(w);if(n==='idle'||n==='talk'||n==='listen'){warp+=w;continue}const want=Math.max(sp,.12)/((n==='walk'&&NAT[r.wn]||NAT[n])*r.hk),CY=n==='walk'?r.wn==='walkw'?.967:1.39:0,ts=CY?cl(CY/cl(1.18-.10*sp,.8,1.15),.7,1.75)*Math.min(1,.45+sp*.9):cl(want**.58,n==='run'?.62:.35,n==='run'?1.3:2.1);if(n==='crouch')r.settle=sp<.15?(r.settle||0)+dt:0;/* a crouched man who stops puts his foot down first */r.act[n].timeScale=n==='crouch'&&sp<.15?((r.footUp||0)>.24&&r.settle<1.2?.7:0):ts*(rel<0?-1:1);const wp1=cl(want/ts,.35,CY?1.95:1.85);warp+=w*wp1;r.leg+=w*ts*wp1*(n==='walk'&&NAT[r.wn]||NAT[n])*r.hk/* metres per second the feet cover */}
     r.act_idle=W.idle/s;r.act.idle.timeScale=0;r.act.idle.time=3.83+.1*Math.sin(r.cl*.8)}
@@ -120,6 +148,7 @@ export function pose(r,dt,sp,aim,pitch=0,crouch=0,rel=1){
       wq(fl.parent,q3).invert();fl.quaternion.copy(q3.multiply(q4));fl.updateMatrixWorld(true)}}
 
   // ---------- chest
+  restOf(r);if(near&&!sit&&!r.vault)upright(r,(idle+(1-idle)*(crouch>.5?0:1-ss(2.2,4,sp))*.8)*(r.name==='levon'?1:.7)*(1-(r.cw||0))*(r.busy?0:1),R);
   if(near&&!sit){const tw=r.tw||0;if(tw){turn(b.Spine02,UP,tw*.3);turn(b.Spine01,UP,tw*.35);turn(b.Spine,UP,tw*.35)}
     if(idle>.05){wp(H,A);wp(b.neck,B);const ln=Math.atan2((B.x-A.x)*fh.x+(B.z-A.z)*fh.z,B.y-A.y),k=idle*(r.gun&&!r.calm?.45:.85)*(1-(r.cw||0))*(1-r.a*.6)*(ln-.02);turn(b.Spine02,R,k*.5);turn(b.Spine01,R,k*.5);turn(b.neck,R,-k*.6)}
     const br=Math.sin(r.cl*1.7)*.021*(1+(r.fear?1.2:0));turn(b.Spine01,R,br);turn(b.neck,R,-br);
@@ -158,7 +187,8 @@ export function pose(r,dt,sp,aim,pitch=0,crouch=0,rel=1){
       else if(st===6){const c=r.cl*.5+r.bl0,k=Math.min(1,Math.max(0,Math.sin(c)*3-1.6)),s=Math.sin(r.cl*13)*.028*k,q=lerp(.12,.022,k),u=Math.sin(r.cl*1.1)*.012;L(q,.10+u,.37-k*.07+s,.9,-.8,-.2);R2(q,.10-u,.37-k*.07-s,.9,-.8,-.2)}   /* palms to the fire, rubbed together now and then */
       else if(st===5){L(.29,-.1,.05,.5,-.6,-.6);R2(.10,.24,.24,.6,-1,-.3)}                 // holding a lapel
       else{L(.27,-.115,.045,.6,-.4,-.7);R2(.27,-.115,.05,.6,-.4,-.7)}}                   // arms simply hanging
-    if(g>.02){const c=r.cl,n=Math.floor(c*.46+r.bl0*3),k=GES[(n*3+(n>>2)+Math.floor(r.bl0*11))%GES.length],v=r.gv||=[...GES[0]],q=Math.min(1,dt*4.2),bt=Math.sin(c*6.1+r.bl0)*.022*say,dr=Math.sin(c*1.3+r.bl0)*.012;for(let m=0;m<8;m++)v[m]+=(k[m]-v[m])*q;   /* speech: a small set of gestures, in each person's own order; the voice beats time */
+    if(GST&&r.rs){r.gs=0;wp(H,hip);gesture(r,dt,R,fh,yw,free)}
+    else if(g>.02){const c=r.cl,n=Math.floor(c*.46+r.bl0*3),k=GES[(n*3+(n>>2)+Math.floor(r.bl0*11))%GES.length],v=r.gv||=[...GES[0]],q=Math.min(1,dt*4.2),bt=Math.sin(c*6.1+r.bl0)*.022*say,dr=Math.sin(c*1.3+r.bl0)*.012;for(let m=0;m<8;m++)v[m]+=(k[m]-v[m])*q;   /* speech: a small set of gestures, in each person's own order; the voice beats time */
       const pr=v[3],pl=v[7];arm('Right',at(g2,v[0]+dr,v[1]+bt*pr+say*.03*pr,v[2]+say*.02*pr),.75,-1,-.75,g*gunR);arm('Left',at(g1,-v[4]+dr,v[5]+bt*pl+say*.03*pl,v[6]+say*.02*pl),-.75,-1,-.75,g*.95);
       if(gunR&&pr>.05){wp(b.RightForeArm,A);wp(b.RightHand,B).sub(A).normalize();C.copy(B);turn(b.RightForeArm,C,pr*g*.55);turn(b.RightHand,C,pr*g*.75)}if(pl>.05&&!r.carry){wp(b.LeftForeArm,A);wp(b.LeftHand,B).sub(A).normalize();C.copy(B);turn(b.LeftForeArm,C,-pl*g*.55);turn(b.LeftHand,C,-pl*g*.75)}}
     if(r.wk>.02&&G&&!r.carry&&!r.gun){const q=r.wk*(1-g),c=r.act.walk,s=Math.sin(c.time/c.getClip().duration*Math.PI*2)*.012,hold=G.arms;
@@ -199,6 +229,7 @@ export function pose(r,dt,sp,aim,pitch=0,crouch=0,rel=1){
 
   if(near&&r.sw>0&&!r.busy){const p=1-r.sw,w=ss(0,.30,p)*(1-ss(.70,1,p)),u=ss(.40,.62,p),k6=r.swTo==='rifle'?u:1-u;   /* one weapon away, the other out: the hand goes to the hip and over the shoulder */
     wp(H,E);g1.copy(E).addScaledVector(R,.215).addScaledVector(UP,.075).addScaledVector(fh,.0);wp(b.RightArm,E);g2.copy(E).addScaledVector(R,.035).addScaledVector(UP,.13).addScaledVector(fh,-.05);g1.lerp(g2,k6);C.copy(E).addScaledVector(R,.24).addScaledVector(fh,.12).addScaledVector(UP,-.10);g1.lerp(C,Math.sin(Math.PI*u)*.6);turn(b.Spine01,UP,-.10*w);turn(b.neck,R,.10*w*(1-k6));arm('Right',g1,.9,lerp(-.1,.55,k6),lerp(-.8,.25,k6),w)}
+  if(near)fingers(r,dt);
   // ---------- things in the hands
   const g=r.gun;if(g){const h=wp(b.RightHand,A),e=b.RightHand_End?wp(b.RightHand_End,B):h,hdr=C.copy(e).sub(h).normalize(),grip=tp.copy(h).addScaledVector(hdr,.075),d=D;let roll=0;
     if(r.weapon==='knife'){d.copy(hdr).multiplyScalar(.6).addScaledVector(fh,.75).addScaledVector(UP,.25).normalize();const u=r.stab>0?Math.sin(Math.PI*cl((1-r.stab)*1.25,0,1)):0;d.lerp(E.copy(fh).addScaledVector(UP,.05),u).normalize()}
