@@ -1,0 +1,31 @@
+# Starts the published Mac version on a real Mac and lets it play itself to the end. By hand only: Actions → Mac check → Run workflow
+name: Mac check
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  play:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-14, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - name: Download as a player does
+        run: |
+          curl -sSL -o 1915-mac.zip https://github.com/dasexperten/1915/releases/download/godot-1/1915-mac.zip
+          ls -l 1915-mac.zip; ditto -x -k 1915-mac.zip app; ls -la app app/1915.app/Contents/MacOS
+          sw_vers; uname -m; sysctl -n machdep.cpu.brand_string; file app/1915.app/Contents/MacOS/1915
+          codesign -dv --verbose=2 app/1915.app 2>&1 | head -12 || true
+          codesign --verify --deep --strict app/1915.app && echo "SIGNATURE whole" || echo "SIGNATURE broken"
+          spctl -a -vv app/1915.app 2>&1 || true
+      - name: Play to the end
+        run: |
+          (app/1915.app/Contents/MacOS/1915 --windowed --resolution 640x360 -- quiet bot > play.log 2>&1; echo "EXIT $?" >> play.log) &
+          for i in $(seq 1 100); do sleep 15; if [ $i = 3 ] || [ $i = 8 ]; then screencapture -x shot$i.png || true; fi; grep -q '^EXIT' play.log && break; done
+          pkill -f MacOS/1915 || true; grep -vE 'Unreferenced static|at: unref' play.log | head -60
+          grep -q 'BOT FINISHED' play.log
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: "mac-${{ matrix.os }}", path: "play.log\nshot*.png", if-no-files-found: ignore, retention-days: 7 }
