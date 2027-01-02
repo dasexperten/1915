@@ -7,6 +7,13 @@ void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 // COLOR: r where the portrait lies, g where there is cloth, b above the belt. UV2 runs over the portrait.
 uniform sampler2D map : source_color, filter_linear_mipmap_anisotropic;
 uniform sampler2D nmap : hint_normal, filter_linear_mipmap_anisotropic;
+uniform sampler2D rmap : hint_default_white, filter_linear_mipmap_anisotropic;
+// the weave of real linen and real wool, seen only from near
+uniform sampler2D linen_n : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D linen_d : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D wool_n : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D wool_d : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float weave = 0.0;
 uniform sampler2D face : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform float has_face = 0.0;
 uniform vec4 dye = vec4(1.0, 1.0, 1.0, 0.0);
@@ -35,6 +42,11 @@ void fragment() {
 	vec4 f = texture(face, u, -0.5);
 	float k = f.a * COLOR.r * on * has_face;
 	vec3 base = texture(map, UV, -0.7).rgb;
+	float near0 = weave * COLOR.g * (1.0 - smoothstep(2.5, 7.0, length(wp - CAMERA_POSITION_WORLD)));
+	float lum = dot(base, vec3(0.3, 0.6, 0.1)), light = smoothstep(0.22, 0.42, lum), skin = smoothstep(0.05, 0.14, base.r - base.b) * light;
+	near0 *= 1.0 - skin;
+	vec2 wv = UV * mix(20.0, 14.0, light);
+	base *= mix(1.0, mix(texture(wool_d, wv).r, texture(linen_d, wv).r, light) * 2.0, near0 * 0.55);
 	vec4 dy = mix(dye2, dye, COLOR.b);
 	base = mix(base, dy.rgb * (dot(base, vec3(0.3, 0.6, 0.1)) * 1.7 + 0.02), dy.a * COLOR.g);
 	vec3 c = mix(base, f.rgb, k);
@@ -46,9 +58,11 @@ void fragment() {
 		c = mix(base, e, k);
 	}
 	ALBEDO = FRONT_FACING ? c : c * 0.34;
-	NORMAL_MAP = texture(nmap, UV).rgb;
+	vec3 nm = texture(nmap, UV).rgb;
+	nm.xy += (mix(texture(wool_n, wv).xy, texture(linen_n, wv).xy, light) - 0.5) * near0 * 0.55;
+	NORMAL_MAP = nm;
 	NORMAL_MAP_DEPTH = mix(1.25, 0.25, k);
-	ROUGHNESS = mix(0.82, 0.52, k);
+	ROUGHNESS = mix(mix(0.82, clamp(texture(rmap, UV).g, 0.35, 1.0), step(0.5, weave)), 0.52, k);
 	SPECULAR = 0.5;
 	FOG = haze(wp, CAMERA_POSITION_WORLD);
 	float fz = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.2);

@@ -20,8 +20,10 @@ void vertex() {
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	//SWAY
 }
-float h2(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
-float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h2(i), h2(i + vec2(1.0, 0.0)), f.x), mix(h2(i + vec2(0.0, 1.0)), h2(i + vec2(1.0, 1.0)), f.x), f.y); }
+// random numbers from a small picture instead of a formula: the same weathering for a fraction of the work
+uniform sampler2D noise : filter_linear, repeat_enable;
+float h2(vec2 p) { return textureLod(noise, (floor(p) + 0.5) / 256.0, 0.0).r; }
+float n2(vec2 p) { vec2 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * f); return textureLod(noise, (i + f + 0.5) / 256.0, 0.0).r; }
 void fragment() {
 	vec4 t = texture(map, UV);
 	vec3 c = t.rgb * tint * COLOR.rgb;

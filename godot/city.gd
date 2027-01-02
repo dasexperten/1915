@@ -136,7 +136,7 @@ func _mat(m: Dictionary) -> Material:
 		if m.emi != null: f.set_shader_parameter("glow", Vector3(m.emi[0], m.emi[1], m.emi[2])); if m.emap != null: f.set_shader_parameter("emap", load("res://assets/" + m.emap))
 		if key.begins_with("ash"): var hh := key.substr(3).to_float(); f.set_shader_parameter("block", Vector2(hh, 0.92 if hh == 0.46 else 1.12)); f.set_shader_parameter("grime", 0.85)
 		else: f.set_shader_parameter("grime", key.substr(1).to_float() if key.begins_with("h") else 0.4)
-		f.set_shader_parameter("wet", key == "wet"); return f
+		f.set_shader_parameter("wet", key == "wet"); f.set_shader_parameter("noise", load("res://noise.png")); return f
 	var o := StandardMaterial3D.new(); o.vertex_color_use_as_albedo = true; o.albedo_color = Color(m.col[0], m.col[1], m.col[2]).linear_to_srgb(); o.roughness = m.rough
 	if m.map != null: o.albedo_texture = load("res://assets/" + m.map)
 	if m.kind == "glow": o.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; glows.append([o, o.albedo_color])

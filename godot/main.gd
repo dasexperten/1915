@@ -96,7 +96,7 @@ func _ready() -> void:
 	await city.build(func(x): hud.ui.go.text = "Lighting the lamps  %d%%" % roundi(x * 70); await get_tree().process_frame)
 	Town.body(self); Town.space = get_world_3d().direct_space_state; var i := 0
 	for n in Town.d.faces: if Man.has(n): Man.load_one(n); i += 1; hud.ui.go.text = "Lighting the lamps  %d%%" % (66 + i * 32 / 40); await get_tree().process_frame
-	ways = Ways.new(self); quests = Quests.new(self); hud.build(); _people(); S = fresh(); save = S.duplicate(true); city.visible = true; get_viewport().scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR; get_viewport().fsr_sharpness = 1.2; set_quality(clampi(FileAccess.get_file_as_string("user://quality.txt").to_int(), 0, 6) if FileAccess.file_exists("user://quality.txt") else 2)
+	ways = Ways.new(self); quests = Quests.new(self); hud.build(); _people(); S = fresh(); save = S.duplicate(true); city.visible = true; get_viewport().scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR; get_viewport().fsr_sharpness = 1.2; set_quality(clampi(FileAccess.get_file_as_string("user://quality2.txt").to_int(), 0, 6) if FileAccess.file_exists("user://quality2.txt") else 2)
 	await get_tree().physics_frame; await get_tree().physics_frame; mode = "menu"; hud.show_mode("menu"); hud.ui.go.text = "Go out into the street"; hud.ui.go.disabled = false
 	# smoke, sparks and blood once before the start, so the first shot does not stop the picture
 	var w := cam.global_position - cam.global_basis.z * 5; fx.muzzle(w, Vector3.UP); fx.dust(w, Vector3.UP); fx.sparks(w); fx.blood(w, Vector3.UP); fx.tracer(w, w + Vector3(0, 0, -3)); fx.drops.map(func(q): q.t = minf(q.t, 0.1))
@@ -286,7 +286,7 @@ func _process(raw: float) -> void:
 	_quality(raw)
 # a slow graphics card gets a slightly softer picture, never a jerky one; the step that suits this computer is remembered
 # lines of the picture, fine shade in corners, how far shadows reach, smooth edges, glow, street lamps that light at once
-const Q := [[1080, true, 58.0, true, true, 5], [900, true, 52.0, true, true, 5], [760, true, 40.0, false, true, 5], [660, false, 32.0, false, true, 5], [580, false, 26.0, false, false, 5], [500, false, 20.0, false, false, 5], [420, false, 0.0, false, false, 5]]
+const Q := [[1200, true, 58.0, true, true, 5], [1080, true, 52.0, true, true, 5], [900, true, 44.0, false, true, 5], [800, false, 36.0, false, true, 5], [720, false, 28.0, false, true, 5], [640, false, 22.0, false, false, 5], [540, false, 0.0, false, false, 5]]
 var q_t := 0.0
 var q_n := 0
 var q_l := 1
@@ -297,11 +297,11 @@ func _quality(raw: float) -> void:
 	if q_t < 1.0 or q_n < 12: return
 	var ms := q_t / q_n * 1000; q_t = 0; q_n = 0; var o := q_l
 	if ms > 48: o += 2
-	elif ms > 27: o += 1
+	elif ms > 31: o += 1
 	elif ms < 17.6 and q_up > 20: o -= 1
 	o = clampi(o, 0, Q.size() - 1); if o == q_l: return
 	q_up = -40.0 if o > q_l else 0.0; set_quality(o)
-	if not quiet: var f := FileAccess.open("user://quality.txt", FileAccess.WRITE); f.store_string(str(o))
+	if not quiet: var f := FileAccess.open("user://quality2.txt", FileAccess.WRITE); f.store_string(str(o))
 func set_quality(i: int) -> void:
 	q_l = i; var q: Array = Q[i]; var v := get_viewport(); v.scaling_3d_scale = clampf(float(q[0]) / maxf(get_window().size.y, 1), 0.35, 1.0); v.msaa_3d = Viewport.MSAA_2X if q[3] else Viewport.MSAA_DISABLED; city.env.ssao_enabled = q[1]; city.env.glow_enabled = q[4]; city.sun.shadow_enabled = q[2] > 0; city.sun.directional_shadow_max_distance = maxf(q[2], 10); city.lamp_n = q[5]
 func step(dt: float) -> void:

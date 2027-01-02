@@ -121,7 +121,7 @@ func _init(n: String, w := "") -> void:
 		for k in an.get_animation_list(): _prepare(an.get_animation(k), k)
 		scenes[n].lib = true
 	var src: BaseMaterial3D = mesh.mesh.surface_get_material(0); var f: Dictionary = data.faces[n]
-	mat = ShaderMaterial.new(); mat.shader = load("res://person.gdshader"); mat.set_shader_parameter("map", src.albedo_texture); mat.set_shader_parameter("nmap", src.normal_texture)
+	mat = ShaderMaterial.new(); mat.shader = load("res://person.gdshader"); mat.set_shader_parameter("map", src.albedo_texture); mat.set_shader_parameter("nmap", src.normal_texture); _sharp(mat, n)
 	if ResourceLoader.exists("res://assets/face_%s.webp" % n): mat.set_shader_parameter("face", load("res://assets/face_%s.webp" % n)); mat.set_shader_parameter("has_face", 1.0)
 	var c: Array = f.c; var uv := func(x: float, y: float): return Vector2((x - c[0]) / c[2] + 0.5, 0.5 - (y - c[1]) / c[2])
 	for i in 2: var e: Array = f.e[i]; var q: Vector2 = uv.call(e[0], e[1]); mat.set_shader_parameter("eye%d" % i, Vector4(q.x, q.y, e[2] / c[2], e[3] / c[2]))
@@ -172,6 +172,10 @@ func set_gun(w: String) -> void:
 
 # the knife in the other hand, when he fights with both
 var off: Node3D
+# clothes in full sharpness (godot/hires.py) and the weave of the cloth
+static func _sharp(m: ShaderMaterial, n: String) -> void:
+	for q in [["map", "d"], ["nmap", "n"], ["rmap", "r"]]: if ResourceLoader.exists("res://assets/ch_%s_%s.jpg" % [n, q[1]]): m.set_shader_parameter(q[0], load("res://assets/ch_%s_%s.jpg" % [n, q[1]]))
+	for q in ["linen", "wool"]: if ResourceLoader.exists("res://assets/weave_%s_n.jpg" % q): m.set_shader_parameter(q + "_n", load("res://assets/weave_%s_n.jpg" % q)); m.set_shader_parameter(q + "_d", load("res://assets/weave_%s_d.jpg" % q)); m.set_shader_parameter("weave", 1.0)
 func second(on: bool) -> void:
 	if on and off == null: off = (load("res://assets/knife.glb") as PackedScene).instantiate(); stage.add_child(off)
 	if off: off.visible = on and root.visible
