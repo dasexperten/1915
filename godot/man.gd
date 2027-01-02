@@ -330,6 +330,7 @@ func things(dt: float) -> void:
 	if lamp and not dead:
 		lamp.visible = on; var h: Vector3 = body.where("LeftHand_End"); lamp.global_position = h - Vector3.UP * 0.02; lamp.rotation = Vector3(sin(cl * 2.3) * 0.08 * minf(1, sp), 0, sin(cl * 3.1) * 0.10 * minf(1, sp))
 
+var away := 0.0   # until then he is kept out of the picture of a conversation
 func show_it(v: bool) -> void:
 	if root.visible != v: root.visible = v; an.active = v
 func free_it() -> void:

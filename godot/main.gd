@@ -272,6 +272,7 @@ func _input(e: InputEvent) -> void:
 	if mode != "play": return
 	if e is InputEventMouseMotion and (quiet or Input.mouse_mode == Input.MOUSE_MODE_CAPTURED): var k := 0.0013 if ads > 0.5 else 0.0022; yaw -= e.relative.x * k; pit = clampf(pit - e.relative.y * k, -0.75, 0.75)
 	if e is InputEventMouseButton:
+		if e.pressed and e.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT] and _skip_line(): return
 		if e.button_index == MOUSE_BUTTON_LEFT: trigger(e.pressed)
 		if e.button_index == MOUSE_BUTTON_RIGHT:
 			if fight.on():
@@ -283,6 +284,9 @@ func _input(e: InputEvent) -> void:
 		if e.button_index == MOUSE_BUTTON_MIDDLE and e.pressed and fight.on(): fight.target()
 		if e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]: swap("revolver" if S.w == "rifle" or not S.has else "rifle")
 	if e is InputEventKey:
+		if e.physical_keycode in [KEY_SPACE, KEY_E, KEY_ENTER] and cv.k > 0.3 and not conv.is_empty():
+			if press: _skip_line()
+			return
 		keys[e.physical_keycode] = e.pressed
 		if press:
 			match e.physical_keycode:
@@ -368,7 +372,7 @@ func step(dt: float) -> void:
 				for i in range(foes.size() - 1, -1, -1): if i < foes.size(): var f: Foe = foes[i]; if not f.step(dt): f.m.free_it(); foes.erase(f)
 				city.time(clampf((-hero.root.position.z - 70) / 270, 0, 1))
 			else: _room_step(dt)
-			_chase(dt); _cine_cam()
+			_chase(dt); _cine_cam(); _conv_cam(dt)
 		for i in range(npcs.size() - 1, -1, -1): if not _npc(npcs[i], dt): npcs[i].m.free_it(); npcs.remove_at(i)
 	elif mode == "menu": var a := now * 0.05; cam.global_position = Vector3(3 + sin(a) * 2.2, Town.gh(-222) + 5.6, -216); cam.look_at(Vector3(6 + sin(a) * 8, 22, -420)); hero.root.rotation.y = PI; hero.pose(dt, 0, 0)
 	elif mode == "talk": _talk_step(dt); _meanwhile(dt)
@@ -392,7 +396,7 @@ func step(dt: float) -> void:
 
 # people behind the camera or far away are not worked out
 func _cull() -> void:
-	var c := cam.global_position; var f := -cam.global_basis.z; var see := func(m: Man, far: float): var v := m.root.global_position + Vector3.UP * 0.9 - c; var d := v.length(); var x := v.dot(f); m.show_it((mode == "talk" or Vector2(v.x, v.z).length() > 0.42) and (d < 5 or (x > -1.5 and x > d * 0.30 and d < far) or (mode == "talk" and d < 30)))
+	var c := cam.global_position; var f := -cam.global_basis.z; var see := func(m: Man, far: float): var v := m.root.global_position + Vector3.UP * 0.9 - c; var d := v.length(); var x := v.dot(f); m.show_it(m.away < now and (mode == "talk" or Vector2(v.x, v.z).length() > 0.42) and (d < 5 or (x > -1.5 and x > d * 0.30 and d < far) or (mode == "talk" and d < 30)))
 	for q in crowd: see.call(q.m, 80.0)
 	for q in sits: see.call(q.m, 80.0)
 	for q in foes: see.call(q.m, 160.0)
@@ -410,6 +414,9 @@ func _player(dt: float) -> void:
 		if q >= 1: hop = {}; hero.hop = false; snd.play("run", 0.5); fx.puff(P + Vector3.UP * 0.05, 8, Color(0.72, 0.66, 0.55, 0.25), 0.1, 0.5, 0.8)
 	else:
 		var k := minf(1, dt * (4.5 if run else (5.5 if mv else 7.0))); var t := Vector3(sin(dir), 0, cos(dir)) * v
+		cv.still = 0.0 if mv else cv.still + dt
+		if not conv.is_empty() and not mv and (fear <= 0 or room != ""):   # the distance of a conversation
+			var q: Vector3 = conv.m.root.position - P; q.y = 0; var D := maxf(q.length(), 0.01); var e := D - 1.05; if absf(e) > 0.1 and (conv.q and D < 4.4 and not conv.m.deck or e < 0): t = q / D * clampf(e * 2.6, -1.1, 1.3)
 		t = fight.drive(t, dt); if fight.acting() or fight.reel > 0.15: k = 1.0 if fight.acting() else k
 		if dash_t > 0: t = dash * 8.4 * minf(1, dash_t * 6)
 		if roll_t > 0: t = dash * 3.7 * (0.55 + 0.75 * sin(PI * clampf(1 - roll_t / 0.98, 0, 1)))
@@ -430,9 +437,10 @@ func _player(dt: float) -> void:
 		hero.tw = lerpf(hero.tw, 0, minf(1, dt * 9))
 		if hero.stab > 0 or hero.par > 0 or roll_t > 0: hero.face_to(stab_a, dt, 18)
 		elif not pull.is_empty(): hero.face_to(pull.a, dt, 9)
+		elif not conv.is_empty() and not mv: var q: Vector3 = conv.m.root.position - P; hero.face_to(atan2(q.x, q.z), dt, 7)
 		elif step_to != Vector3.INF or npcs.size() > 0 and not mv: hero.face_to(step_a, dt, 9)
 		elif mv: hero.face_to(dir, dt, 8 if run else 5.5)
-	hero.look_on = pull.is_empty(); hero.look = P + Vector3.UP * 1.62 + look_dir() * 8; hero.ill = lerpf(hero.ill, 0.0 if not hop.is_empty() or dash_t > 0 else clampf((52 - S.hp) / 34, 0, 1), minf(1, dt * 3)); hero.rl = 1 - rel / float(Town.d.gun[S.w].rel) if rel > 0 else -1.0; hero.bolt = cd / 0.8 if S.w == "rifle" and cd > 0 and cd < 0.8 and rel <= 0 else 0.0
+	hero.look_on = pull.is_empty(); hero.look = _head(conv.m) if not conv.is_empty() and not mv else P + Vector3.UP * 1.62 + look_dir() * 8; hero.ill = lerpf(hero.ill, 0.0 if not hop.is_empty() or dash_t > 0 else clampf((52 - S.hp) / 34, 0, 1), minf(1, dt * 3)); hero.rl = 1 - rel / float(Town.d.gun[S.w].rel) if rel > 0 else -1.0; hero.bolt = cd / 0.8 if S.w == "rifle" and cd > 0 and cd < 0.8 and rel <= 0 else 0.0
 	hero.knock = lerpf(hero.knock, 1.0 if pull.get("k") == "door" and use_t > 0.05 else 0.0, minf(1, dt * 9)); hero.take = lerpf(hero.take, 1.0 if pull.get("k") == "take" else 0.0, minf(1, dt * 6)); hero.stoop = hero.take * 0.7; if pull.has("at"): hero.take_at = pull.at
 	if hero.sw > 0:
 		var p0 := 1 - hero.sw; hero.sw = maxf(0, hero.sw - dt / 0.5); var p1 := 1 - hero.sw; if p0 <= 0.45 and p1 > 0.45: hero.set_gun("")
@@ -686,30 +694,85 @@ func _chat_with(b: Dictionary) -> void:   # each time another story; the way and
 	var n: String = b.m.name; var f: Array = Town.d.folk[n]; var L: Array = Town.d.levon[f[1]]; S.tk[n] = S.tk.get(n, 0) + 1; var i: int = S.tk[n]
 	var A := func(j: int): return [L[j][0], L[j][1], 0]
 	var N := func(j: int): return ["t_%s_%d" % [n, j], f[j + 2], 1]
+	var third: Civ = b.q.mate if b.q and b.q.mate and b.q.mate.down == 0 else null
 	if b.q: b.q.part()
 	var F := _tales(n); var talk := []
 	if i % 5 == 0 or F.is_empty(): talk = [A.call(i % 2 + 1), N.call(i % 2 + 1), A.call(3)]
 	else:
 		var k: int = F.pick_random(); S.tl.append(k); talk = [A.call(0), N.call(0)]
 		for j in range(1, Town.d.tales[k].size()): var l: Array = Town.d.tales[k][j]; talk.append(["tale_%d_%d_%s" % [k, j - 1, n if int(l[0]) else f[1]], l[1], int(l[0])])
-	conv = {"m": b.m, "q": b.q, "i": -1, "t": 0.0, "L": talk, "tr": f[1] == "tr"}
+	cv.s = 0.0; conv = {"m": b.m, "q": b.q, "third": third, "st3": third.m.st if third else 0, "i": -1, "t": 0.0, "L": talk, "tr": f[1] == "tr"}
 func _conv(dt: float) -> void:
 	if conv.is_empty(): return
 	var c := conv
 	var end := func():
 		if c.has("v"): snd.stop(c.v)
 		hero.hush(); c.m.hush(); c.m.chat = false; conv = {}
+		if c.get("third"): c.third.m.st = c.st3; c.third.talk = false
 	if mode != "play" or (c.q and c.q.down > 0) or (fear > 0 and room == "") or c.m.root.position.distance_to(hero.root.position) > 4.6: end.call(); return
+	if c.third:   # whoever stood with them stays and listens, arms crossed
+		if c.third.down > 0 or fear > 0 or not crowd.has(c.third) or c.third.pos().distance_to(hero.root.position) > 4.5: c.third.m.st = c.st3; c.third = null
+		else: c.third.stop = 2; c.third.talk = true; c.third.m.st = 4; c.third.m.chat = false
 	bark_t = maxf(bark_t, 3); if c.q: c.q.stop = 2; c.q.talk = true
 	c.t -= dt; if c.t > 0: return
 	c.i += 1; if c.i >= c.L.size(): end.call(); bark_t = 6; return
-	var q: Array = c.L[c.i]; c.m.chat = q[2] == 1; c.v = snd.voice(q[0], c.m if q[2] else hero, 1.05, q[1]); c.t = c.v.d + 0.22; say(("" if q[2] else "Levon: ") + '"%s"' % q[1], c.t + 0.3, false, Town.d.tr.get(q[1], "") if c.tr else "")
+	var q: Array = c.L[c.i]; c.m.chat = q[2] == 1; c.v = snd.voice(q[0], c.m if q[2] else hero, 1.05, q[1]); c.t = c.v.d + 0.22; hud.who = c.m.who().trim_prefix("the ").trim_prefix("a ").capitalize() if q[2] else "Levon"; say(("" if q[2] else "Levon: ") + '"%s"' % q[1], c.t + 0.3, false, Town.d.tr.get(q[1], "") if c.tr else ""); hud.who = ""
 
 # ---------- close-up conversations
 func talk(m: Man, k: String, text: String, done := Callable()) -> void:
-	if bot: say(text, 6); if done.is_valid(): done.call()
-	if bot: return
-	keys.clear(); firing = false; var v := snd.voice(k, m, 1.0, text); tk = {"m": m, "v": v, "t": 0.0, "d": v.d + 0.5, "done": done, "h": _head(m)}; say(text, 99); show_mode("talk")
+	if bot and not args.has("filmed"): say(text, 6); if done.is_valid(): done.call()
+	if bot and not args.has("filmed"): return
+	keys.clear(); firing = false; var v := snd.voice(k, m, 1.0, text); tk = {"m": m, "v": v, "t": 0.0, "d": v.d + 0.5, "done": done, "h": _head(m)}; hud.who = text.get_slice(":", 0); say(text, 99); hud.who = ""; show_mode("talk")
+# a conversation is filmed over the shoulder of the one who listens; with every line the view changes sides. Walking on ends the picture, not the talk
+var cv := {"k": 0.0, "who": "", "t": 0.0, "s": 0.0, "p": Vector3.ZERO, "l": Vector3.ZERO, "d": 2.0, "f": 25.0, "still": 0.0}
+func filmed() -> bool: return not conv.is_empty() and cv.still > 0.12 and (fear <= 0 or room != "")
+func _shoulder(sp: Man, ls: Man, t: float) -> void:
+	var s0 := _head(sp); var l0 := _head(ls); var d := Vector3(s0.x - l0.x, 0, s0.z - l0.z); var D := maxf(d.length(), 0.01); d /= D; var n := Vector3(-d.z, 0, d.x)
+	var off := func(s: float) -> Vector3: return -d * 1.2 + n * s * 1.02 + Vector3.UP * 0.03
+	var free := func(s: float) -> float: var o: Vector3 = off.call(s); return minf(o.length(), Town.cast(l0, o.normalized(), o.length() + 0.25) - 0.2)
+	if cv.s == 0:   # the camera stays on one side of the two
+		var g2 := func(s: float) -> float:
+			var q: float = minf(1.57, free.call(s)); var c: Vector3 = l0 + off.call(s)
+			for k: Civ in crowd: if k.m != sp and k.m != ls and Vector2(k.pos().x - c.x, k.pos().z - c.z).length() < 0.9: q -= 0.3
+			if conv.get("third") and (conv.third.pos() - l0).dot(n * s) > 0: q -= 0.8   # the one who listens belongs in the background
+			return q
+		cv.s = (1.0 if g2.call(1.0) >= g2.call(-1.0) else -1.0) * (-1.0 if sp == hero else 1.0)
+	var s: float = cv.s * (-1.0 if sp == hero else 1.0); var l: float = maxf(0.5, free.call(s)); cv.p = l0 + (off.call(s) as Vector3).normalized() * l + d * minf(0.12, t * 0.014)
+	cv.l = s0.lerp(l0, clampf(0.52 * 1.05 / D, 0.2, 0.56)); cv.l.y = maxf((s0.y * 2 + l0.y) / 3 - 0.17, l0.y - 0.14); cv.d = cv.p.distance_to(s0); cv.f = clampf(25 + (1.57 - l) * 13, 25, 38)
+	for k: Civ in crowd + sits: if k.m != sp and k.m != ls: k.m.away = now + 0.2 if Geometry3D.get_closest_point_to_segment(k.pos() + Vector3.UP * 1.5, cv.p, s0).distance_to(k.pos() + Vector3.UP * 1.5) < 0.5 else k.m.away
+# both from the side, whoever listens behind them: the first picture of a talk, and now and then between the lines. False where there is no room for it
+func _side_shot(sp: Man, ls: Man, t: float) -> bool:
+	if cv.s == 0: _shoulder(sp, ls, 0.0)
+	var s0 := _head(sp); var l0 := _head(ls); var d := Vector3(s0.x - l0.x, 0, s0.z - l0.z); var D := maxf(d.length(), 0.01); d /= D; var n: Vector3 = Vector3(-d.z, 0, d.x) * cv.s * (-1.0 if sp == hero else 1.0); var m := (s0 + l0) / 2; var w := 1.55 + D * 0.62
+	if D > 2.3 or Town.cast(m, n, w + 0.3) < w + 0.15: return false
+	cv.p = m + n * (w - minf(0.16, t * 0.02)) + Vector3.UP * 0.02; cv.l = m - Vector3.UP * 0.24; cv.d = w + 0.35; cv.f = 31.0
+	for k: Civ in crowd + sits:
+		if k.m == sp or k.m == ls: continue
+		var v := k.pos() - m; var a := v.dot(n); if a > 0.1 and a < w + 0.5 and absf(v.dot(d)) < 1.5: k.m.away = now + 0.2
+	return true
+func _blur(d: float, k: float) -> void:
+	if k <= 0: cam.attributes = null; return
+	if cam.attributes == null: var a := CameraAttributesPractical.new(); a.dof_blur_far_enabled = true; cam.attributes = a
+	cam.attributes.dof_blur_far_distance = d * 1.2; cam.attributes.dof_blur_far_transition = 2.5; cam.attributes.dof_blur_amount = 0.16 * k
+func _conv_cam(dt: float) -> void:
+	var on := filmed()
+	if on:
+		var i: int = conv.i; var hers: bool = i < 0 or conv.L[i][2] == 1; var sp: Man = conv.m if hers else hero; var ls: Man = hero if hers else conv.m
+		var wide: bool = i < 1 or i % 4 == 3; var key: String = ("side%d" % i) if wide else sp.name
+		if key != cv.who:
+			if not (wide and cv.who == "side-1"): cv.t = 0.0
+			cv.who = key
+		cv.t += dt
+		if not wide or not _side_shot(sp, ls, cv.t): _shoulder(sp, ls, cv.t)
+	elif conv.is_empty(): cv.s = 0.0
+	var was: float = cv.k; cv.k = clampf(cv.k + (dt / 0.65 if on else -dt / 0.45), 0, 1); hud.ui.hud.modulate.a = move_toward(hud.ui.hud.modulate.a, 0.0 if on and cv.k > 0.35 else 1.0, dt / 0.3)
+	if cv.k <= 0: if was > 0: cv.who = ""; _blur(0, 0)
+	if cv.k <= 0: return
+	var k := smoothstep(0.0, 1.0, float(cv.k)); var a := Transform3D(cam.global_basis.orthonormalized(), cam.global_position); var b := Transform3D(Basis.IDENTITY, cv.p).looking_at(cv.l, Vector3.UP); cam.global_transform = Transform3D(Basis(a.basis.get_rotation_quaternion().slerp(b.basis.get_rotation_quaternion(), k)), a.origin.lerp(b.origin, k)); cam.fov = lerpf(cam.fov, cv.f, k); hero.show_it(true); _blur(cv.d, k)
+func _skip_line() -> bool:
+	if conv.is_empty() or cv.k < 0.3: return false
+	if conv.i >= 0 and conv.has("v"): snd.stop(conv.v); conv.t = 0.0
+	return true
 func _head(m: Man) -> Vector3: return m.body.where("Head") + Vector3.UP * 0.075
 func hush() -> void:
 	if mode != "talk" or tk.t < 0.35: return
@@ -720,7 +783,19 @@ func _meanwhile(dt: float) -> void:
 	for n in npcs: if n.m != tk.get("m"): n.m.pose(dt, 0, 0)
 	if room == "": for i in range(crowd.size() - 1, -1, -1): var c: Civ = crowd[i]; if not c.step(dt): c.part(); c.gone(); crowd.remove_at(i)
 func _talk_step(dt: float) -> void:
-	var m: Man = tk.m; tk.t += dt; var y := m.root.rotation.y; var f := Vector3(sin(y), 0, cos(y)); var s := Vector3(cos(y), 0, -sin(y)); tk.h = tk.h.lerp(_head(m), minf(1, dt * 3)); var D: float = 1.02 - minf(0.14, tk.t * 0.02); cam.global_position = tk.h + f * D + s * 0.3 + Vector3.UP * 0.02; cam.look_at(tk.h + s * 0.075 - Vector3.UP * 0.035); cam.fov = 32
+	var m: Man = tk.m; tk.t += dt; var y := m.root.rotation.y; var f := Vector3(sin(y), 0, cos(y)); var s := Vector3(cos(y), 0, -sin(y)); tk.h = tk.h.lerp(_head(m), minf(1, dt * 3)); var D: float = 1.02 - minf(0.14, tk.t * 0.02)
+	var P := hero.root.position; var apart := Vector2(P.x - m.root.position.x, P.z - m.root.position.z).length()
+	if m != yusuf and apart > 0.8 and apart < 3.6:   # over Levon's shoulder
+		if not tk.has("cut"): tk.cut = 1; cv.s = 0.0
+		var dr := {}
+		for n in npcs: if n.m == m: dr = Town.d.doors[int(n.d)]
+		if dr.is_empty(): _shoulder(m, hero, tk.t)
+		else:   # at a door: from the street straight in, Levon at the edge of the picture
+			var nn := Vector3(dr.nx, 0, dr.nz); var tt := Vector3(dr.nz, 0, -dr.nx); var sg := signf((P.x - dr.x) * dr.nz - (P.z - dr.z) * dr.nx); var h := _head(m); cv.p = h + nn * (2.95 - minf(0.12, tk.t * 0.014)) + tt * sg * 0.22 + Vector3.UP * 0.04; cv.l = h + tt * sg * 0.2 - Vector3.UP * 0.14; cv.d = 2.95; cv.f = 24.0
+		cam.global_position = cv.p; cam.look_at(cv.l); cam.fov = cv.f; _blur(cv.d, 1.0); m.look_on = true; m.look = _head(hero); m.pose(dt, 0, 0); var to := m.root.position - P; hero.face_to(atan2(to.x, to.z), dt, 9); hero.look_on = true; hero.look = _head(m); hero.last = Vector3.INF; hero.pose(dt, 0, 0); hero.show_it(true)
+		if tk.t > tk.d: hush()
+		return
+	cam.global_position = tk.h + f * D + s * 0.3 + Vector3.UP * 0.02; cam.look_at(tk.h + s * 0.075 - Vector3.UP * 0.035); cam.fov = 32
 	if cam.attributes == null: var a := CameraAttributesPractical.new(); a.dof_blur_far_enabled = true; a.dof_blur_far_distance = 1.6; a.dof_blur_far_transition = 2.5; a.dof_blur_amount = 0.09; cam.attributes = a
 	m.look_on = true; m.look = cam.global_position; if m != yusuf: m.pose(dt, 0, 0)
 	hero.show_it(false); if tk.t > tk.d: hush()

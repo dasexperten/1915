@@ -70,7 +70,7 @@ func build() -> void:
 	ms.code = "shader_type canvas_item;uniform sampler2D m:filter_linear;uniform vec2 p;uniform float yaw=0.0;void fragment(){vec2 v=(UV-0.5)*168.0;float r=length(v);vec2 w=v/84.0*62.0;float c=cos(yaw),s=sin(yaw);w=vec2(c*w.x+s*w.y,-s*w.x+c*w.y)+p;vec2 q=vec2((890.0+w.x*4.0)/2080.0,(1630.0+w.y*4.0)/1720.0);vec4 t=(q.x>0.0&&q.x<1.0&&q.y>0.0&&q.y<1.0)?texture(m,q):vec4(0.0);vec3 o=mix(vec3(0.078,0.094,0.173),t.rgb,t.a*0.8);float a=mix(0.72,1.0,t.a*0.8);float e=abs(r-83.0);o=mix(o,vec3(0.914,0.863,0.753),1.0-smoothstep(0.6,1.6,e));a=mix(a,1.0,1.0-smoothstep(0.6,1.6,e));COLOR=vec4(o,a*(1.0-smoothstep(83.4,84.4,r)));}"
 	mm.shader = ms; mm.set_shader_parameter("m", load("res://assets/mini.png")); mp.material = mm; var md := Control.new(); mp.add_child(md); full(md); ui.dots = md; md.draw.connect(_dots.bind(md))
 	var bars := layer("bars"); for pre in [Control.PRESET_TOP_WIDE, Control.PRESET_BOTTOM_WIDE]: var r := ColorRect.new(); r.color = Color("04060e"); r.mouse_filter = Control.MOUSE_FILTER_IGNORE; bars.add_child(r); r.set_anchors_and_offsets_preset(pre); r.offset_bottom = 79.2 if pre == Control.PRESET_TOP_WIDE else 0.0; r.offset_top = 0.0 if pre == Control.PRESET_TOP_WIDE else -79.2
-	var s := layer("say"); s.visible = true; var sb := at_edge(s, Control.PRESET_CENTER_BOTTOM); ui.sayb = sb; ui.hy = text(sb, "", "hy", 19, 26.5, -330, -200, 660, 1, GOLD, 2); ui.en = text(sb, "", "m", 21, 31.5, -330, -150, 660, 1, INK, 2); sb.modulate.a = 0
+	var s := layer("say"); s.visible = true; var sb := at_edge(s, Control.PRESET_CENTER_BOTTOM); ui.sayb = sb; ui.hy = text(sb, "", "hy", 19, 26.5, -330, -200, 660, 1, GOLD, 2); ui.en = text(sb, "", "m", 21, 31.5, -330, -150, 660, 1, INK, 2); ui.who = text(sb, "", "b", 17, 22, -330, -230, 660, 1, Color("e8953f"), 2); sb.modulate.a = 0
 	var c := layer("card"); fill(c, Color("05070f")); ui.cimg = picture(c, "s_press"); var cb := shade(c, [[0.0, Color(0.016, 0.024, 0.063, 0.0)], [1.0, Color(0.016, 0.024, 0.063, 0.9)]], true); cb.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE); cb.offset_top = -287.6; var cl := at_edge(c, Control.PRESET_BOTTOM_LEFT); ui.ct = text(cl, "", "f", 52, 54.6, 64, -197.6, 1152, 0, INK, 0); ui.cp = text(cl, "", "r", 20, 30, 64, -135, 620, 0, INK, 2); text(cl, "Click, tap or press any key", "r", 14, 21, 64, -65, 1152, 0, Color(INK, 0.8), 0)
 	screen("pause", "Paused", "The whistles are getting closer.", "Continue", 125.2, func(): g.go_on()); screen("dead", "They took you", "Another name crossed off the list. Go back to the last corner you held.", "Try again", 125.1, func(): g.again())
 	var e := layer("end"); picture(e, "s_end"); shade(e, SIDE); var ec := column(e); text(ec, "Կոստանդնուպոլիս", "hy", 27, 35.1, 64, 150.8, 560, 0, INK, 0); text(ec, "You got out", "f", 104, 98.8, 64, 199.9, 900, 0, INK, 0); ui.score = text(ec, "", "r", 17, 25.5, 64, 312.7, 560)
@@ -145,9 +145,11 @@ func show_mode(m: String) -> void:
 	since = 0; for k in ["menu", "pause", "dead", "end", "pro", "map", "card", "shop", "city"]: ui[k].visible = k == m
 	ui.ppl.visible = false; ui.hud.visible = m == "play"; ui.bars.visible = m == "talk"; ui.say.visible = m in ["play", "talk"]; ui.graded.visible = m != "pro"; if m == "dead": ui.dead.modulate.a = 0.0
 var say_on := false
+var who := ""
 func say(t: String, top := "") -> void:
 	say_on = t != ""; if t == "": return
-	var a := t.find('"'); var b := t.rfind('"'); var k := t.substr(a + 1, b - a - 1) if a >= 0 and b > a else t; ui.hy.text = top if top != "" else Town.d.hy.get(k, ""); ui.en.text = t
+	ui.who.text = who.to_upper()
+	var a := t.find('"'); var b := t.rfind('"'); var k := t.substr(a + 1, b - a - 1) if a >= 0 and b > a else t; ui.hy.text = top if top != "" else Town.d.hy.get(k, ""); ui.en.text = k if who != "" else t   # as in a film: the name above, the words without quotation marks
 
 # the fight: light on the blade that is about to come (gold: turn it aside, red: get away), how much is left of whom, strength and the three marks
 func _duel(c: Control) -> void:
@@ -193,7 +195,7 @@ func step(dt: float) -> void:
 	since += dt; var S: Dictionary = g.S; var hurt: float = maxf(0, 0.55 - g.taken_t * 0.3) if g.mode == "dead" else (maxf((1 - g.last_hit * 1.4) * 0.9, (35 - S.hp) / 60) if g.mode == "play" else 0.0); ui.red.set_shader_parameter("a", maxf(0, hurt)); ui.dir.modulate.a = clampf(1.2 - g.last_hit, 0, 1); ui.grade.set_shader_parameter("k", maxf(0, g.city.tod))
 	if g.mode == "dead": ui.dead.modulate.a = clampf((since - 1.3) / 1.4, 0, 1)
 	if g.mode == "card": var z := 1 + 0.07 * pow(1 - clampf(since / 14, 0, 1), 2.2); ui.cimg.scale = Vector2.ONE * z; ui.cimg.pivot_offset = ui.cimg.size / 2
-	ui.sayb.modulate.a = move_toward(ui.sayb.modulate.a, 1.0 if say_on else 0.0, dt / 0.35); var bot: float = -(93.6 if g.mode == "talk" else 122.4) * get_viewport().get_visible_rect().size.y / 720.0; var n: int = maxi(1, ui.en.get_line_count()); ui.en.position.y = bot - n * 31.5 + (31.5 - F.m.get_height(21)) / 2; ui.hy.position.y = bot - n * 31.5 - 3 - ui.hy.get_line_count() * 26.5 + (26.5 - F.hy.get_height(19)) / 2
+	ui.sayb.modulate.a = move_toward(ui.sayb.modulate.a, 1.0 if say_on else 0.0, dt / 0.35); var bot: float = -(93.6 if g.mode == "talk" else 122.4) * get_viewport().get_visible_rect().size.y / 720.0; var n: int = maxi(1, ui.en.get_line_count()); ui.en.position.y = bot - n * 31.5 + (31.5 - F.m.get_height(21)) / 2; ui.hy.position.y = bot - n * 31.5 - 3 - ui.hy.get_line_count() * 26.5 + (26.5 - F.hy.get_height(19)) / 2; ui.who.position.y = (ui.hy.position.y if ui.hy.text != "" else ui.en.position.y) - 24
 	if g.mode == "city": cmap.step(dt); return
 	if g.mode == "shop": shop_step(); return
 	if g.mode != "play": return
