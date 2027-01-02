@@ -12,6 +12,7 @@ var lit: Array = []
 var lamps: Array = []
 var lamp_l: Array = []
 var lamp_n := 5
+var airs: Airs
 var t := 0.0
 var tram := {"z": -40.0, "v": 0.0, "d": -1.0, "wait": 7.0, "ring": 0.0}
 var tram_ob: Town.Ob
@@ -63,6 +64,13 @@ func build(tick: Callable) -> void:
 	for m in st.mats: mats.append(_mat(m))
 	await tick.call(0.5); var gr: Array = []
 	for q in st.groups: var n := Node3D.new(); n.name = String(q.n).replace("-", "m"); n.transform = _xf(q.xf); (self if q.p < 0 else gr[int(q.p)]).add_child(n); gr.append(n); g[q.n] = n
+	# a horse that was far away when the city was written down stands there without a pose: it takes that of the first one
+	for part: String in ["horse", "hneck"]:
+		var by := func(name: String) -> Array: return st.inst.filter(func(q): return q.g >= 0 and st.groups[int(q.g)].n == name)
+		var first: Array = by.call(part + "0")
+		for k in [1, 2]:
+			var own: Array = by.call(part + str(k))
+			if own.size() == first.size(): for j in own.size(): own[j].xf = first[j].xf
 	var c0 := 0
 	for i in st.inst:
 		c0 += 1
@@ -140,6 +148,24 @@ func _water() -> void:
 	var m := MeshInstance3D.new(); var p := PlaneMesh.new(); p.size = Vector2(2600, 410); m.mesh = p; m.position = Vector3(0, 0, -600); m.material_override = water; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(m)
 
 var _lb := {}
+# rowing boats cross to and fro with working oars, the ferry goes its round before the old city
+var skiffs := {}
+var ferry_a := 1.2
+func _boats(dt: float) -> void:
+	for i in 7:
+		if not g.has("skiff%d" % i): continue
+		var n: Node3D = g["skiff%d" % i]
+		if not skiffs.has(i): skiffs[i] = {"d": 1.0 if i % 2 else -1.0, "v": randf_range(0.7, 1.25), "ph": randf() * 6.0, "a": n.rotation.y}
+		var b: Dictionary = skiffs[i]; var ph: float = t * 1.9 + b.ph; n.position.x += b.d * b.v * dt * (1 + 0.35 * cos(ph))
+		if absf(n.position.x) > (60.0 if n.position.z > -470 else 150.0): b.d = -signf(n.position.x)
+		b.a = lerpf(b.a, -PI / 2 if b.d > 0 else PI / 2, minf(1, dt * 0.35)); n.position.y = sin(t * 1.1 + b.ph) * 0.06 - 0.12; n.rotation = Vector3(sin(t * 0.9 + b.ph) * 0.018, b.a, sin(t * 1.3 + b.ph) * 0.03)
+		for k in [2, 3]:
+			if n.get_child_count() <= k: continue
+			var o := n.get_child(k) as Node3D; var s := signf(o.position.x); o.basis = Basis(Vector3.UP, s * cos(ph) * 0.42) * Basis(Vector3.BACK, -s * (0.36 + sin(ph) * 0.12))
+	if g.has("life16"):
+		var f: Node3D = g.life16; var c := cos(ferry_a); var s := sin(ferry_a); ferry_a += 5.2 * dt / Vector2(s * 150, c * 42).length()
+		f.position = Vector3(-168 + c * 150, sin(t * 0.6) * 0.12 - 0.1, -592 + s * 42); f.rotation = Vector3(sin(t * 0.5) * 0.006, atan2(-s * 150, c * 42), sin(t * 0.7) * 0.012)
+		for k in [2, 3]: if f.get_child_count() > k: (f.get_child(k) as Node3D).rotate_object_local(Vector3.RIGHT, dt * 1.9)
 var halls := {}
 func _hall(i: int, n: Node3D) -> void:   # behind the leaf a lit hallway: a picture in the frame, seen only while the door is open
 	var q := MeshInstance3D.new(); var m := QuadMesh.new(); m.size = Vector2(1.44, 2.44); q.mesh = m; var t := StandardMaterial3D.new(); t.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; t.albedo_texture = load("res://assets/hall.jpg"); t.albedo_color = Color(0.89, 0.79, 0.67)
@@ -185,6 +211,8 @@ func quarter(p: Vector3) -> void:   # every house within this distance stands th
 
 func step(dt: float, main: Node) -> void:
 	t += dt; var c: Vector3 = main.cam.global_position; var P: Vector3 = main.hero.root.position
+	if airs == null: airs = Airs.new(); add_child(airs)
+	airs.step(dt, c, tod, main.room != "")
 	# the nearest lamps burn, with a small flicker
 	var L: Array = []
 	for l in lamps:
@@ -214,11 +242,11 @@ func step(dt: float, main: Node) -> void:
 		if floori(oz / 3) != floori(T.z / 3): Town.put(tram_ob)
 		main.snd.loop("tram", Vector3(x, y, T.z), minf(1.0, T.v / 3) * 0.7, 45.0)
 	for q in gulls:
-		q.a += dt * q.v; var n: Node3D = q.n; n.position = Vector3(q.x + cos(q.a) * q.r, q.h + sin(t * 0.7 + q.r) * 1.2, q.z + sin(q.a) * q.r); n.rotation = Vector3(0, -q.a, 0.22); var f := sin(t * 6 + q.r) * 0.45 * clampf(sin(t * 0.5 + q.r) * 2, 0.12, 1); var i := String(n.name).substr(4)
+		q.a += dt * q.v; var n: Node3D = q.n; n.position = Vector3(q.x + cos(q.a) * q.r, q.h + sin(t * 0.7 + q.r) * 1.2, q.z + sin(q.a) * q.r); n.rotation = Vector3(0, -q.a, -0.35 * (18.0 / q.r + 0.4) * 0.6); var f := sin(t * 6 + q.r) * 0.45 * clampf(sin(t * 0.5 + q.r) * 2, 0.12, 1); var i := String(n.name).substr(4)
 		if g.has("wing%s_0" % i): g["wing%s_0" % i].rotation.z = f; g["wing%s_1" % i].rotation.z = -f
-	for i in 7: if g.has("skiff%d" % i): var n: Node3D = g["skiff%d" % i]; n.position.y = sin(t * 1.1 + i * 2) * 0.06; n.rotation.z = sin(t * 0.9 + i) * 0.03
+	if P.z < -215 or main.mode in ["menu", "sail", "end"]: _boats(dt)
 	for i in 6: if g.has("cat%d" % i): var a := sin(t * 0.21 + i * 1.7); g["cneck%d" % i].rotation.y = 0.7 * signf(a) * smoothstep(0.35, 0.6, absf(a)); if g.has("ctail%d" % i): g["ctail%d" % i].rotation.y = 0.25 * sin(t * 1.3 + i * 2)
-	for i in 3: if g.has("hneck%d" % i): g["hneck%d" % i].rotation.x = 0.06 * sin(t * 0.6 + i * 2.7) + 0.05 * sin(t * 1.7 + i)
+	for i in 3: if g.has("hneck%d" % i): g["hneck%d" % i].rotation.x = -0.78 + 0.06 * sin(t * 0.6 + i * 2.7) + 0.05 * sin(t * 1.7 + i)
 	if g.has("crank") and main.fear <= 0: g.crank.rotation.x += dt * 5.7
 	for i in Town.d.doors.size():
 		var w := float(doors.get(i, 0.0)); var n: Node3D = g["door%d" % i]; doors[i] = maxf(0, w - dt)

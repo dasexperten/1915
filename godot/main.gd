@@ -249,7 +249,7 @@ func _process(raw: float) -> void:
 	_quality(raw)
 # a slow graphics card gets a slightly softer picture, never a jerky one; the step that suits this computer is remembered
 # lines of the picture, fine shade in corners, how far shadows reach, smooth edges, glow, street lamps that light at once
-const Q := [[1080, true, 58.0, true, true, 5], [900, true, 52.0, true, true, 5], [760, true, 40.0, false, true, 4], [660, false, 32.0, false, true, 3], [580, false, 26.0, false, false, 2], [500, false, 20.0, false, false, 1], [420, false, 0.0, false, false, 1]]
+const Q := [[1080, true, 58.0, true, true, 5], [900, true, 52.0, true, true, 5], [760, true, 40.0, false, true, 5], [660, false, 32.0, false, true, 5], [580, false, 26.0, false, false, 5], [500, false, 20.0, false, false, 5], [420, false, 0.0, false, false, 5]]
 var q_t := 0.0
 var q_n := 0
 var q_l := 1

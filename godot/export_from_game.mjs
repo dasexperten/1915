@@ -41,6 +41,7 @@ await g.evaluate(async()=>{
  for(const{c,n}of texs.values()){const png=(()=>{const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;for(let i=3;i<d.length;i+=16)if(d[i]<250)return 1;return 0})();await save(n+(png?'.png':'.jpg'),c.toDataURL(png?'image/png':'image/jpeg',.86).split(',')[1]);for(const q of info)for(const k of['map','nrm','orm','emap'])if(q[k]===n)q[k]=n+(png?'.png':'.jpg')}
  const city=await import('./city.js'),maha=await import('./maha.js');
  {const i=X.doors[0].glow.material.map.image,q=document.createElement('canvas');q.width=i.width;q.height=i.height;q.getContext('2d').drawImage(i,0,0);await save('hall.jpg',q.toDataURL('image/jpeg',.92).split(',')[1])}   /* the lit hallway behind the blue doors */
+ {const o={};for(const k of['fires','chim','bloom','flames','spouts'])o[k]=(r.W[k]||[]).map(a=>a.map(v=>+(+v).toFixed(3)));await save('airs.json',btoa(JSON.stringify(o)))}   /* fires, smoke, petals, candles, fountain */
  await save('street.json',btoa(JSON.stringify({mats:info,inst,vit,groups:groups.map(({n,p,xf})=>({n,p,xf})),lamps:(city.lamps||[]).map(l=>l.map(x=>+(+x).toFixed(2))),sun:r.W.U.sun.value.toArray(),moon:r.W.U.moon.value.toArray(),tri})));
  // ----- people with their movements; the portrait goes over the face by a second set of picture coordinates
  const F=await(await fetch('faces.json')).json();
