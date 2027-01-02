@@ -173,6 +173,7 @@ func set_gun(w: String) -> void:
 
 # the knife in the other hand, when he fights with both
 var off: Node3D
+var placed := Callable()   # called when the blade lies in the hand for this frame
 var skin := {}   # which knife, which sabre
 # another person's whole costume on his own bones: of himself the head and the hands stay
 var suit := ""
@@ -314,6 +315,7 @@ func things(dt: float) -> void:
 		if fw > 0.01 and blade(): d = d.lerp((rt * fight_d.x + Vector3.UP * fight_d.y + f * fight_d.z).normalized(), fw).normalized()
 		if wl > 0.01 and not blade(): d = d.lerp((Vector3.UP - f * 0.06 - rt * 0.10).normalized(), wl).normalized()   # a wall right before him: the barrel goes up
 		var x := Vector3.UP.cross(d); x = x.normalized() if x.length() > 0.02 else rt; gun.global_transform = Transform3D(Basis(x, d.cross(x).normalized(), d) * Basis(Vector3.BACK, roll), grip); muzzle = grip + d * (0.82 if weapon == "rifle" else 0.2) + Vector3.UP * 0.05
+		if placed.is_valid(): placed.call()
 	if off and off.visible:
 		off.visible = on and not dead; var h2: Vector3 = body.where("LeftHand"); var hd2: Vector3 = (body.where("LeftHand_End") - h2).normalized(); var d2 := (hd2 * 0.7 + f * 0.8 + rt * 0.35).normalized(); var x2 := Vector3.UP.cross(d2).normalized(); off.global_transform = Transform3D(Basis(x2, d2.cross(x2).normalized(), d2), h2 + hd2 * 0.075)
 	if prop:

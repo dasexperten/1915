@@ -225,7 +225,7 @@ func step(dt: float) -> void:
 		if t >= d.T or (t >= d.go and queue != ""): mv = ""; fin = null
 	if mv == "" and queue != "" and reel <= 0: var q := queue; queue = ""; _start(q)
 	if mv == "": g.hero.mv = {}
-	_trail()
+	if not g.hero.placed.is_valid(): g.hero.placed = _trail
 
 # where he goes meanwhile: with the blow, or sideways round the one he fights
 func drive(v: Vector3, dt: float) -> Vector3:
@@ -295,12 +295,25 @@ func turn(f: Foe) -> bool:
 	turn_t = randf_range(0.55, 1.15) if L.size() >= 3 else randf_range(0.9, 1.7); return true
 
 # ---------- the light the blade leaves in the air
-func _trail() -> void:
-	var h: Man = g.hero; tm.clear_surfaces()
-	if mv != "" and h.gun and not MV[mv].has("leg") and mv != "par": var d: Dictionary = MV[mv]; if t > d.hit - 0.10 and t < d.hit + 0.10: var b: Transform3D = h.gun.global_transform; trail.append([b.origin + b.basis.z.normalized() * 0.18, b.origin + b.basis.z.normalized() * (0.86 if g.S.w == "sabre" else 0.24), 1.0])
-	for q in trail: q[2] -= 0.09
+var trail_mv := ""
+var trail_t := 0
+func _trail() -> void:   # a thin crescent behind the outer half of the blade, a sixth of a second long
+	var h: Man = g.hero; tm.clear_surfaces(); var now := Time.get_ticks_msec(); var dt := minf(0.1, (now - trail_t) / 1000.0) * float(g.slow); trail_t = now
+	if mv != trail_mv: trail.clear(); trail_mv = mv
+	for q in trail: q[2] -= dt / 0.16
 	trail = trail.filter(func(q): return q[2] > 0)
+	if mv == "" or not h.gun or MV[mv].has("leg") or mv == "par" or fin: return
+	var d: Dictionary = MV[mv]
+	if t > d.hit - 0.10 and t < d.hit + 0.08:
+		var b: Transform3D = h.gun.global_transform; var l: float = (0.86 if g.S.w == "sabre" else 0.24) + g.goods.stat("r", 0.0); var z := b.basis.z.normalized(); var A: Vector3 = b.origin + z * l * 0.68; var B: Vector3 = b.origin + z * l
+		if trail.size() > 0:
+			var o: Array = trail[-1]; var far: float = o[1].distance_to(B)
+			if far > 1.5: trail.clear()   # a jump, not a cut
+			else:
+				var c: Vector3 = h.root.global_position + Vector3.UP * 1.25; var n := clampi(int(far / 0.08), 1, 14)   # between two frames the blade runs on an arc
+				for k in range(1, n): var w := k / float(n); var P: Vector3 = o[0].lerp(A, w); var Q: Vector3 = o[1].lerp(B, w); var r: float = lerpf(o[1].distance_to(c), B.distance_to(c), w); trail.append([P, c + (Q - c).normalized() * r, lerpf(o[2], 1.0, w)])
+		trail.append([A, B, 1.0])
 	if trail.size() < 2: return
 	tm.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
-	for q in trail: tm.surface_set_color(Color(1, 0.96, 0.88, 0.0)); tm.surface_add_vertex(q[0]); tm.surface_set_color(Color(1, 0.96, 0.88, 0.34 * q[2])); tm.surface_add_vertex(q[1])
+	for q in trail: tm.surface_set_color(Color(1, 0.96, 0.88, 0.0)); tm.surface_add_vertex(q[0]); tm.surface_set_color(Color(1, 0.96, 0.88, 0.22 * q[2])); tm.surface_add_vertex(q[1])
 	tm.surface_end()
