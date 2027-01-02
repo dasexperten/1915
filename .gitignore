@@ -13,6 +13,8 @@ blender/people.glb
 blender/people.py
 build/tex/brick_*
 build/*.glb
+!build/arms.glb
+!build/blades.glb
 build/clips_raw.json
 art/w_*/
 /test/*.png
