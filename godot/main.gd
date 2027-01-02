@@ -180,7 +180,7 @@ func _pad(e: InputEvent) -> void:
 		if e.button_index == JOY_BUTTON_B and mode == "play":
 			if e.pressed: pad_c = not pad_c; keys[KEY_C] = pad_c
 		elif e.button_index == JOY_BUTTON_B and e.pressed: _key(KEY_SPACE, true)
-		elif e.button_index == JOY_BUTTON_LEFT_SHOULDER and (hud.ui.use2.visible or not e.pressed): keys[KEY_V] = e.pressed; keys[KEY_SHIFT] = false
+		elif e.button_index == JOY_BUTTON_LEFT_SHOULDER and ((hud.ui.use2.visible and pad_v.length() < 0.3) or not e.pressed): keys[KEY_V] = e.pressed; keys[KEY_SHIFT] = false   # standing it is the second prompt, walking it is the run
 		elif PAD.has(e.button_index): _key(PAD[e.button_index], e.pressed)
 	elif e is InputEventJoypadMotion:
 		var v: float = e.axis_value; if absf(v) > 0.3: pad = true
@@ -391,13 +391,14 @@ func _apart() -> void:
 var ajar := {}
 func _make_way(dt: float) -> void:
 	for i in Town.d.doors.size(): if float(city.doors.get(i, 0.0)) > 0 or absf(city.turned.get(i, 0.0)) > 0.05: ajar[i] = maxf(ajar.get(i, 0.0), 0.2)   # a talk may begin between the knock and the opening
+	for i in Town.d.doors.size(): _keep_off(Town.d.doors[i], 2.0 if ajar.has(i) else 0.85, dt)   # nobody leans on a shut door either
 	for i in ajar.keys():
-		ajar[i] -= dt; if ajar[i] < 0 and not npcs.any(func(n): return n.d == i) and absf(city.turned.get(i, 0.0)) < 0.05: ajar.erase(i); continue
-		var d: Dictionary = Town.d.doors[i]
+		ajar[i] -= dt; if ajar[i] < 0 and not npcs.any(func(n): return n.d == i) and absf(city.turned.get(i, 0.0)) < 0.05: ajar.erase(i)
+func _keep_off(d: Dictionary, far: float, dt: float) -> void:
 		for m in foes.filter(func(f): return not f.dead).map(func(f): return f.m) + crowd.filter(func(c): return c.down == 0).map(func(c): return c.m):
 			var p: Vector3 = m.root.position; var v := Vector3(p.x - d.x, 0, p.z - d.z); var L := v.length()
-			if L >= 2.0: continue
-			v = (v / maxf(L, 0.01) + Vector3(d.nx, 0, d.nz) * 0.8).normalized() * minf(2.0 - L, dt * 7.0)
+			if L >= far: continue
+			v = (v / maxf(L, 0.01) + Vector3(d.nx, 0, d.nz) * 0.8).normalized() * minf(far - L, dt * 7.0)
 			var need := v.length() * 0.4; for k: float in [0.0, 0.9, -0.9, 1.6, -1.6, 2.2, -2.2]: var u := v.rotated(Vector3.UP, k); var e := Town.walk(p, u.x, u.z, 1.0); if e.distance_to(p) > need: m.root.position = e; break
 
 func move() -> Vector2: return Vector2(key(KEY_D, KEY_RIGHT) - key(KEY_A, KEY_LEFT) + pad_v.x, key(KEY_W, KEY_UP) - key(KEY_S, KEY_DOWN) - pad_v.y)

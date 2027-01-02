@@ -54,7 +54,7 @@ func wait(s: float) -> void:   # seconds of the game, so that a busy computer do
 func near_keeper() -> Vector3:   # a free place from which one can speak with whoever keeps the room
 	var k: Vector3 = g.keeper.root.position; for r: float in [1.2, 1.6, 2.0, 2.4, 2.8]: for i in 16: var p := k + Vector3(sin(i * TAU / 16), 0, cos(i * TAU / 16)) * r; if Town.is_free(p.x, p.z, 0.4): return p
 	return g.hero.root.position
-func ok(n: String, c: bool) -> void: print("ok   " if c else "FAIL ", n); if not c: bad += 1
+func ok(n: String, c: bool) -> void: print("ok   " if c else "FAIL ", n, "" if c else "   [screen: %s, room: %s, hp %d, police %d, talk: %s]" % [g.mode, g.room, g.S.hp if g.S else 0, g.foes.size(), g.tk.get("m").name if g.mode == "talk" and g.tk.has("m") else ""]); if not c: bad += 1
 var bad := 0
 func _hands() -> void:
 	ok("menu stands", g.mode == "menu" and g.hud.ui.menu.visible and not g.hud.ui.go.disabled); ok("menu music plays", g.snd.tr.menu.p.playing); g.hud.ui.go.pressed.emit(); await wait(0.8); ok("button opens the prologue", g.mode == "pro"); await tap(KEY_SPACE); await wait(0.4); ok("space ends it, the first picture comes", g.mode == "card"); await wait(0.6); await tap(KEY_X); await wait(0.3); ok("a key starts the street", g.mode == "play")
@@ -76,14 +76,45 @@ func _hands() -> void:
 		for i in 30:
 			if scared: g.fear = 9.0
 			await wait(0.1); for c in at: if c in g.crowd: at[c][1] += at[c][0].distance_to(c.pos()); at[c][0] = c.pos()
-		var moved := 0; for c in at: if at[c][1] > 1.0: moved += 1
-		ok("%d of %d people on their own %s" % [moved, at.size(), "run away" if scared else "walk"], at.size() > 0 and moved * 2 >= at.size())
+		var moved := 0; for c in at: if at[c][1] > 1.0 or (scared and (c.cow > 0 or not c in g.crowd or c.pos().distance_to(g.hero.root.position) > 44)): moved += 1   # some crouch down instead
+		ok("%d of %d people on their own %s" % [moved, at.size(), "run away or crouch" if scared else "walk"], at.size() > 0 and moved * 2 >= at.size())
 	g.fear = 0.0
+	# every other key a player has: rifle, wheel, crouch, stone, list of ways, Q to aim, arrows, P
+	var open_at := Town.on(3.5, -60)   # a place with three free metres on every side
+	for z in range(-14, -120, -2):
+		for x in [2.5, -2.5, 4.0, -4.0]:
+			if range(16).all(func(k): var q := Vector2.from_angle(k * PI / 8); return [1.0, 2.0].all(func(r): return Town.is_free(x + q.x * r, z + q.y * r))) and absf(g.city.tram.z - z) > 25: open_at = Town.on(x, z); break
+		if open_at.z != -60.0: break
+	var calm := func() -> void:   # the shots of this check bring the police; they would end it
+		for f in g.foes: f.m.free_it()
+		g.foes.clear(); g.fear = 0.0; g.S.hp = 100.0
+	var spot := func() -> void: calm.call(); g.hero.root.position = open_at; g.yaw = 0.0; g.pit = 0.0; g.fear = 0.0; g.vel = Vector3.ZERO
+	await spot.call(); g.S.has = 1; g.S.am.rifle = 5; g.S.res.rifle = 10; await tap(KEY_2); await wait(1.2); ok("2 takes the rifle", g.S.w == "rifle" and g.hero.weapon == "rifle")
+	a = g.S.am.rifle; key(KEY_Q, true); await wait(0.7); ok("Q aims", g.ads > 0.9); mouse(MOUSE_BUTTON_LEFT, true); await wait(0.1); mouse(MOUSE_BUTTON_LEFT, false); await wait(0.3); key(KEY_Q, false); ok("the rifle fires", g.S.am.rifle == a - 1); g.fear = 0.0; await wait(1.0)
+	mouse(MOUSE_BUTTON_WHEEL_DOWN, true); mouse(MOUSE_BUTTON_WHEEL_DOWN, false); await wait(1.2); ok("the wheel takes the revolver", g.S.w == "revolver"); mouse(MOUSE_BUTTON_WHEEL_UP, true); mouse(MOUSE_BUTTON_WHEEL_UP, false); await wait(1.2); ok("the wheel takes the rifle", g.S.w == "rifle"); await tap(KEY_1); await wait(1.2)
+	for k: int in [KEY_C, KEY_CTRL]: key(k, true); await wait(0.6); var low: bool = g.crouch and g.hero.cur == "crouch"; key(k, false); await wait(0.6); ok("%s crouches and gets up" % OS.get_keycode_string(k as Key), low and not g.crouch)
+	await tap(KEY_G); await wait(0.15); ok("G throws a stone", not g.ways.peb.is_empty()); await wait(2.5); ok("the stone lands", g.ways.peb.is_empty())
+	calm.call(); await tap(KEY_TAB); await wait(0.3); ok("Tab opens the list of ways", g.ways.open and g.hud.ui.ways.visible); await tap(KEY_TAB); await wait(0.3); ok("Tab closes it", not g.ways.open and not g.hud.ui.ways.visible)
+	for q: Array in [[KEY_UP, 0, -1], [KEY_DOWN, 0, 1], [KEY_LEFT, -1, 0], [KEY_RIGHT, 1, 0]]:
+		await spot.call(); await wait(0.3); p = g.hero.root.position; key(q[0], true); await wait(1.2); key(q[0], false); var go: Vector3 = g.hero.root.position - p; ok("arrow %s walks" % OS.get_keycode_string(q[0] as Key), go.x * q[1] + go.z * q[2] > 0.7); await wait(0.3)
+	await tap(KEY_P); await wait(0.4); ok("P pauses", g.mode == "pause"); await tap(KEY_P); await wait(0.4); ok("P goes on", g.mode == "play")
 	var J := func(b: int, on: bool): var j := InputEventJoypadButton.new(); j.button_index = b as JoyButton; j.pressed = on; Input.parse_input_event(j)
 	var X := func(b: int, v: float): var j := InputEventJoypadMotion.new(); j.axis = b as JoyAxis; j.axis_value = v; Input.parse_input_event(j)
 	var tp := func(b: int): J.call(b, true); await wait(0.08); J.call(b, false)
-	g.S.done = {0: 1, 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1}; g.hero.root.position = Town.on(1, -20); g.yaw = 0.0; g.S.am.revolver = 7; await wait(0.5); p = g.hero.root.position; X.call(JOY_AXIS_LEFT_Y, -1.0); await wait(1.5); ok("pad: left stick walks", g.hero.root.position.distance_to(p) > 1.2); X.call(JOY_AXIS_LEFT_Y, 0.0); y = g.yaw; X.call(JOY_AXIS_RIGHT_X, 1.0); await wait(0.4); X.call(JOY_AXIS_RIGHT_X, 0.0); ok("pad: right stick looks", g.yaw < y - 0.3); g.yaw = 0.0
+	calm.call(); g.S.done = {0: 1, 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1}; g.hero.root.position = Town.on(1, -20); g.yaw = 0.0; g.S.am.revolver = 7; await wait(0.5); p = g.hero.root.position; X.call(JOY_AXIS_LEFT_Y, -1.0); await wait(1.5); ok("pad: left stick walks", g.hero.root.position.distance_to(p) > 1.2); X.call(JOY_AXIS_LEFT_Y, 0.0); y = g.yaw; X.call(JOY_AXIS_RIGHT_X, 1.0); await wait(0.4); X.call(JOY_AXIS_RIGHT_X, 0.0); ok("pad: right stick looks", g.yaw < y - 0.3); g.yaw = 0.0
 	X.call(JOY_AXIS_TRIGGER_LEFT, 1.0); await wait(0.6); ok("pad: L2 aims", g.ads > 0.9); a = g.S.am.revolver; X.call(JOY_AXIS_TRIGGER_RIGHT, 1.0); await wait(0.1); X.call(JOY_AXIS_TRIGGER_RIGHT, 0.0); await wait(0.2); ok("pad: R2 fires", g.S.am.revolver == a - 1); X.call(JOY_AXIS_TRIGGER_LEFT, 0.0); await wait(1.0); await tp.call(JOY_BUTTON_X); await wait(2.2); ok("pad: square reloads", g.S.am.revolver == 7); await tp.call(JOY_BUTTON_DPAD_UP); await wait(0.4); ok("pad: map", g.mode == "map"); await tp.call(JOY_BUTTON_B); await wait(0.4); ok("pad: circle closes it", g.mode == "play"); await tp.call(JOY_BUTTON_START); await wait(0.3); ok("pad: pause", g.mode == "pause"); await tp.call(JOY_BUTTON_A); await wait(0.3); ok("pad: cross goes on", g.mode == "play"); await tp.call(JOY_BUTTON_DPAD_DOWN); await wait(0.8); ok("pad: hides the weapon", g.S.hid); await tp.call(JOY_BUTTON_RIGHT_SHOULDER); await wait(0.5); ok("pad: R1 knife", g.S.w == "knife"); await wait(1.0)
+	await spot.call(); if g.S.hid: await tap(KEY_H); await wait(0.9)
+	await tp.call(JOY_BUTTON_DPAD_RIGHT); await wait(1.2); ok("pad: right arrow takes the rifle", g.S.w == "rifle"); await tp.call(JOY_BUTTON_DPAD_LEFT); await wait(1.2); ok("pad: left arrow takes the revolver", g.S.w == "revolver")
+	await tp.call(JOY_BUTTON_B); await wait(0.6); ok("pad: circle crouches", g.crouch); await tp.call(JOY_BUTTON_B); await wait(0.6); ok("pad: circle gets up", not g.crouch)
+	await tp.call(JOY_BUTTON_RIGHT_STICK); await wait(0.15); ok("pad: R3 throws a stone", not g.ways.peb.is_empty()); await wait(2.5)
+	for bt: int in [JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_LEFT_STICK]: await spot.call(); g.hero.root.position = Town.on(3.5, -45); await wait(0.3); X.call(JOY_AXIS_LEFT_Y, -1.0); await wait(0.2); J.call(bt, true); await wait(0.8); p = g.hero.root.position; await wait(1.0); d = g.hero.root.position.distance_to(p); J.call(bt, false); X.call(JOY_AXIS_LEFT_Y, 0.0); ok("pad: %s runs %.1f m/s" % ["L1" if bt == JOY_BUTTON_LEFT_SHOULDER else "L3", d], d > 4.0); await wait(0.5)
+	await spot.call(); await wait(0.3); p = g.hero.root.position; X.call(JOY_AXIS_LEFT_X, 1.0); await wait(1.2); X.call(JOY_AXIS_LEFT_X, 0.0); ok("pad: left stick sideways", g.hero.root.position.x - p.x > 0.7); y = g.pit; X.call(JOY_AXIS_RIGHT_Y, -1.0); await wait(0.3); X.call(JOY_AXIS_RIGHT_Y, 0.0); ok("pad: right stick looks up", g.pit > y + 0.1)
+	var d6: Dictionary = Town.d.doors[6]; g.foes.clear(); g.fear = 0.0; g.hero.root.position = Town.on(d6.x + d6.nx * 1.1, d6.z + d6.nz * 1.1); await wait(0.4); ok("pad: the prompt names L1: " + g.hud.ui.use2.text, g.hud.ui.use2.text.begins_with("Hold L1")); J.call(JOY_BUTTON_LEFT_SHOULDER, true); await wait(1.2); J.call(JOY_BUTTON_LEFT_SHOULDER, false); ok("pad: L1 held slips the note", g.S.warned.has(6))
+	var d1: Dictionary = Town.d.doors[1]; g.hero.root.position = Town.on(d1.x + d1.nx * 1.1, d1.z + d1.nz * 1.1); g.fear = 0.0; await wait(0.4); J.call(JOY_BUTTON_Y, true); await wait(4.6); J.call(JOY_BUTTON_Y, false); ok("pad: triangle knocks, somebody speaks", g.S.warned.has(1)); if g.mode == "talk": await wait(0.5); await tp.call(JOY_BUTTON_A); await wait(0.5); ok("pad: cross ends the talk", g.mode == "play")
+	await wait(3.0); calm.call(); if g.ways.open: g.ways.open = false
+	await tp.call(JOY_BUTTON_BACK); await wait(0.4); ok("pad: the small left button opens the list of ways", g.ways.open); if g.ways.open: await tp.call(JOY_BUTTON_BACK); await wait(0.3)
+	if g.mode != "play": await tp.call(JOY_BUTTON_START); await wait(0.3)
+	await tap(KEY_3); await wait(1.2)
 	await wait(1.0); g.reset(g.fresh()); for i in 8: g.S.done[i] = 1
 	g.show_mode("play"); g.S.card = ["press", "church", "tower", "stairs", "quay"]; g.S.got = 1; g.S.hold = -1.0; g.S.dd = ["A", "B", "C", "D", "E"]; await wait(0.6); var seen := {}
 	for w in Town.d.ways:
