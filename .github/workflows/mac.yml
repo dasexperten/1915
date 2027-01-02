@@ -31,6 +31,8 @@ jobs:
             grep -q 'BOT FINISHED' out/$n.log; }
           ok=1; try normal 60 && ok=0
           if [ $ok = 1 ]; then
+            # Intel Macs draw through MoltenVK; virtual ones lack argument buffers, so do without them
+            export MVK_CONFIG_USE_METAL_ARGUMENT_BUFFERS=0 MVK_CONFIG_LOG_LEVEL=1; try noargbuf 60 && ok=0; try noargbuf-mobile 40 --rendering-method mobile && ok=0; unset MVK_CONFIG_USE_METAL_ARGUMENT_BUFFERS
             try vulkan 24 --rendering-driver vulkan || true
             try mobile 24 --rendering-method mobile || true
             try opengl 24 --rendering-method gl_compatibility || true
