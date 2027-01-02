@@ -204,7 +204,7 @@ func _arms(idle: float, sit: bool) -> void:
 			"basket": arm("Left", at(-0.15, 0.13, 0.24), -1, -0.5, -0.3, 0.95)
 			"rod": arm("Right", at(0.13, 0.12, 0.3), 1, -0.7, -0.2, 0.97); arm("Left", at(0.02, 0.02, 0.36), -1, -0.6, -0.1, 0.97)
 		if r.cw > 0.01: arm("Left", P("Head") - R * 0.10 + U * 0.07 - fh * 0.03, -1, -0.5, 0.7, r.cw); arm("Right", P("Head") + R * 0.10 + U * 0.07 - fh * 0.03, 1, -0.5, 0.7, r.cw * gr)
-	if r.cq > 0.02 and not r.blade(): var q := r.cq * (1 - a) * (1 - r.rw); arm("Right", at(0.13, 0.07 if rifle else 0.13, 0.25 if rifle else 0.31), 0.8, -1, -0.3, q); arm("Left", at(-0.10, 0.25, 0.39) if rifle else at(-0.03, 0.10, 0.34), -0.8, -1, -0.25, q)
+	if r.cq > 0.02 and not r.blade(): var q := r.cq * (1 - a) * (1 - r.rw); var z: float = 0.11 * r.wl; arm("Right", at(0.13, 0.07 if rifle else 0.13, (0.25 if rifle else 0.31) - z), 0.8, -1, -0.3, q); arm("Left", at(-0.10, 0.25, 0.39 - z * 1.4) if rifle else at(-0.03, 0.10, 0.34 - z), -0.8, -1, -0.25, q)
 	if r.ill > 0.02 and r.busy == "" and r.weapon != "rifle": arm("Left", at(-0.10, 0.15, 0.07), -1, -0.1, -0.55, r.ill * (1 - a) * (1 - r.rw) * (1 - r.knock) * (1 - r.take))
 	if r.sup > 0.01: turn("Spine02", R, -r.sup * 0.2); turn("Spine01", R, -r.sup * 0.24); if not rifle: arm("Left", P("Head") - R * 0.07 + U * 0.03 + fh * 0.25, -0.9, -0.7, 0.35, r.sup * (1 - a * 0.7))
 	if r.pt > 0.01: var s := P("LeftArm"); arm("Left", s + (inv * (r.pt_at + Vector3.UP * 1.3) - s).normalized() * (0.54 + sin(r.cl * 13) * 0.018) + U * 0.03, -0.6, -1, -0.1, r.pt)
