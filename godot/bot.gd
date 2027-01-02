@@ -132,8 +132,11 @@ func _hands() -> void:
 	g.hero.root.position = Town.on(1, -30); await wait(1.0)
 	var f := Foe.make(g, "sabre", g.hero.root.position.z - 5.0, 0.0, g.hero.root.position.x); f.see = 1.0; g.S.hp = 100.0; g.yaw = 0.0; var won := false
 	for k in 400:
-		await wait(0.02); if g.hud.ui.par.visible and f.aim > 0.1 and f.aim < 0.45: await tap(KEY_F); won = true; break
-	await wait(2.6); ok("F at the ring turns the sabre and wins", won and f.dead); g.S.hp = 5.0; g.hurt(50.0, g.hero.root.position + Vector3(0, 0, -4)); await wait(3.2); ok("arrest, sign on the screen", g.mode == "dead" and g.hud.ui.dead.modulate.a > 0.9); g.again(); await wait(0.6); ok("try again", g.mode == "play" and g.S.hp > 90); g._finish(); await wait(10.0); ok("the crossing leads to the last page", g.mode == "end"); print("HANDS ", "all ok" if bad == 0 else "%d wrong" % bad); if watch: watch.tell()
+		await wait(0.02); if g.hud.ui.par.visible: await tap(KEY_F); won = g.fight.count.par > 0; break
+	await wait(2.6); ok("F at the gold light turns the sabre aside and he is open", won)
+	for i in 12: if not f.dead: mouse(MOUSE_BUTTON_LEFT, true); await wait(0.08); mouse(MOUSE_BUTTON_LEFT, false); await wait(0.5)
+	ok("the next blows finish him", f.dead); await _melee_keys(); if true: pass
+	g.S.hp = 5.0; g.hurt(50.0, g.hero.root.position + Vector3(0, 0, -4)); await wait(3.2); ok("arrest, sign on the screen", g.mode == "dead" and g.hud.ui.dead.modulate.a > 0.9); g.again(); await wait(0.6); ok("try again", g.mode == "play" and g.S.hp > 90); g._finish(); await wait(10.0); ok("the crossing leads to the last page", g.mode == "end"); print("HANDS ", "all ok" if bad == 0 else "%d wrong" % bad); if watch: watch.tell()
 	get_tree().quit()
 func _end(m: String) -> void:
 	print("BOT ", m, " t ", roundi(t), " kills ", g.S.kills, " arrests ", deaths, " z ", roundi(g.hero.root.position.z), " real s ", (Time.get_ticks_msec() - t0) / 1000); kind = "done"; if watch: watch.tell()
@@ -218,3 +221,54 @@ func quests() -> void:
 			var ok: bool = Q.done(q.id) and g.S.used.get(q.id, []).has(w[0]); if not ok or why != "": nbad += 1
 			print("ok   " if ok and why == "" else "BAD  ", q.id, " ", w[0], " ", why)
 	print("QUESTS ", cnt, " ways, bad ", nbad); get_tree().quit()
+
+# every key and button of the fight, against a man who only stands there
+func _melee_keys() -> void:
+	var M: Melee = g.fight; var J := func(b: int, on: bool): var j := InputEventJoypadButton.new(); j.button_index = b as JoyButton; j.pressed = on; Input.parse_input_event(j)
+	var X := func(b: int, v: float): var j := InputEventJoypadMotion.new(); j.axis = b as JoyAxis; j.axis_value = v; Input.parse_input_event(j)
+	var dummy := func() -> Foe:
+		for q in g.foes: q.m.free_it()
+		g.foes.clear(); M.reset(); g.S.hp = 100.0; g.S.sab = 1; var p: Vector3 = g.hero.root.position; var f := Foe.make(g, "komiser", p.z - 1.7, 0, p.x); f.see = 1.0; f.vis = true; f.hp = 900.0; f.k = f.k.duplicate(); f.k.hp = 900.0; g.yaw = 0.0; return f
+	g.hero.root.position = Town.on(2.5, -16); g.S.w = "knife"; g.S.hid = false; g.hero.set_gun("knife"); g.S.sab = 1; var f: Foe = dummy.call(); await wait(0.4)
+	await tap(KEY_4); await wait(1.0); ok("4 takes the sabre", g.S.w == "sabre" and g.hero.weapon == "sabre" and g.hero.off and g.hero.off.visible)
+	for pad: bool in [false, true]:
+		var n := "pad: " if pad else ""; var down := func() -> void:
+			if pad: X.call(JOY_AXIS_TRIGGER_RIGHT, 1.0)
+			else: mouse(MOUSE_BUTTON_LEFT, true)
+		var up := func() -> void:
+			if pad: X.call(JOY_AXIS_TRIGGER_RIGHT, 0.0)
+			else: mouse(MOUSE_BUTTON_LEFT, false)
+		f = dummy.call(); f.cd = 99; down.call(); await wait(0.08); up.call(); await wait(0.1); ok(n + "a short press strikes", M.mv in ["s1", "s2", "sd", "s3"]); var seen := {}
+		for i in 14: down.call(); await wait(0.06); up.call(); await wait(0.14); seen[M.mv] = 1
+		ok(n + "the series goes on: %s" % ", ".join(seen.keys()), seen.size() >= 3); await wait(1.0)
+		f = dummy.call(); f.cd = 99; down.call(); await wait(0.45); ok(n + "a long press strikes hard", M.mv == "sh"); up.call(); await wait(1.2)
+		f = dummy.call(); f.cd = 99; M.adr = 1.0; await wait(0.3)
+		if pad: X.call(JOY_AXIS_TRIGGER_LEFT, 1.0); await wait(0.1)
+		else: key(KEY_Q, true); await wait(0.1)
+		ok(n + "the kick", M.mv == "kick"); X.call(JOY_AXIS_TRIGGER_LEFT, 0.0); key(KEY_Q, false); await wait(0.9)
+		f = dummy.call(); f.cd = 99; M.adr = 3.0; await wait(0.3)
+		if pad: J.call(JOY_BUTTON_X, true); await wait(0.08); J.call(JOY_BUTTON_X, false)
+		else: await tap(KEY_R)
+		await wait(0.1); ok(n + "the blow all round", M.mv == "over"); await wait(1.4)
+		f = dummy.call(); f.cd = 99; M.adr = 1.0; g.S.hp = 40.0; await wait(0.2)
+		if pad: J.call(JOY_BUTTON_DPAD_DOWN, true); await wait(0.08); J.call(JOY_BUTTON_DPAD_DOWN, false)
+		else: await tap(KEY_X)
+		await wait(0.1); ok(n + "second wind", g.S.hp > 70)
+		f = dummy.call(); f.cd = 99; await wait(0.3)
+		if pad: J.call(JOY_BUTTON_RIGHT_STICK, true); await wait(0.08); J.call(JOY_BUTTON_RIGHT_STICK, false)
+		else: mouse(MOUSE_BUTTON_MIDDLE, true); await wait(0.05); mouse(MOUSE_BUTTON_MIDDLE, false)
+		await wait(0.1); ok(n + "the camera holds on to him", M.lock and M.tgt == f); M.lock = false
+		for how in ["parry", "step", "roll"]:
+			f = dummy.call(); var c: int = M.count.par; var d0: int = M.count.dodge; var h0: int = M.count.hurt; f.cd = 99; await wait(0.4); f.strike(how != "parry"); f.at.two = false; while f.at.size() > 0 and f.at.hit - f.at.t > 0.2: await wait(0.01)
+			if how == "parry":
+				if pad: J.call(JOY_BUTTON_RIGHT_SHOULDER, true); await wait(0.06); J.call(JOY_BUTTON_RIGHT_SHOULDER, false)
+				else: mouse(MOUSE_BUTTON_RIGHT, true); await wait(0.05); mouse(MOUSE_BUTTON_RIGHT, false)
+				await wait(0.4); ok(n + "turns a gold blow aside", M.count.par > c and f.open > 0)
+			else:
+				for i in (2 if how == "roll" else 1):
+					if pad: J.call(JOY_BUTTON_A, true); await wait(0.06); J.call(JOY_BUTTON_A, false)
+					else: await tap(KEY_SPACE)
+					await wait(0.22)
+				await wait(0.3); ok(n + how + " away from a red blow", M.count.dodge > d0 and M.count.hurt == h0); await wait(1.0)
+	for q in g.foes: q.m.free_it()
+	g.foes.clear(); M.reset()

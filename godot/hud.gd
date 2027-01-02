@@ -126,7 +126,29 @@ func say(t: String, top := "") -> void:
 	say_on = t != ""; if t == "": return
 	var a := t.find('"'); var b := t.rfind('"'); var k := t.substr(a + 1, b - a - 1) if a >= 0 and b > a else t; ui.hy.text = top if top != "" else Town.d.hy.get(k, ""); ui.en.text = t
 
+# the fight: light on the blade that is about to come (gold: turn it aside, red: get away), how much is left of whom, strength and the three marks
+func _duel(c: Control) -> void:
+	var cam: Camera3D = g.cam; var F0: Melee = g.fight; if F0 == null or g.room != "": return
+	for f: Foe in g.foes:
+		if f.dead or not f.brawl or f.pos().distance_to(g.hero.root.position) > 9: continue
+		var top: Vector3 = f.pos() + Vector3.UP * 1.95; if cam.is_position_behind(top): continue
+		var v := cam.unproject_position(top); var w := 46.0; c.draw_rect(Rect2(v.x - w / 2 - 1, v.y - 1, w + 2, 5), Color(0.024, 0.035, 0.094, 0.6)); c.draw_rect(Rect2(v.x - w / 2, v.y, w * clampf(f.hp / f.k.hp, 0, 1), 3), GOLD if f.open > 0 else INK)
+		if F0.lock and F0.tgt == f: c.draw_colored_polygon(PackedVector2Array([v + Vector2(-5, -12), v + Vector2(5, -12), v + Vector2(0, -5)]), INK)
+		if f.at.size() > 0 and not f.at.done:
+			var left: float = f.at.hit - f.at.t; var k := 0.0
+			if f.at.red: k = clampf((f.at.hit - left) * 6, 0, 1) * (0.75 + 0.25 * sin(f.at.t * 26))
+			elif left < 0.44: k = clampf((0.44 - left) * 12, 0, 1)
+			if k > 0.02:
+				var s: Vector3 = f.m.muzzle; if f.m.gun: s = f.m.gun.global_position + f.m.gun.global_basis.z.normalized() * 0.2
+				if cam.is_position_behind(s): continue
+				var q := cam.unproject_position(s); var col := Color("ff3b2a") if f.at.red else Color("ffd873"); var r := (34.0 if f.at.red else 28.0) * k
+				c.draw_circle(q, r * 0.55, Color(col, 0.20)); for a in 4: var d := Vector2.from_angle(a * PI / 2 + PI / 4 * (1 if f.at.red else 0)); var n := Vector2(-d.y, d.x) * r * 0.13; c.draw_colored_polygon(PackedVector2Array([q + d * r, q + n, q - n]), Color(col, 0.95))
+				c.draw_circle(q, r * 0.16, Color(1, 1, 0.94))
+	if F0.on() and (F0.fighting() or F0.stam < 99):
+		var y := c.size.y - 24.0; c.draw_rect(Rect2(24, y, 230, 4), Color(1, 1, 1, 0.14)); c.draw_rect(Rect2(24, y, 2.3 * F0.stam, 4), Color("d8603c") if F0.tired else GOLD)
+		for i in 3: var x := 24.0 + i * 79; c.draw_rect(Rect2(x, y + 9, 72, 4), Color(1, 1, 1, 0.14)); c.draw_rect(Rect2(x, y + 9, 72 * clampf(F0.adr - i, 0, 1), 4), Color("7fb4e8"))
 func _marks(c: Control) -> void:
+	_duel(c)
 	var cam: Camera3D = g.cam; var P: Vector3 = g.hero.root.position; var V := c.size; var L: Array = []; var o: Array = g.goal(); var far: float = P.z + 340 if o[1] == "Reach the quay" else o[0].distance_to(P); L.append([o[0], "%d m" % roundi(far) if far > 3 else "", RED])
 	if g.room == "": for i in Town.d.doors.size(): var d: Dictionary = Town.d.doors[i]; var q := Vector3(d.x, Town.gh(d.z) + 3.7, d.z); if not g.S.warned.has(i) and q.distance_to(P) < 30: L.append([q, d.name, Color("3f82c9")])
 	for q in L:
@@ -148,6 +170,6 @@ func step(dt: float) -> void:
 	if g.mode != "play": return
 	ways_panel(); var o: Array = g.goal(); ui.obj.text = o[1]; ui.sub.text = "Yusuf lands in %d seconds" % ceili(S.hold) if S.hold > 0 else "Tasks: %d of %d.   Households warned: %d of %d" % [g.quests.count(), Quests.ALL.size(), S.warned.size(), Town.d.doors.size()]; ui.bar.size.x = 230.0 * S.hp / 100; ui.x.queue_redraw(); ui.marks.queue_redraw(); ui.dots.queue_redraw(); ui.minir.visible = g.room == ""; ui.mini.set_shader_parameter("p", Vector2(g.hero.root.position.x, g.hero.root.position.z)); ui.mini.set_shader_parameter("yaw", g.yaw)
 	var P: Vector3 = g.hero.root.position; var seen: bool = g.foes.any(func(f): return not f.dead and f.see > 0.2 and f.pos().distance_squared_to(P) < 2500); var sus := 0.0; for f in g.foes: if not f.dead: sus = maxf(sus, f.sus)
-	ui.am.text = "" if S.hid or S.w == "knife" or g.room != "" else ("…" if g.rel > 0 else "%d / %d" % [S.am[S.w], S.res[S.w]]); ui.amt.text = "" if not S.hid or g.room != "" else ("They know you" if seen or S.hold > 0 else ("They are looking at you" if sus > 0.15 else "Nobody suspects you")); ui.amt.label_settings.font_color = Color("ff9a7a") if seen or sus > 0.15 else INK; ui.wn.text = "" if g.room != "" else ("Weapon hidden" if S.hid else Town.d.gun[S.w].n); ui.x.visible = not S.hid and g.cine.is_empty() and g.room == ""
+	ui.am.text = "" if S.hid or S.w in ["knife", "sabre"] or g.room != "" else ("…" if g.rel > 0 else "%d / %d" % [S.am[S.w], S.res[S.w]]); ui.amt.text = "" if not S.hid or g.room != "" else ("They know you" if seen or S.hold > 0 else ("They are looking at you" if sus > 0.15 else "Nobody suspects you")); ui.amt.label_settings.font_color = Color("ff9a7a") if seen or sus > 0.15 else INK; ui.wn.text = "" if g.room != "" else ("Weapon hidden" if S.hid else Town.d.gun[S.w].n); ui.x.visible = not S.hid and g.cine.is_empty() and g.room == ""
 	ui.part.text = "R1" if g.pad else "F"
-	ui.par.visible = g.foes.any(func(f): return not f.dead and f.v2().distance_to(Vector2(P.x, P.z)) < 2.7 and (f.aim > 0.04 if f.kind == "sabre" else f.mel > 0.03))
+	ui.par.visible = g.foes.any(func(f): return not f.dead and f.v2().distance_to(Vector2(P.x, P.z)) < 3.2 and f.at.size() > 0 and not f.at.red and not f.at.done and f.at.hit - f.at.t < Melee.PARRY)

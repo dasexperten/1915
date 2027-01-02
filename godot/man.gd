@@ -60,6 +60,16 @@ var rw := 0.0
 var bolt := 0.0
 var cq := 0.0
 var wl := 0.0
+# hand to hand: the move he makes (Melee.MV), how far it has come, how much of it shows; on his guard; dazed
+var mv := {}
+var mp := 0.0
+var mw := 0.0
+var duel := false
+var fs := 0.0
+var daze := 0.0
+var dz := 0.0
+var fight_d := Vector3(0, 0, 1)   # where the blade points, from his own body
+var fw := 0.0
 var stepping := false   # he starts to walk a little later than he stops, so the legs never flicker between the two
 var settle := 0.0      # a crouched man who stops puts his foot down first
 # how far the soles of some models hang above the ground in the calm pose, in metres, measured on the shoes
@@ -160,6 +170,11 @@ func set_gun(w: String) -> void:
 	if not guns.has(w): var g: Node3D = (load("res://assets/%s.glb" % w) as PackedScene).instantiate(); stage.add_child(g); guns[w] = g
 	gun = guns[w]; gun.visible = root.visible
 
+# the knife in the other hand, when he fights with both
+var off: Node3D
+func second(on: bool) -> void:
+	if on and off == null: off = (load("res://assets/knife.glb") as PackedScene).instantiate(); stage.add_child(off)
+	if off: off.visible = on and root.visible
 func dress(fisher := false) -> void:
 	gait = data.gait.get(name, {}); var h := absi(name.hash()); st = [0, 2, 2, 3, 2][h % 5] if woman else (2 if name in ["m_priest", "m_dervish"] else [0, 1, 3, 4, 5, 1, 4][h % 7])
 	carry = {"m_simit": "tray", "m_hamal": "load", "w_flowers": "basket", "m_grocer": "basket"}.get(name, "rod" if fisher else ""); hunch = 0.62 if name == "m_hamal" else 0.0
@@ -201,6 +216,7 @@ func pose(dt: float, speed: float, aim: float, p := 0.0, crouch := 0.0, rel := 1
 	sp = speed
 	for i in 2: var h := dt / 2; fv = (fv - fl * 150 * h) * (1 - 13 * h); fl += fv * h; kv = (kv - kick * 210 * h) * (1 - 17 * h); kick += kv * h
 	stab = maxf(0, stab - dt / 0.46); par = maxf(0, par - dt / 0.42); cut = maxf(0, cut - dt / 0.8); gs = lerpf(gs, 1.0 if env.size() > 0 or chat else 0.0, minf(1, dt * 4))
+	mw = lerpf(mw, 0.0 if mv.is_empty() else 1.0, minf(1, dt * (11 if mv.is_empty() else 26))); fs = lerpf(fs, 1.0 if duel and blade() else 0.0, minf(1, dt * 8)); daze = maxf(0, daze - dt); dz = lerpf(dz, 1.0 if daze > 0 else 0.0, minf(1, dt * 9))
 	wl = lerpf(wl, 1.0 if wall else 0.0, minf(1, dt * 18)); guard = lerpf(guard, 1.0 if weapon == "knife" else 0.0, minf(1, dt * 10)); cq = lerpf(cq, 1.0 if crouch > 0.5 and weapon != "" and not blade() and busy == "" else 0.0, minf(1, dt * 7))
 	rw = Body.ss(0, 0.1, rl) * (1 - Body.ss(0.9, 1, rl)) if rl >= 0 and rl < 1 and not blade() else 0.0
 	if busy == "" and not dead:
@@ -240,8 +256,11 @@ func things(dt: float) -> void:
 			"sabre": d = (hd + f * 0.6).normalized() if busy == "slash" else (hd * 0.35 + Vector3.UP + f * 0.35).normalized()
 			"rifle": d = (f * 0.45 - rt * 0.75 + Vector3.UP * 0.55).normalized().lerp(aim_d, maxf(a, rw * 0.6)); d = (d + Vector3.UP * kick * 0.12).normalized(); roll = -rw * 0.5 - (0.35 * sin(PI * clampf((1 - bolt) * 1.1, 0, 1)) if bolt > 0 else 0.0)
 			_: d = (hd - Vector3.UP * 0.25).normalized().lerp(aim_d, a); d = (d.normalized().lerp((f * 0.55 + Vector3.UP * 0.6 - rt * 0.35).normalized(), rw) + Vector3.UP * kick * 0.55).normalized(); roll = -rw * 0.7
+		if fw > 0.01 and blade(): d = d.lerp((rt * fight_d.x + Vector3.UP * fight_d.y + f * fight_d.z).normalized(), fw).normalized()
 		if wl > 0.01 and not blade(): d = d.lerp((Vector3.UP - f * 0.06 - rt * 0.10).normalized(), wl).normalized()   # a wall right before him: the barrel goes up
 		var x := Vector3.UP.cross(d); x = x.normalized() if x.length() > 0.02 else rt; gun.global_transform = Transform3D(Basis(x, d.cross(x).normalized(), d) * Basis(Vector3.BACK, roll), grip); muzzle = grip + d * (0.82 if weapon == "rifle" else 0.2) + Vector3.UP * 0.05
+	if off and off.visible:
+		off.visible = on and not dead; var h2: Vector3 = body.where("LeftHand"); var hd2: Vector3 = (body.where("LeftHand_End") - h2).normalized(); var d2 := (hd2 * 0.7 + f * 0.8 + rt * 0.35).normalized(); var x2 := Vector3.UP.cross(d2).normalized(); off.global_transform = Transform3D(Basis(x2, d2.cross(x2).normalized(), d2), h2 + hd2 * 0.075)
 	if prop:
 		prop.visible = on and carry != ""; var bone := func(n: String) -> Vector3: return body.where(n)
 		var p := Vector3.ZERO; var rx := 0.0
@@ -257,6 +276,7 @@ func things(dt: float) -> void:
 func show_it(v: bool) -> void:
 	if root.visible != v: root.visible = v; an.active = v
 func free_it() -> void:
+	if off: off.queue_free()
 	for k in guns: guns[k].queue_free()
 	if prop: prop.queue_free()
 	if lamp: lamp.queue_free()

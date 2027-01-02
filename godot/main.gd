@@ -91,7 +91,7 @@ func _ready() -> void:
 	get_window().title = "1915"; hud = Hud.new(); hud.g = self; add_child(hud); hud.menu(); snd = Sound.new(); snd.main = self; cam = Camera3D.new(); cam.fov = 60; cam.near = 0.08; cam.far = 2400; add_child(cam); cam.make_current()
 	await get_tree().process_frame; await get_tree().process_frame
 	Town.ready(JSON.parse_string(FileAccess.get_file_as_string("res://assets/game.json"))); Man.data = Town.d; Man.stage = self; add_child(snd); fx = Fx.new(); add_child(fx); birds = Birds.new()
-	hero = Man.new("levon", "revolver"); hero.root.position = Town.on(9, -225.6); snd.tr.menu.p.play()
+	Town.d.gun.sabre = {"n": "Sabre", "cap": 0, "dmg": 26, "rate": 0.6, "rel": 1, "spread": 0, "kick": 0}; fight = Melee.new(self); hero = Man.new("levon", "revolver"); hero.root.position = Town.on(9, -225.6); snd.tr.menu.p.play()
 	city = City.new(); city.st = JSON.parse_string(FileAccess.get_file_as_string("res://assets/street.json")); city.fx = fx; add_child(city); city.add_child(birds); city.light(); city.time(0.12); city.visible = false
 	await city.build(func(x): hud.ui.go.text = "Lighting the lamps  %d%%" % roundi(x * 70); await get_tree().process_frame)
 	Town.body(self); Town.space = get_world_3d().direct_space_state; var i := 0
@@ -123,7 +123,7 @@ func _sit_down() -> void:
 		for w in ["broom", "jug"]: if t.has(w): c.m.prop = (load("res://assets/%s.glb" % w) as PackedScene).instantiate(); add_child(c.m.prop)
 		sits.append(c)
 
-func fresh() -> Dictionary: return {"x": -1.6, "z": 4.0, "hp": 100.0, "got": 0, "warned": [], "kills": 0, "w": "revolver", "am": {"revolver": 7, "rifle": 0}, "res": {"revolver": 35, "rifle": 0}, "has": 0, "done": {}, "hold": 0.0, "boat": 0, "hid": false, "fails": 0, "cc": [], "card": [], "bk": [], "tk": {}, "dd": [], "pl": [], "rs2": [], "deed": [], "coat": 0, "nw": 6.0, "idle": 0.0, "lz": 4.0, "th": 0, "pb": 0, "sd": 0, "back": "", "up": false, "coins": 2, "used": {}, "asked": [], "sent": 0, "brought": 0, "bell": 0, "lit": 0, "roof1": 0, "pass_t": 0.0, "pass_h": 0.0, "tab": 0, "by": "", "qd": [], "qg": [], "qi": [], "tl": []}
+func fresh() -> Dictionary: return {"x": -1.6, "z": 4.0, "hp": 100.0, "got": 0, "warned": [], "kills": 0, "w": "revolver", "am": {"revolver": 7, "rifle": 0}, "res": {"revolver": 35, "rifle": 0}, "has": 0, "done": {}, "hold": 0.0, "boat": 0, "hid": false, "fails": 0, "cc": [], "card": [], "bk": [], "tk": {}, "dd": [], "pl": [], "rs2": [], "deed": [], "coat": 0, "nw": 6.0, "idle": 0.0, "sab": 0, "lz": 4.0, "th": 0, "pb": 0, "sd": 0, "back": "", "up": false, "coins": 2, "used": {}, "asked": [], "sent": 0, "brought": 0, "bell": 0, "lit": 0, "roof1": 0, "pass_t": 0.0, "pass_h": 0.0, "tab": 0, "by": "", "qd": [], "qg": [], "qi": [], "tl": []}
 func check() -> void:
 	if not ways.climbing.is_empty() or not ways.leap.is_empty(): after(0.3, check); return
 	S.fails = 0; S.x = hero.root.position.x; S.z = hero.root.position.z; save = S.duplicate(true)
@@ -138,6 +138,7 @@ func reset(s: Dictionary) -> void:
 	hero.release(); hero.dead = false; hero.cw = 0; hero.ill = 0; hero.stab = 0; hero.par = 0; hero.sw = 0; hero.rl = -1; hero.hop = false; hero.deck = false; hero.hold = []; hero.fl = Vector3.ZERO; hero.fv = Vector3.ZERO; hero.a = 0; hero.hush(); ways.reset(); quests.reset(); Town.up = S.up; hero.root.position = Town.on(S.x, S.z); Town.up = false; hero.root.rotation = Vector3(0, PI, 0); hero.last = Vector3.INF; hero.set_gun("" if S.hid else S.w); hero.show_it(true); cam_y = hero.root.position.y
 	for k in Town.d.rx: city.g["r_" + k].visible = false
 	city.tod = -1; city.indoors(false); city.g.book.visible = not S.got; if S.hold > 0: S.hold = 55.0
+	if fight: fight.reset()
 	_sit_down(); save = S.duplicate(true)
 
 func show_mode(m: String) -> void:
@@ -155,7 +156,7 @@ func pro_end() -> void:
 func start() -> void:
 	reset(fresh()); show_mode("play"); say("They are in the next street already. The registers in Holy Trinity church list every family. Get there first.", 7); card("press"); after(7.5, func(): say("Blue doors belong to people on the list. Knock and warn them.", 5))
 func again() -> void:   # never back to a corner with an empty gun; after several arrests in one place they shoot a little worse
-	var o := save.duplicate(true); o.hid = false; if o.w == "knife": o.w = "revolver"
+	var o := save.duplicate(true); o.hid = false; if o.w in ["knife", "sabre"]: o.w = "revolver"
 	o.res.revolver = maxi(o.res.revolver, 28); o.am.revolver = 7; o.fails = mini(4, o.fails + 1); reset(o); S.hp = 100.0; show_mode("play")
 func go_on() -> void: show_mode("play")
 func card(n: String) -> void:
@@ -181,14 +182,24 @@ func _pad(e: InputEvent) -> void:
 			if e.pressed: pad_c = not pad_c; keys[KEY_C] = pad_c
 		elif e.button_index == JOY_BUTTON_B and e.pressed: _key(KEY_SPACE, true)
 		elif e.button_index == JOY_BUTTON_LEFT_SHOULDER and ((hud.ui.use2.visible and pad_v.length() < 0.3) or not e.pressed): keys[KEY_V] = e.pressed; keys[KEY_SHIFT] = false   # standing it is the second prompt, walking it is the run
+		elif e.button_index == JOY_BUTTON_DPAD_DOWN and fight.fighting():
+			if e.pressed: fight.breathe()
+		elif e.button_index == JOY_BUTTON_RIGHT_STICK and fight.fighting():
+			if e.pressed: fight.target()
+		elif e.button_index == JOY_BUTTON_DPAD_RIGHT and fight.has("sabre") and (S.w == "rifle" or not S.has): _key(KEY_4, e.pressed)
 		elif PAD.has(e.button_index): _key(PAD[e.button_index], e.pressed)
 	elif e is InputEventJoypadMotion:
 		var v: float = e.axis_value; if absf(v) > 0.3: pad = true
 		if mode != "play": return
-		if e.axis == JOY_AXIS_TRIGGER_RIGHT: var on := v > 0.45; if on != pad_f: pad_f = on; firing = on; if on: shoot()
+		if e.axis == JOY_AXIS_TRIGGER_RIGHT: var on := v > 0.45; if on != pad_f: pad_f = on; trigger(on)
 		if e.axis == JOY_AXIS_TRIGGER_LEFT: pad_l(v > 0.35)
 var pad_f := false
+var pad_k := false
 func pad_l(on: bool) -> void:
+	if fight.on():
+		if on and not pad_k: fight.kick()
+		pad_k = on; keys.ads = false; return
+	pad_k = on
 	if on and S.hid and not keys.get("ads", false): conceal()
 	keys.ads = on
 func _pad_step(dt: float) -> void:
@@ -220,24 +231,49 @@ func _input(e: InputEvent) -> void:
 	if mode != "play": return
 	if e is InputEventMouseMotion and (quiet or Input.mouse_mode == Input.MOUSE_MODE_CAPTURED): var k := 0.0013 if ads > 0.5 else 0.0022; yaw -= e.relative.x * k; pit = clampf(pit - e.relative.y * k, -0.75, 0.75)
 	if e is InputEventMouseButton:
-		if e.button_index == MOUSE_BUTTON_LEFT: firing = e.pressed; if e.pressed: shoot()
-		if e.button_index == MOUSE_BUTTON_RIGHT: keys.ads = e.pressed; if e.pressed and S.hid: conceal()
+		if e.button_index == MOUSE_BUTTON_LEFT: trigger(e.pressed)
+		if e.button_index == MOUSE_BUTTON_RIGHT:
+			if fight.on():
+				keys.ads = false
+				if e.pressed: fight.parry()
+			else:
+				keys.ads = e.pressed
+				if e.pressed and S.hid: conceal()
+		if e.button_index == MOUSE_BUTTON_MIDDLE and e.pressed and fight.on(): fight.target()
 		if e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]: swap("revolver" if S.w == "rifle" or not S.has else "rifle")
 	if e is InputEventKey:
 		keys[e.physical_keycode] = e.pressed
 		if press:
 			match e.physical_keycode:
-				KEY_R: reload()
+				KEY_R:
+					if fight.on(): fight.over()
+					else: reload()
+				KEY_X: fight.breathe()
 				KEY_SPACE: leap()
 				KEY_1: swap("revolver")
 				KEY_2: swap("rifle")
 				KEY_3: swap("knife")
+				KEY_4: if fight.has("sabre"): swap("sabre")
 				KEY_H: conceal()
-				KEY_F: stab()
-				KEY_G: ways.throw()
+				KEY_F:
+					if fight.on(): fight.parry()
+					else: stab()
+				KEY_Q: if fight.fighting(): fight.kick()
+				KEY_G:
+					if fight.fighting(): fight.kick()
+					else: ways.throw()
 				KEY_TAB: ways.open = not ways.open
 				KEY_M: if room == "": show_mode("map")
 				KEY_ESCAPE, KEY_P: show_mode("pause")
+# the trigger, or the blade: a short press strikes, a long one strikes hard
+func trigger(on: bool) -> void:
+	if fight.on():
+		firing = false
+		if on: fight.press()
+		else: fight.release()
+		return
+	firing = on
+	if on: shoot()
 func _notification(w: int) -> void: if w == NOTIFICATION_APPLICATION_FOCUS_OUT and mode == "play" and bot == null and not quiet: show_mode("pause")
 func key(a: int, b := -1) -> float: return 1.0 if keys.get(a, false) or (b >= 0 and keys.get(b, false)) else 0.0
 
@@ -320,7 +356,8 @@ func _cull() -> void:
 # ---------- player
 func _player(dt: float) -> void:
 	var P := hero.root.position; var f := key(KEY_W, KEY_UP) - key(KEY_S, KEY_DOWN) - pad_v.y; var s := key(KEY_D, KEY_RIGHT) - key(KEY_A, KEY_LEFT) + pad_v.x; var mv := absf(f) + absf(s) > 0.05; crouch = keys.get(KEY_C, false) or keys.get(KEY_CTRL, false)
-	ads = lerpf(ads, 1.0 if keys.get("ads", false) or keys.get(KEY_Q, false) else 0.0, minf(1, dt * 12)); var run: bool = keys.get(KEY_SHIFT, false) and mv and ads < 0.4 and aim_t <= 0 and room == ""; var v := 0.0 if not mv else (1.3 if crouch else (5.9 if run else (1.6 if ads > 0.5 else 1.55)))   # he walks; only Shift makes him run
+	fight.step(dt); var war := fight.fighting()
+	ads = lerpf(ads, 1.0 if (keys.get("ads", false) or keys.get(KEY_Q, false)) and not fight.on() else 0.0, minf(1, dt * 12)); var run: bool = keys.get(KEY_SHIFT, false) and mv and ads < 0.4 and aim_t <= 0 and room == ""; var v := 0.0 if not mv else (1.3 if crouch else (5.9 if run else (2.7 if war else (1.6 if ads > 0.5 else 1.55))))   # he walks; only Shift makes him run
 	var dir := atan2(-sin(yaw) * f + cos(yaw) * s, -cos(yaw) * f - sin(yaw) * s) if mv else 0.0; dash_t -= dt; busy_t -= dt; if roll_t > 0: roll_t -= dt; if roll_t <= 0: hero.release()
 	var o := P
 	if not hop.is_empty():
@@ -328,6 +365,7 @@ func _player(dt: float) -> void:
 		if q >= 1: hop = {}; hero.hop = false; snd.play("run", 0.5); fx.puff(P + Vector3.UP * 0.05, 8, Color(0.72, 0.66, 0.55, 0.25), 0.1, 0.5, 0.8)
 	else:
 		var k := minf(1, dt * (4.5 if run else (5.5 if mv else 7.0))); var t := Vector3(sin(dir), 0, cos(dir)) * v
+		t = fight.drive(t, dt); if fight.acting() or fight.reel > 0.15: k = 1.0 if fight.acting() else k
 		if dash_t > 0: t = dash * 8.4 * minf(1, dash_t * 6)
 		if roll_t > 0: t = dash * 3.7 * (0.55 + 0.75 * sin(PI * clampf(1 - roll_t / 0.98, 0, 1)))
 		if step_to != Vector3.INF:
@@ -337,8 +375,12 @@ func _player(dt: float) -> void:
 		if vel.length() > 0.02: P = Town.walk(P, vel.x, vel.z, dt)
 		else: P.y = Town.base(P.x, P.z)
 	hero.root.position = P; hero.sp = lerpf(hero.sp, minf(Vector2(P.x - o.x, P.z - o.z).length() / maxf(dt, 0.001), 8.5) if hop.is_empty() else 1.0, minf(1, dt * 14)); aim_t -= dt
-	var aim: bool = (ads > 0.4 or aim_t > 0) and hop.is_empty() and pull.is_empty() and roll_t <= 0 and not S.hid and S.w != "knife" and room == ""; _back_step(dt); _dare(dt); var rv := 1; var fast := hero.sp > 0.3
+	var aim: bool = (ads > 0.4 or aim_t > 0) and hop.is_empty() and pull.is_empty() and roll_t <= 0 and not S.hid and not _blade() and room == ""; _back_step(dt); _dare(dt); var rv := 1; var fast := hero.sp > 0.3
 	if aim: rv = hero.steer(yaw + PI, atan2(vel.x, vel.z) if fast else yaw + PI, fast, dt, 14)
+	elif hop.is_empty() and roll_t <= 0 and fight.on() and fight.face() != INF:   # he keeps his eyes on the one he fights
+		if fight.acting(): hero.tw = lerpf(hero.tw, 0, minf(1, dt * 14)); hero.face_to(fight.face(), dt, 20)
+		elif run: hero.tw = lerpf(hero.tw, 0, minf(1, dt * 9)); hero.face_to(dir, dt, 10)
+		else: rv = hero.steer(fight.face(), atan2(vel.x, vel.z) if fast else fight.face(), fast, dt, 12)
 	elif hop.is_empty():
 		hero.tw = lerpf(hero.tw, 0, minf(1, dt * 9))
 		if hero.stab > 0 or hero.par > 0 or roll_t > 0: hero.face_to(stab_a, dt, 18)
@@ -349,15 +391,15 @@ func _player(dt: float) -> void:
 	hero.knock = lerpf(hero.knock, 1.0 if pull.get("k") == "door" and use_t > 0.05 else 0.0, minf(1, dt * 9)); hero.take = lerpf(hero.take, 1.0 if pull.get("k") == "take" else 0.0, minf(1, dt * 6)); hero.stoop = hero.take * 0.7; if pull.has("at"): hero.take_at = pull.at
 	if hero.sw > 0:
 		var p0 := 1 - hero.sw; hero.sw = maxf(0, hero.sw - dt / 0.5); var p1 := 1 - hero.sw; if p0 <= 0.45 and p1 > 0.45: hero.set_gun("")
-		if p0 <= 0.62 and p1 > 0.62: hero.set_gun("" if S.hid else S.w); if not S.hid and S.w != "knife": snd.play("bolt" if S.w == "rifle" else "reload", 0.6)
-	var ch := P + Vector3.UP * 1.42; var gl := 1.25 if S.w == "rifle" else 0.95; var by := hero.root.rotation.y + hero.tw; near_wall = room == "" and S.w != "knife" and (_tight(ch, look_dir(), gl) or _tight(ch, Vector3(sin(by), 0, cos(by)), gl))   # where he looks, and where his body still points
+		if p0 <= 0.62 and p1 > 0.62: hero.set_gun("" if S.hid else S.w); if not S.hid and not _blade(): snd.play("bolt" if S.w == "rifle" else "reload", 0.6)
+	var ch := P + Vector3.UP * 1.42; var gl := 1.25 if S.w == "rifle" else 0.95; var by := hero.root.rotation.y + hero.tw; near_wall = room == "" and not _blade() and (_tight(ch, look_dir(), gl) or _tight(ch, Vector3(sin(by), 0, cos(by)), gl))   # where he looks, and where his body still points
 	# while he still turns the barrel itself may point at a corner he does not look at
-	corner_t -= dt; if room == "" and S.w != "knife" and hero.gun and hero.a > 0.3 and not Town.ray(ch, hero.muzzle).is_empty(): corner_t = 0.5
+	corner_t -= dt; if room == "" and not _blade() and hero.gun and hero.a > 0.3 and not Town.ray(ch, hero.muzzle).is_empty(): corner_t = 0.5
 	if corner_t > 0: near_wall = true
-	hero.wall = near_wall
+	hero.wall = near_wall; hero.duel = war; hero.second(S.w == "sabre" and not S.hid and hero.weapon == "sabre" and room == "")
 	if near_wall: hero.a = move_toward(hero.a, 0.0, dt * 16)
 	if aim and near_wall: aim = false; hero.cq = 1.0   # too close to a wall: the weapon stays at his chest
-	hero.pose(dt, hero.sp, 1.0 if aim else 0.0, pit, 1.0 if crouch or dash_t > 0.05 else 0.0, -1 if step_to != Vector3.INF else rv); cd -= dt; recoil = maxf(0, recoil - dt * 0.14)
+	hero.pose(dt, minf(hero.sp, 1.7) if fight.acting() else hero.sp, 1.0 if aim else 0.0, pit, 1.0 if crouch or dash_t > 0.05 else 0.0, -1 if step_to != Vector3.INF else rv); cd -= dt; recoil = maxf(0, recoil - dt * 0.14)
 	if rel > 0: rel -= dt; if rel <= 0: var q := mini(int(Town.d.gun[S.w].cap) - int(S.am[S.w]), int(S.res[S.w])); S.am[S.w] += q; S.res[S.w] -= q
 	if firing and cd <= 0 and S.w == "revolver": shoot()
 	last_hit += dt; if last_hit > 5: S.hp = minf(100, S.hp + dt * 9)
@@ -411,10 +453,13 @@ func _tight(c: Vector3, d: Vector3, l: float) -> bool:
 	for k: float in [0.0, -0.15, 0.15, 0.32]: if not Town.ray(c + s * k, c + s * k + d * l).is_empty(): return true
 	return false
 # the camera looks over his right shoulder; near a wall it comes closer, and he is not drawn when it would sit in his neck
+var duel_c := 0.0
 func _chase(dt: float) -> void:
 	var P := hero.root.position; if recoil > 0.001 and cd > 0: pit = clampf(pit + recoil * dt * 1.2, -0.75, 0.75)
 	var d := look_dir(); var r := Vector3(cos(yaw), 0, -sin(yaw)); var nar := Town.wid(P.z, 1) + Town.wid(P.z, -1) < 11 or Town.lane(P.x, P.z) != null; var spr := clampf((hero.sp - 4.6) / 2, 0, 1); cam_y = P.y + 1.25 if ways.nest >= 0 else P.y if absf(cam_y - P.y) > 1.6 else lerpf(cam_y, P.y, minf(1, dt * 13))
-	var want := 5.2 if ways.aboard else (4.2 if ways.nest >= 0 else 2.3 if not ways.climbing.is_empty() else lerpf(2.5 if nar else 3.1, 2.0, ads)) + spr * 0.25; var h := lerpf(lerpf(1.62, 1.74, ads), 1.12, 1.0 if crouch else 0.0); var o := Vector3(P.x, cam_y + h, P.z); var sd := minf(lerpf(0.62, 0.66, ads), maxf(0.05, Town.cast(o, r, 1.2) - 0.25)); o += r * sd
+	duel_c = lerpf(duel_c, 1.0 if fight.fighting() else 0.0, minf(1, dt * 3))
+	if fight.lock and fight.tgt and fight.on(): var to := fight.tgt.pos() - P; yaw += angle_difference(yaw, atan2(-to.x, -to.z)) * minf(1, dt * 5)   # the camera stays on the one he has chosen
+	var want := 5.2 if ways.aboard else (4.2 if ways.nest >= 0 else 2.3 if not ways.climbing.is_empty() else lerpf(2.5 if nar else 3.1, 2.0, ads)) + spr * 0.25 + duel_c * 0.75; var h := lerpf(lerpf(1.62, 1.74, ads), 1.12, 1.0 if crouch else 0.0); var o := Vector3(P.x, cam_y + h, P.z); var sd := minf(lerpf(0.62, 0.66, ads), maxf(0.05, Town.cast(o, r, 1.2) - 0.25)); o += r * sd
 	var hit := maxf(0.5, Town.cast(o, -d, want + 0.4) - 0.3); cam_d = minf(want, hit) if hit < cam_d else lerpf(cam_d, minf(want, hit), minf(1, dt * 6)); var c := o - d * minf(cam_d, hit); c.y = maxf(c.y, (Town.gh(c.z) if c.x < 400 else Town.gh(5)) + 0.25); shake = maxf(0, shake - dt * 4); var q := shake * 0.012
 	cam.global_position = c; cam.rotation = Vector3(pit + randf_range(-q, q), yaw + randf_range(-q, q), 0); hero.show_it(cam_d > 0.7 and ways.nest < 0); cam.fov = lerpf(60 + spr * 5, 46, ads)
 
@@ -431,14 +476,16 @@ func _cine_cam() -> void:
 	var q := cam.global_basis.get_rotation_quaternion(); cam.global_position = cam.global_position.lerp(p, k); var t := cam.global_transform.looking_at(m).basis.get_rotation_quaternion(); cam.global_basis = Basis(q.slerp(t, k)); cam.fov = lerpf(cam.fov, 38, k); hero.show_it(true)
 
 # Space: over a crate or a low wall if one is in the way, otherwise a quick step aside, or at a run over the shoulder
+var dash_at := -9.0
 func leap() -> void:
 	if ways.busy(): return
 	if not hop.is_empty() or busy_t > 0 or not pull.is_empty(): return
+	if fight.fin or roll_t > 0: return
 	var P := hero.root.position; var f := key(KEY_W, KEY_UP) - key(KEY_S, KEY_DOWN) - pad_v.y; var s := key(KEY_D, KEY_RIGHT) - key(KEY_A, KEY_LEFT) + pad_v.x; var some := absf(f) + absf(s) > 0.1; if not some: f = 1
 	var a := atan2(-sin(yaw) * f + cos(yaw) * s, -cos(yaw) * f - sin(yaw) * s); var d := Vector3(sin(a), 0, cos(a)); var at := func(q: Vector3, r: float) -> Town.Ob:
 		for o: Town.Ob in Town.near(q.x, q.z): if absf(q.x - o.x) < o.hx + r and absf(q.z - o.z) < o.hz + r and o.y1 > P.y + 0.3: return o
 		return null
-	var t := 0.1
+	var t := 0.1 if not fight.fighting() else 9.0   # in a fight he steps aside, he does not climb
 	while t < 1.25:
 		var o: Town.Ob = at.call(P + d * t, 0.3); t += 0.1
 		if o == null: continue
@@ -450,9 +497,13 @@ func leap() -> void:
 			if o2: continue
 			hop = {"p": 0.0, "T": 0.42 + q * 0.13, "a": P, "b": Town.on(p.x, p.z), "r": a, "up": maxf(0.12, h - 0.5)}; aim_t = 0; busy_t = hop.T + 0.12; snd.play("cloth", 0.8); return
 		break
-	if not some: return
-	dash = d; snd.play("cloth", 0.9); if hero.sp > 5 and room == "": roll_t = 0.98; busy_t = 1.15; aim_t = 0; stab_a = a; hero.once("roll", 0.09, 1.87); after(0.42, func(): snd.play("fall", 0.35)); return
-	dash_t = 0.3; busy_t = 0.85
+	if not some and not fight.on(): return
+	var war := fight.fighting()
+	if war and not some: d = -flat(); a = atan2(d.x, d.z)   # without a direction he steps back
+	var rolls: bool = (hero.sp > 5 or (war and now - dash_at < 0.45)) and room == ""
+	if war and not fight.dodge(rolls): return
+	dash_at = now; dash = d; snd.play("cloth", 0.9); if rolls: roll_t = 0.98; busy_t = 1.15; aim_t = 0; stab_a = a; hero.once("roll", 0.09, 1.87); after(0.42, func(): snd.play("fall", 0.35)); return
+	dash_t = 0.3; busy_t = 0.24 if war else 0.85
 
 # ---------- weapons
 func conceal() -> void:
@@ -461,10 +512,10 @@ func conceal() -> void:
 func swap(w: String) -> void:
 	if ways.busy() or room != "" or (w == "rifle" and not S.has): return
 	if S.hid: S.w = w; conceal(); return
-	if w == S.w: return
-	S.back = ""; hero.sw_to = w; S.w = w; rel = 0; cd = 0.52; hero.sw = 1; snd.play("cloth", 0.5)
+	if w == S.w or (w == "sabre" and not fight.has("sabre")): return
+	fight.mv = ""; hero.mv = {}; S.back = ""; hero.sw_to = w; S.w = w; rel = 0; cd = 0.52; hero.sw = 1; snd.play("cloth", 0.5)
 func reload() -> void:
-	if S.hid or S.w == "knife" or rel > 0: return
+	if S.hid or _blade() or rel > 0: return
 	var q: Dictionary = Town.d.gun[S.w]; if S.am[S.w] >= q.cap or S.res[S.w] <= 0: return
 	rel = q.rel; if S.w == "rifle": snd.play("bolt", 0.6); snd.play("bolt", 0.6, null, 1.0, 1.2)
 	else: for i in 4: snd.play("reload", 0.6, null, 1.0, 0.05 + i * q.rel / 4.4)
@@ -475,7 +526,7 @@ func shoot() -> void:
 	if S.hid and cd <= 0 and foes.any(func(f): return not f.dead and f.pos().distance_squared_to(P) < 5): stab(); return
 	if S.hid and cd <= 0: conceal(); firing = false; return
 	if S.hid: return
-	var fl := flat(); if S.w == "knife" or (hero.stab <= 0 and foes.any(func(f): return not f.dead and _front(f, P, fl))): stab(); return   # too close for a barrel
+	var fl := flat(); if _blade() or (foes.any(func(f): return not f.dead and _front(f, P, fl))): stab(); return   # too close for a barrel
 	if cd > 0 or rel > 0 or hero.sw > 0: return
 	var k: Dictionary = Town.d.gun[S.w]; if S.am[S.w] <= 0: snd.play("dry", 0.8); cd = 0.3; reload(); return
 	S.am[S.w] -= 1; cd = k.rate; aim_t = 1.6; hero.a = hero.a if near_wall else 1.0; hero.face_to(yaw + PI, 1, 10); var sp: float = k.spread * (0.4 if ads > 0.5 else 1.0) * (1 + hero.sp * 0.5); var d := (look_dir() + Vector3(randf_range(-sp, sp), randf_range(-sp, sp), randf_range(-sp, sp))).normalized(); var o := cam.global_position + d * cam_d * 0.95; var h := Town.ray(o, o + d * 160); var L: float = 160.0 if h.is_empty() else o.distance_to(h.position); var hit: Foe = null; var head := false
@@ -499,8 +550,9 @@ func hurt_foe(f: Foe, dmg: float, v: Vector3, head: bool) -> void:
 	if f.hp > 0: snd.play("hurt", 0.5, f.pos() + Vector3.UP * 1.4, 0.86, 0.0, 1.6); return
 	S.kills += 1; f.die(v, dmg > 100); snd.play("die", 0.75, f.pos() + Vector3.UP, 1.0, 0.0, 1.6); snd.play("fall", 0.8, f.pos(), 1.0, 0.75)
 	for o in foes: if not o.dead and o.pos().distance_to(f.pos()) < 6: o.sup = maxf(o.sup, randf_range(0.35, 0.65))
-	after(0.7, _loot.bind(String(f.k.w)))
+	after(0.7, _loot.bind(String(f.way_of().w if f.way_of().w == "sabre" else f.k.w)))
 func _loot(w: String) -> void:
+	if w == "sabre" and S.get("sab", 0) == 0: S.sab = 1; say("You took a sabre. Press 4 to fight with it.")
 	if w == "rifle":
 		if not S.has: S.has = 1; S.am.rifle = 5; S.res.rifle = 10; say("You took a Mauser rifle. Press 2 to use it.")
 		else: S.res.rifle = mini(30, S.res.rifle + 5)
@@ -509,45 +561,22 @@ func hurt(d: float, from: Vector3) -> void:
 	if mode != "play": return
 	S.hp -= d; last_hit = 0; shake = 1; snd.play("hurt", 0.6); hero.flinch(hero.root.position.x - from.x, hero.root.position.z - from.z, 0.8); hud.ui.dir.rotation = -(atan2(from.x - hero.root.position.x, from.z - hero.root.position.z) - yaw - PI); if S.hp <= 0: S.hp = 0.0; show_mode("dead"); snd.play("whistle", 0.5, hero.root.position + Vector3(5, 1, 8), 1.0, 0.0, 3.0)
 
-# ---------- knife: a thrust, or at the right moment the block that turns his blade aside
+# ---------- hand to hand (melee.gd): F draws the blade and strikes, in the fight F or the right button turns a blade aside
 var stab_a := 0.0
-func _knife() -> void: S.back = ("hid:" if S.hid else "") + S.w; S.w = "knife"; S.hid = false; rel = 0; hero.sw = 0; hero.set_gun("knife"); snd.play("cloth", 0.5)
+var fight: Melee
+func _blade() -> bool: return S.w == "knife" or S.w == "sabre"
+func _knife() -> void: S.back = ("hid:" if S.hid else "") + S.w; S.w = fight.best(); S.hid = false; rel = 0; hero.sw = 0; hero.set_gun(S.w); snd.play("cloth", 0.5); snd.play("sabre", 0.35, null, 1.5)
 func stab() -> void:
-	if ways.pull_in() or ways.busy() or parry(): return
-	if room != "" or not hop.is_empty() or not pull.is_empty() or hero.stab > 0 or (S.w == "knife" and not S.hid and cd > 0.1): return
-	if S.w != "knife" or S.hid: _knife()
-	var P := hero.root.position; var F := flat(); var t: Foe = null; var b := 2.6
-	for f in foes: if not f.dead: var v: Vector3 = f.pos() - P; v.y = 0; var L := v.length(); if L < b and (L < 1.2 or v.dot(F) / L > 0.35): b = L; t = f
-	cd = 0.62; aim_t = 0; back_t = 0; hero.stab = 1; stab_a = atan2(t.pos().x - P.x, t.pos().z - P.z) if t else yaw + PI; if t and b > 1.1: vel += Vector3(sin(stab_a), 0, cos(stab_a)) * minf(5.5, (b - 0.9) * 5)
-	snd.play("sabre", 0.3, null, 1.5, 0.06); after(0.17, func(): if t: _thrust(t))
-func _thrust(t: Foe) -> void:
-	var P := hero.root.position; var v := t.pos() - P; v.y = 0; if t.dead or v.length() > 2.1: return
-	var d := v.normalized(); var sees := t.see > 0.2 and t.fl <= 0 and cos(t.m.root.rotation.y - atan2(-v.x, -v.z)) > 0.3
-	if sees and t.blk < now and randf() < {"sabre": 0.5, "komiser": 0.42}.get(t.kind, 0.3):
-		var at := P + d * 0.7 + Vector3.UP * 1.35; t.blk = now + 1.6; snd.play("sabre", 1, at, 1.25); snd.play("brass", 0.7, at, 0.6); fx.sparks(at); hero.flinch(-d.x, -d.z, 1.5); t.m.par = 1; cd = 0.34; vel -= d * 2.4; shake = 0.6; if not S.pb: S.pb = 1; say("He blocks. When the ring closes, press F to turn his blade aside.", 3.5)
-		after(0.32, _riposte.bind(t)); return
-	var unseen := t.see <= 0.2; var last := unseen or t.hp <= 85; t.aim = 0
-	if last: film(t, "quiet" if unseen else "thrust", 1.45 if unseen else 1.15); hero.grab = true; if v.length() > 0.95: hero.root.position += d * (v.length() - 0.95)
-	fx.blood(t.pos() - d * 0.15 + Vector3.UP * 1.15, -d, 10 if last else 5); hurt_foe(t, 999 if unseen else 85, d, false); shake = 0.35; if not t.dead: t.see = maxf(t.see, 0.5)
-	for o in foes: if not o.dead and o.see <= 0.2 and o.pos().distance_to(P) < 16 and Town.los(o.pos() + Vector3.UP * 1.6, P + Vector3.UP * 1.3): o.see = 0.3
-func _riposte(t: Foe) -> void:
-	if t.dead or t.pos().distance_to(hero.root.position) > 2.6: return
-	if t.kind == "sabre": t.cd = -1; t.aim = 0; t.rush = true
-	else: t.melee()
-func parry() -> bool:
-	if room != "": return false
-	var P := hero.root.position; for f: Foe in foes:
-		if f.dead or f.v2().distance_to(Vector2(P.x, P.z)) > 2.5 or not ((f.aim > 0.06 and f.aim < 0.5) if f.kind == "sabre" else (f.mel > 0.04 and f.mel < 0.5)): continue
-		var d := f.pos() - P; d.y = 0; d = d.normalized(); var at := P + d * 0.6 + Vector3.UP * 1.5; f.aim = 0; f.cd = 2; f.fl = 1.1; f.m.release(); f.mel = 0; f.m.stab = 0; if S.w != "knife" or S.hid: _knife()
-		aim_t = 0; stab_a = atan2(d.x, d.z); hero.par = 1; snd.play("sabre", 1, at, 1.35); snd.play("brass", 0.8, at, 0.7); fx.sparks(at); f.m.flinch(d.x, d.z, 1.6); film(f, "parry", 1.5); cd = 0.9; back_t = 0
-		after(0.36, func(): if not f.dead: hero.stab = 1; hero.grab = true); after(0.51, func(): if not f.dead: fx.blood(f.pos() - d * 0.15 + Vector3.UP * 1.15, -d, 11); hurt_foe(f, 999, d, false)); return true
-	return false
+	if ways.pull_in() or ways.busy() or room != "" or not hop.is_empty() or not pull.is_empty(): return
+	if not fight.on(): _knife()
+	if foes.any(func(f): return f.at.size() > 0 and not f.at.red and f.at.hit - f.at.t < 0.5 and f.pos().distance_to(hero.root.position) < 3): fight.parry()
+	else: fight.ask("light")
 func _back_step(dt: float) -> void:
 	if S.back == "": return
-	if S.w != "knife" or S.hid: S.back = ""; return
-	if hero.stab > 0 or foes.any(func(f): return not f.dead and f.see > 0.2 and f.pos().distance_squared_to(hero.root.position) < 16): back_t = 0; return
-	back_t += dt; if back_t < 0.9: return
-	var w: String = S.back; S.back = ""; if w.begins_with("hid:"): S.hid = true; S.w = w.substr(4); if S.w == "knife": S.w = "revolver"
+	if not _blade() or S.hid: S.back = ""; return
+	if fight.acting() or foes.any(func(f): return not f.dead and f.see > 0.2 and f.pos().distance_squared_to(hero.root.position) < 110): back_t = 0; return
+	back_t += dt; if back_t < 2.2: return
+	var w: String = S.back; S.back = ""; if w.begins_with("hid:"): S.hid = true; S.w = w.substr(4); if _blade(): S.w = "revolver"
 	if S.hid: hero.sw_to = S.w; hero.sw = 1; cd = 0.52; snd.play("cloth", 0.5)
 	else: swap(w)
 func _dare(dt: float) -> void:

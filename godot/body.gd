@@ -79,7 +79,7 @@ func _legs(idle: float) -> void:
 	var sway := r.cl * 0.42 + r.ph; var sw := idle * (tanh(sin(sway) * 2.4) * 0.042 + sin(r.cl * 1.1) * 0.003); var ready := r.weapon != "" and not r.calm
 	for i in 2:
 		var p: Vector3 = an[i]; var dx := p.x - rp.x; var dz := p.z - rp.z; fwd = dx * s0 + dz * c0; side = dx * c0 - dz * s0; var sg := -1.0 if i else 1.0
-		var up0 := idle * (0.45 if ready else 0.8); fwd = lerpf(fwd - mf, sg * (0.07 if ready else 0.035) + 0.01, up0); side = lerpf(side + sg * float(r.gait.get("wide", 0.0)), sg * 0.115 * r.hk, up0)
+		var up0 := idle * (0.45 if ready else 0.8); fwd = lerpf(fwd - mf, sg * ((0.07 if ready else 0.035) + 0.11 * r.fs) + 0.01, up0); side = lerpf(side + sg * float(r.gait.get("wide", 0.0)), sg * 0.115 * r.hk, up0)
 		p.x = rp.x + s0 * fwd + c0 * side; p.z = rp.z + c0 * fwd - s0 * side
 		# standing: each foot stays where it was put, and steps over only when the body has turned far enough
 		var q: Dictionary = foot[i]; var lw := 0.0 if r.deck or r.hop else ss(0.6, 0.96, idle); var h := 0.0
@@ -96,7 +96,7 @@ func _legs(idle: float) -> void:
 		off[i] = 0.0 if r.deck or r.hop else Town.floor_at(p.x, p.z) - rp.y; d0 = minf(d0, off[i]); an[i] = p
 	pd = lerpf(pd, minf(0.0, d0) + idle * maxf(0.0, minf(d0, 0.2)), minf(1.0, dt * 14)); var cr := r.cw
 	var low: float = 0.0 if r.deck or r.hop else Man.LOW.get(r.name, 0.0)
-	hw.y += pd - low + idle * (1 - cr) * (0.02 if ready else 0.045) - idle * 0.014 * absf(sin(sway)) - cr * 0.34; hw.x += c0 * sw; hw.z -= s0 * sw
+	hw.y += pd - low - (0.045 * r.fs + (0.05 * sin(PI * clampf(r.mp, 0, 1)) if not r.mv.is_empty() else 0.0)) * (1 if r.blade() else 0) + idle * (1 - cr) * (0.02 if ready else 0.045) - idle * 0.014 * absf(sin(sway)) - cr * 0.34; hw.x += c0 * sw; hw.z -= s0 * sw
 	if r.ill > 0.01: hw.y -= r.ill * (0.012 + 0.05 * maxf(0, sin(r.cl * 5.0)) * (1 - idle))
 	var hi: int = B.Hips; sk.set_bone_pose_position(hi, inv * hw)
 	var am := Vector2(r.acc.x, r.acc.z); if am.length() > 0.2: turn("Hips", (rb * Vector3(am.y, 0, -am.x)).normalized(), minf(0.16, am.length() * 0.011) * (1 - r.a * 0.5))
@@ -105,6 +105,7 @@ func _legs(idle: float) -> void:
 	for i in 2:
 		var s: String = S2[i]; var sg := -1.0 if i else 1.0; var p: Vector3 = an[i]; var lift := p.y - rp.y; p.y += maxf(off[i], pd - 0.02) - low
 		if r.hop: var k := ss(0.05, 0.3, r.hop_p) * (1 - ss(0.72, 0.98, r.hop_p)); p = p.lerp(to_w * (P("Hips") + r0 * (0.42 + sg * 0.06) - U * (0.31 - 0.05 * sg)), k)
+		if i == 1 and r.mv.has("leg"): var k := ss(0.10, 0.34, r.mp) * (1 - ss(0.46, 0.72, r.mp)); var u := ss(0.26, 0.37, r.mp); p = p.lerp(to_w * (P("Hips") + f0 * lerpf(0.28, 0.86, u) * r.hk + U * lerpf(-0.30, 0.02, u) - r0 * 0.02), k)   # the kick: knee up, then out
 		if not r.hop and not r.deck and absf(p.x) < 400: p.y = maxf(p.y, Town.floor_at(p.x, p.z) + 0.075 * r.hk)
 		var A := P(s + "UpLeg"); var K := P(s + "Leg"); var F := P(s + "Foot")
 		reach(s + "UpLeg", s + "Leg", s + "Foot", inv * p, (K - (A + F) * 0.5).normalized() * 0.5 + f0 * 0.6 + r0 * sg * cr * 0.35)
@@ -223,16 +224,36 @@ func _arms(idle: float, sit: bool) -> void:
 		if r.rw > 0:
 			var c := fmod(r.rl * (2 if rifle else 3), 1.0); var u := ss(0.12, 0.45, c) * (1 - ss(0.72, 0.98, c)); l = l.lerp(at(-0.2, 0.02, 0.12).lerp(h - R * 0.07 + U * 0.055 + fh * (0.12 if rifle else 0.05), u), r.rw)
 		if r.lamp == null: arm("Left", l, -0.7, -1, 0, w)
-	if r.weapon == "knife" and r.busy == "":   # held low in front; the thrust goes from the hip
+	if r.weapon == "knife" and r.busy == "" and r.fs < 0.5 and r.mw < 0.1:   # held low in front; the thrust goes from the hip
 		var p := 1 - r.stab; var on := r.stab > 0; var q := ss(0, 0.16, p) * (1 - ss(0.72, 1, p)) if on else 0.0; var u := ss(0.14, 0.38, p) * (1 - ss(0.58, 0.95, p)) if on else 0.0
 		turn("Spine01", U, u * 0.55 - q * (1 - u) * 0.35); turn("Spine02", R, u * 0.12)
 		arm("Right", P("RightArm") + R * (0.06 - u * 0.12) + U * (-0.30 + u * 0.16 - q * (1 - u) * 0.04) + fh * lerpf(0.20 - q * 0.24, 0.60, u), 0.8, -0.8, -0.5, maxf(q, r.guard * 0.85))
 		if r.par > 0: var e := sin(PI * clampf(1 - r.par, 0, 1)); arm("Right", P("RightArm") - R * 0.02 + U * (0.10 + 0.16 * e) + fh * 0.42, 0.7, -0.3, -0.4, e); arm("Left", P("LeftArm") + R * 0.05 - U * 0.12 + fh * 0.3, -0.8, -0.7, -0.3, e * 0.8); turn("Spine01", U, -0.35 * e)
 		if q > 0.02: arm("Left", P("LeftArm") + (R * 0.10 + U * 0.04 + fh * 0.50 if r.grab else -R * 0.10 - U * 0.22 + fh * 0.26), -0.7, -0.8, -0.25, q)
+	_fight()
 	if r.lamp and r.busy == "" and r.rw < 0.95: arm("Left", at(-0.36, 0.10 + a * 0.16, 0.27 + a * 0.05), -0.7, -1, -0.4, (1 - r.rw) * (1 - r.pt))
 	if r.sw > 0 and r.busy == "":
 		var p := 1 - r.sw; var q := ss(0, 0.30, p) * (1 - ss(0.70, 1, p)); var u := ss(0.40, 0.62, p); var k6 := u if r.sw_to == "rifle" else 1 - u; var h1 := P("Hips") + R * 0.215 + U * 0.075; var h2 := P("RightArm") + R * 0.035 + U * 0.13 - fh * 0.05
 		arm("Right", h1.lerp(h2, k6).lerp(P("RightArm") + R * 0.24 + fh * 0.12 - U * 0.10, sin(PI * u) * 0.6), 0.9, lerpf(-0.1, 0.55, k6), lerpf(-0.8, 0.25, k6), q)
+
+# on his guard, striking, turning a blade aside: hand, blade, turn of the chest and lean come from Melee.MV
+var lastp: Array = [Vector3(0.2, 0.14, 0.3), Vector3(-0.35, 0.75, 0.55), 0.0, 0.0]
+func _fight() -> void:
+	var w := maxf(r.fs, r.mw) if r.blade() else 0.0; r.fw = w * (1 - 0.55 * r.dz)
+	if w < 0.01: return
+	var s: Array = Melee.STAND[r.weapon]; var b := sin(r.cl * 2.3) * 0.012; var h: Vector3 = s[0] + Vector3(0, b, b * 0.6); var d: Vector3 = s[1]; var tn := -0.16; var ln := 0.05; var lf: Vector3 = s[2]
+	if not r.mv.is_empty(): lastp = Melee.at(r.mv.K, clampf(r.mp, 0, 1))
+	if r.mw > 0.01: h = h.lerp(lastp[0], r.mw); d = d.lerp(lastp[1], r.mw); tn = lerpf(tn, lastp[2], r.mw); ln = lerpf(ln, lastp[3], r.mw)
+	# dazed: the blade sinks, the head hangs, he sways
+	if r.dz > 0.01: h = h.lerp(Vector3(0.27, -0.06, 0.12), r.dz); d = d.lerp(Vector3(0.3, -0.7, 0.6), r.dz); tn += sin(r.cl * 5.2) * 0.12 * r.dz; ln += 0.30 * r.dz; turn("neck", R, -0.25 * r.dz)
+	r.fight_d = d.normalized() if d.length() > 0.05 else Vector3(0, 0, 1)
+	turn("Spine", U, tn * 0.22 * w); turn("Spine02", U, tn * 0.30 * w); turn("Spine01", U, tn * 0.34 * w); turn("neck", U, -tn * 0.55 * w); turn("Spine02", R, -ln * 0.5 * w); turn("Spine01", R, -ln * 0.5 * w); turn("neck", R, ln * 0.45 * w)
+	arm("Right", at(h.x, h.y, h.z), 0.9, -0.75, -0.35, w)
+	# the other hand balances the blow, or holds the man
+	var l := lf + Vector3(-0.10 * maxf(0, tn), 0.05 * absf(tn), -0.16 * tn)
+	if r.mv.get("grab", false): l = l.lerp(Vector3(-0.04, 0.36, 0.48), ss(0.05, 0.24, r.mp) * (1 - ss(0.66, 0.84, r.mp)))
+	if r.mv.has("L"): l = l.lerp(Melee.left(r.mv.L, clampf(r.mp, 0, 1)), r.mw)
+	if r.lamp == null: arm("Left", at(l.x, l.y, l.z), -0.9, -0.8, -0.4, w * 0.92)
 
 # ---------- a fallen body gives way to the street under it: hips, back, head, knees and hands, each until it rests on stone
 func _rest(b: String, e: String, rad: float, w: float, lim: float) -> void:

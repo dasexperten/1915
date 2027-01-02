@@ -59,7 +59,7 @@ func loop(k: String, at: Variant, vol: float, far := 30.0) -> void:
 # real fighting: a shot just now, a blade out, a man taking aim, or Levon just hit, with somebody after him close by
 func fighting() -> bool:
 	var P: Vector3 = main.hero.root.position; var near: Array = main.foes.filter(func(f): return not f.dead and f.see > 0.2 and f.pos().distance_squared_to(P) < 1200)
-	return not near.is_empty() and (main.fear > 6.5 or main.last_hit < 2.5 or near.any(func(f): return f.aim > 0 or f.mel > 0 or (f.kind == "sabre" and f.rush)))
+	return not near.is_empty() and (main.fear > 6.5 or main.last_hit < 2.5 or near.any(func(f): return f.aim > 0 or f.at.size() > 0 or (f.kind == "sabre" and f.rush)))
 func song() -> String:
 	if main.mode in ["load", "menu", "pro", "dead", "end"]: return "menu"
 	if main.mode == "sail" or main.S.get("boat", 0): return "end"

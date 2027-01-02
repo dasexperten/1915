@@ -47,7 +47,6 @@ var fl := 0.0
 var dk := 0.0
 var rush := false
 var lie := 0.0
-var mel := 0.0
 var mc := 0.0
 var kn := false
 var blk := 0.0
@@ -141,24 +140,80 @@ func _mind(dt: float, D: float) -> void:
 		pk -= dt; if vis: saw = true
 		if pk < 0 or sup > 0.1 or fl > 0 or sn <= 0: st = "hide"; hd = randf_range(0.45, 1.45) * (0.6 if k.hp > 150 else 1.0); blind = 0 if saw else blind + 1
 
-func melee() -> void:
-	if mel > 0 or dead: return
-	mel = 0.56; aim = 0; rl = 0; m.rl = -1; pt = 0; m.set_gun("knife"); kn = true; g.snd.play("cloth", 0.6, pos())
-func _mel(dt: float) -> void:
-	var P: Vector3 = g.hero.root.position; var D := v2().distance_to(Vector2(P.x, P.z)) + (9.0 if absf(P.y - pos().y) > 2 else 0.0)
-	if mel > 0:
-		cd = maxf(cd, 0.5); var m0 := mel; mel -= dt; m.face_to(atan2(P.x - pos().x, P.z - pos().z), dt, 12)
-		if m0 > 0.2 and mel <= 0.2: m.stab = 1; m.grab = false
-		if mel <= 0:
-			mc = g.now + randf_range(1.4, 2.6)
-			if D < 2.05 and g.roll_t <= 0 and g.dash_t <= 0: var d := (P - pos()).normalized(); g.hurt(22 if kind == "komiser" else 16, pos()); g.snd.play("sabre", 0.8, P, 1.2); g.fx.blood(P - d * 0.1 + Vector3.UP * 1.2, d, 10); g.hero.flinch(d.x, d.z, 2); g.hero.cut = 1; g.film(self, "cut", 0.9)
-	elif kn and m.stab <= 0 and D > 2.4: kn = false; m.set_gun(k.w)
-	elif kind != "sabre" and see > 0.2 and D < 1.75 and fl <= 0 and mc < g.now and not g.foes.any(func(o): return o.mel > 0 or (o.kind == "sabre" and o.aim > 0)): mc = g.now + randf_range(1.2, 2.2); melee()
+# ---------- hand to hand: a ring round Levon, one comes forward, winds up, strikes; gold light can be turned aside, red cannot
+var at := {}            # the blow on its way: k move, t, hit, T, red
+var open := 0.0         # dazed or turned aside: the next blow ends it
+var held := 0.0
+var hs := 0.0
+var sv := Vector3.ZERO
+var brawl := false
+var bt := 0.0
+var side := 1.0 if randf() < 0.5 else -1.0
+var gh := 0.0
+var poise := 0      # light blows taken in a row: after the second he closes up and answers
+var poise_t := 0.0
+func way_of() -> Dictionary: return Melee.WAY[kind]
+func shove(d: Vector3, v: float) -> void: sv = Vector3(d.x, 0, d.z).normalized() * v
+func stun(s: float) -> void: open = maxf(open, s); at = {}; m.mv = {}; m.daze = maxf(m.daze, s * 0.85); cd = maxf(cd, s + 0.4)
+func struck(big: bool) -> void:
+	if at.size() > 0 and at.red and not big: return   # nothing stops a red one but weight
+	at = {}; m.mv = {}; hs = 0.5 if big else 0.26; cd = maxf(cd, 0.45 if big else 0.25); poise = 0 if big else poise + 1; poise_t = 1.6
+	if poise >= (3 if kind in ["polis", "jandarma"] else 2): poise = 0; hs = 0.14; gh = 1.1; back_at(0.45)
+func back_at(s: float) -> void: cd = minf(cd, s); g.fight.turn_t = minf(g.fight.turn_t, s)
+func behind(P: Vector3) -> bool: var y := m.root.rotation.y + m.tw; var v := P - pos(); return sin(y) * v.x + cos(y) * v.z < -0.15 * Vector2(v.x, v.z).length()
+func guards(P: Vector3, _heavy: bool) -> bool:
+	if at.size() > 0 or open > 0 or hs > 0 or see <= 0.2 or not brawl or behind(P): return false
+	if gh > 0: gh = 0.9; return true
+	if randf() < way_of().block: gh = 0.7; return true
+	return false
+func strike(red: bool, second := false) -> void:
+	var sab: bool = way_of().w == "sabre"; var w := (Melee.WIND_RED if red else Melee.WIND) * (0.72 if second else randf_range(0.95, 1.15))
+	at = {"k": ("sh" if sab else "kh") if red else (("s2" if sab else "k2") if second else (["s1", "s3"].pick_random() if sab else ["k1", "k3", "k4"].pick_random())), "t": 0.0, "hit": w, "T": w + 0.55, "red": red, "two": not red and not second and randf() < way_of().two, "done": false}
+	m.mv = Melee.MV[at.k]; m.mp = 0.0; g.snd.play("cloth", 0.5, pos()); g.snd.play("sabre", 0.5, pos(), 0.8 if red else 1.05, w - 0.12)
+	if red and randf() < 0.5: shout(0)
+func _brawl(dt: float, D: float) -> bool:
+	var P: Vector3 = g.hero.root.position; open = maxf(0, open - dt); held = maxf(0, held - dt); hs = maxf(0, hs - dt); gh = maxf(0, gh - dt); poise_t -= dt; var p := pos()
+	if poise_t < 0: poise = 0
+	if sv.length() > 0.1:   # thrown back; whoever stands behind him goes down with him
+		p = Town.walk(p, sv.x, sv.z, dt); m.root.position = p
+		if sv.length() > 4.0: for o: Foe in g.foes: if o != self and not o.dead and o.open <= 0 and o.pos().distance_to(p) < 0.9: o.stun(1.0); o.shove(sv, sv.length() * 0.6); o.m.flinch(sv.x, sv.z, 1.5); g.snd.play("fall", 0.7, p)
+		sv = sv.lerp(Vector3.ZERO, minf(1, dt * 7))
+	var near: bool = D < (Melee.CLOSE + 1.5 if brawl else Melee.CLOSE) and (vis or D < 3)
+	var go: bool = not level and see > 0.2 and g.room == "" and not g.ways.busy() and near and (kind == "sabre" or g.fight.on() or D < 2.3)
+	if not go and at.is_empty() and open <= 0 and held <= 0:
+		if brawl: bt += dt; if bt > 0.9: brawl = false; m.duel = false; m.mv = {}; m.set_gun(k.w); st = "new"; cv = {}; cd = maxf(cd, 0.6)
+		return brawl
+	bt = 0
+	if not brawl: brawl = true; aim = 0; pt = 0; rl = 0; m.rl = -1; m.release(); cv = {}; st = "new"; cd = randf_range(0.2, 0.8); m.sup = 0
+	if m.weapon != way_of().w: m.set_gun(way_of().w); g.snd.play("cloth", 0.5, p)
+	m.duel = true; m.look_on = true; m.look = P + Vector3.UP * 1.55; var v := Vector2(P.x - p.x, P.z - p.z); var L := maxf(0.01, v.length()); var u := v / L; var look_a := atan2(v.x, v.y)
+	if held > 0 or open > 0 or hs > 0: sp = 0; if open > 0 and held <= 0 and m.daze <= 0: m.daze = 0.1
+	if held > 0 or open > 0 or hs > 0: m.pose(dt, 0, 0); return true
+	if at.size() > 0:
+		var was: float = at.t; at.t += dt; var far: float = 1.45 if way_of().w == "sabre" else 1.05; var run := 0.0
+		if at.t < at.hit - 0.10: m.face_to(look_a, dt, 9)
+		if at.t > at.hit - 0.34 and at.t < at.hit and L > far: run = minf(6.8 if at.red else 5.2, (L - far) / 0.10); p = Town.walk(p, u.x * run, u.y * run, dt)
+		p.y = Town.base(p.x, p.z); m.root.position = p; sp = lerpf(sp, minf(run, 1.6), minf(1, dt * 12)); m.mp = Melee.share(m.mv, at.t, at.hit, at.T); m.tw = lerpf(m.tw, 0, minf(1, dt * 9)); m.pose(dt, sp, 0)
+		if was < at.hit and at.t >= at.hit: at.done = true; g.fight.meets(self)
+		if at.size() > 0 and at.t >= at.T - (0.28 if at.two else 0.0):
+			if at.two and L < 2.6: strike(false, true)
+			else: at = {}; m.mv = {}; cd = randf_range(1.0, 2.3)
+		return true
+	# in the ring: each keeps his place, they drift round him and close the gaps
+	var want := 2.45 + 0.35 * sin(g.now * 0.7 + hp0 * 5); var mvx := u * clampf((L - want) * 2.2, -1.7, 3.6) + Vector2(-u.y, u.x) * side * (0.55 if L < 4 else 0.0)
+	for o: Foe in g.foes:
+		if o == self or o.dead: continue
+		var q := v2() - o.v2(); var e := q.length(); if e < 1.9 and e > 0.01: mvx += q / e * (1.9 - e) * 1.9; if e < 1.2 and randf() < dt: side *= -1
+	sp = lerpf(sp, mvx.length(), minf(1, dt * 7)); var mv := sp > 0.25 and mvx.length() > 0.2
+	if mv: var o := p; p = Town.walk(p, mvx.normalized().x * sp, mvx.normalized().y * sp, dt); if o.distance_to(p) < sp * dt * 0.3: side *= -1
+	p.y = Town.base(p.x, p.z); m.root.position = p; var rv := m.steer(look_a, atan2(mvx.x, mvx.y), mv, dt, 9); m.pose(dt, sp if mv else 0.0, 0, 0, 0, rv)
+	if cd < 0 and L < 3.5 and absf(P.y - p.y) < 1.4 and g.hop.is_empty() and g.fight.turn(self): strike(randf() < way_of().red)
+	return true
 
 func lose() -> void: lost = 0; sus = 0; see = 0; told = false; st = "new"; cv = {}; rush = false; push = false; back = false; lie = 0; aim = 0; gt = 0
 
 func die(d: Vector3, heavy: bool) -> void:
-	dead = true; m.dead = true; m.rl = -1; m.hush(); var y := m.root.rotation.y; var f := Vector3(sin(y), 0, cos(y)); var q := Vector3(d.x, 0, d.z).normalized().dot(f); var p := pos(); var rm := func(s: float): return Town.inside(p.x + f.x * s, p.z + f.z * s, 0.3)
+	dead = true; at = {}; m.mv = {}; m.duel = false; m.fs = 0.0; m.mw = 0.0; m.fw = 0.0; m.dead = true; m.rl = -1; m.hush(); var y := m.root.rotation.y; var f := Vector3(sin(y), 0, cos(y)); var q := Vector3(d.x, 0, d.z).normalized().dot(f); var p := pos(); var rm := func(s: float): return Town.inside(p.x + f.x * s, p.z + f.z * s, 0.3)
 	var L := ["shotb", "dief", "dief"] if q > 0.35 and rm.call(1.5) else ((["blown", "blown", "dieb"] if heavy else ["dieb", "dieb", "dead", "fall"]) if q < -0.2 and rm.call(-2.0) else ["dead", "fall"]); m.once(L.pick_random(), 0.1)
 	if g.fear < 9: g.fear = 9
 
@@ -194,8 +249,8 @@ func _step(dt: float) -> bool:
 		if see > 0.2: told = true; if vis: squad.x = P.x; squad.z = P.z; squad.t = g.now
 	var smart := see > 0.2 and kind != "sabre"
 	if smart and level: st = "open"; cv = {}; ct = 9
-	elif smart: _mind(dt, D)
-	_mel(dt); if dead: return true
+	elif smart and not brawl: _mind(dt, D)
+	if _brawl(dt, D): return true
 	sup = maxf(0, sup - dt); pt = maxf(0, pt - dt)
 	if rl > 0:
 		rl += dt / (2.6 if k.w == "rifle" else 2.1); cd = maxf(cd, 0.7); m.rl = minf(1, rl); if rl >= 1: rl = 0; m.rl = -1; mag = 5 if k.w == "rifle" else 6
@@ -223,7 +278,7 @@ func _step(dt: float) -> bool:
 		if hopt < 0 or way == Vector2.INF or me.distance_to(way) < 0.4: hopt = randf_range(0.3, 0.45); way = Town.way(me, t)
 		t = way
 	var v := t - me; var gd := v.length(); var ge := me.distance_to(end); var stop := (1.25 if rush else 0.35) if kind == "sabre" else ((0.12 if st == "go" else 0.16) if smart and st != "open" else 0.4)
-	var want: float = k.sp * (1.0 if alert else 0.4) * fast * (0.45 if sup > 0 and fast == 1 else 1.0) if ge > stop and not (sus > 0.25 and not alert) and fl <= 0 and aim <= 0 and pt <= 0.2 and mel <= 0 else 0.0; sp = lerpf(sp, want, minf(1, dt * 8))
+	var want: float = k.sp * (1.0 if alert else 0.4) * fast * (0.45 if sup > 0 and fast == 1 else 1.0) if ge > stop and not (sus > 0.25 and not alert) and fl <= 0 and aim <= 0 and pt <= 0.2 else 0.0; sp = lerpf(sp, want, minf(1, dt * 8))
 	var mv := sp > 0.12 and gd > 0.05
 	if mv:
 		var o := p; p = Town.walk(p, v.x / gd * sp, v.y / gd * sp, dt); if o.distance_to(p) < sp * dt * 0.3: gt = minf(gt, 0.15)
@@ -238,16 +293,10 @@ func _step(dt: float) -> bool:
 	dk = lerpf(dk, (1.0 if cv.get("low", false) else 0.12) if smart and st == "hide" else (0.0 if smart and st == "peek" and cv.get("low", false) else (1.0 if (kind == "sabre" and cv.get("low", false) and not rush and sp < 0.4) or (sup > 0 and kind != "sabre") else (0.28 if rl > 0 and sp < 0.8 else (1.0 if sp < 0.6 and k.w == "rifle" and kneel and alert else 0.0)))), minf(1, dt * 7))
 	if kind == "sabre":
 		m.pose(dt, sp, 0)
-		if D < 1.9 and cd < 0 and aim <= 0: aim = 0.55; m.once("slash", 0.08, 1.9); g.snd.play("sabre", 0.8, p, 1.0, 0.28); g.get_tree().create_timer(0.9).timeout.connect(func(): if not dead: m.release())
-		if aim > 0:
-			aim -= dt
-			if aim <= 0:
-				cd = randf_range(k.rate[0], k.rate[1])
-				if D < 2.1: g.hurt(k.dmg, p); var d := (P - p).normalized(); g.snd.play("sabre", 0.9, P, 0.8); g.fx.blood(P - d * 0.1 + Vector3.UP * 1.25, d, 12); g.hero.flinch(d.x, d.z, 2.2); g.hero.cut = 1; g.film(self, "cut", 0.95)
 		return true
 	since += dt; m.bolt = 1 - since if k.w == "rifle" and since < 1 else 0.0; var up := alert and not kn and (vis or aim > 0) and pt <= 0 and not (sup > 0.15 and aim <= 0) and not (smart and (st == "hide" or st == "go"))
 	m.pose(dt, sp, 1.0 if up else 0.0, atan2(P.y + 1.2 - p.y - 1.4, D), 1.0 if dk > 0.5 else 0.0, rv)
-	if alert and vis and see > 0.9 and cd < 0 and not kn and aim <= 0 and (st == "open" or (st == "peek" and Vector2(cv.px, cv.pz).distance_to(v2()) < 0.45 and dk < 0.4)) and g.foes.filter(func(q): return q.aim > 0).size() < (3 if g.foes.size() > 3 and not g.S.hold > 0 else 2): aim = 0.32 if st == "peek" and shot > 0 else 0.5
+	if alert and vis and see > 0.9 and cd < 0 and not kn and not (g.fight.fighting() and randf() > dt * 0.35) and aim <= 0 and (st == "open" or (st == "peek" and Vector2(cv.px, cv.pz).distance_to(v2()) < 0.45 and dk < 0.4)) and g.foes.filter(func(q): return q.aim > 0).size() < (3 if g.foes.size() > 3 and not g.S.hold > 0 else 2): aim = 0.32 if st == "peek" and shot > 0 else 0.5
 	if aim > 0:
 		aim -= dt; if aim <= 0: _fire(P, D)
 	return true
@@ -255,6 +304,7 @@ func _step(dt: float) -> bool:
 func _fire(P: Vector3, D: float) -> void:
 	cd = randf_range(0.38, 0.65) * (2.6 if k.w == "rifle" else 1.0) if st == "peek" else randf_range(k.rate[0], k.rate[1]); sn -= 1; shot = 2; since = 0; mag -= 1; kneel = randf() < 0.5
 	var mz := m.muzzle; var tg := P + Vector3.UP * (0.8 if g.crouch else 1.25); var c: float = clampf(0.80 - D * 0.012 - g.hero.sp * 0.055 - (0.15 if g.crouch else 0.0) - (0.45 if g.dash_t > -0.1 or g.hero.hop or g.roll_t > 0 else 0.0) + (0.12 if st == "peek" else 0.0), 0.05, 0.80) * (0.68 if g.S.hold > 0 else 1.0) * (1 - 0.11 * g.S.fails)
+	if g.fight.fighting(): c *= 0.45; cd *= 2.2   # those who still shoot fear to hit their own
 	var hit := vis and randf() < c; var by: Dictionary = g.stray(mz, tg, not hit)
 	if not by.is_empty(): tg = by.at; hit = false
 	elif not hit: tg += Vector3(randf_range(-1, 1), randf_range(-0.3, 1), randf_range(-1, 1))
