@@ -1,0 +1,26 @@
+// Favours («Լավություն»): what has to be done on this night before Yusuf's boat can take anybody across; people thank him with coins. The same as godot/quests.gd.
+import * as THREE from 'three';
+import {FAV} from './moves.js';
+export const NEED=10;
+export function makeFavours(G){const M={on:{},wt:{}},hyx=G.hyx;for(const q of FAV)if(q.in){hyx[q.in]=q.hy;hyx[q.ok]=q.ohy}hyx['Yusuf will not put out yet. There is still work to do in the town tonight.']='Յուսուֆը դեռ չի գա։ Այս գիշեր քաղաքում դեռ գործ կա։';
+  const at=(q,o)=>{const s=G.SQ[q.sq],x=s.x+o[0],z=s.z+o[1];return new THREE.Vector3(x,G.base(x,z),z)},dist=p=>Math.hypot(G.P.x-p.x,G.P.z-p.z),seen=()=>G.foes.some(f=>!f.dead&&f.see>.2&&f.vis);
+  M.at=at;M.done=id=>id==='books'?!!G.S.got:(G.S.qd||=[]).includes(id);M.count=()=>FAV.filter(q=>M.done(q.id)).length;M.ready=()=>M.count()>=NEED;M.now=()=>FAV.find(q=>!M.done(q.id));
+  M.goal=()=>{const q=M.now();if(!q||q.id==='books'||G.S.got&&M.ready()&&G.P.z<-176)return null;const p=at(q,[0,2]);p.y+=2;return[p,q.t]};
+  const clear=k=>{const o=M.on[k];for(const r of o.who)r.root.removeFromParent();for(const n of o.it)n.removeFromParent();delete M.on[k]};M.reset=()=>{M.wt={};for(const k in M.on)clear(k)};
+  const B=(g,s,p,c)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(...s),new THREE.MeshStandardMaterial({color:new THREE.Color(...c),roughness:.8}));m.position.set(...p);m.castShadow=m.receiveShadow=true;g.add(m)};
+  function thing(k){const g=new THREE.Group();if(k==='paper'){B(g,[.62,.04,.46],[0,.72,0],[.06,.025,.01]);for(let i=0;i<4;i++)B(g,[.05,.72,.05],[.26*(i%2?1:-1),.36,.18*(i>1?1:-1)],[.04,.017,.008]);B(g,[.34,.03,.25],[0,.755,0],[.11,.008,.005]);B(g,[.3,.012,.21],[.03,.777,.02],[.64,.54,.34])}
+    if(k==='cases')for(let i=0;i<6;i++){B(g,[.74,.13,.46],[.02*(i%3),.07+i*.14,.01*(i%2)],[.1,.04,.014]);B(g,[.66,.02,.38],[.02*(i%3),.135+i*.14,0],[.09,.095,.1])}if(k==='basket'){B(g,[.95,.34,.62],[0,.17,0],[.15,.064,.018]);for(let i=0;i<12;i++)B(g,[.26,.1,.18],[-.32+.21*(i%4),.37+.07*(i/8),-.2+.2*(Math.floor(i/4)%3)],[.34,.12,.02])}return g}
+  function people(q){const o=M.on[q.id]={who:[],it:[],foes:[]};for(const w of q.who||[]){const r=G.person(w[0]);if(!r)continue;const p=at(q,[w[1],w[2]]);G.push(p);p.y=G.base(p.x,p.z);r.root.position.copy(p);r.root.rotation.y=w[3];if(w[4]==='sit'){r.deck=1;r.loop('sit');r.root.position.y-=.02}o.who.push(r)}
+    for(const i of q.it||[]){const n=thing(i[0]);n.position.copy(at(q,[i[1],i[2]]));G.scene.add(n);o.it.push(n)}for(const f of q.foes||[]){const s=G.SQ[q.sq],F=G.spawn(f[0],s.z+f[2],s.x+f[1]);if(F)o.foes.push(F)}o.n=o.foes.length}
+  M.doneBy=(q,w)=>{const S=G.S;if(M.done(q.id))return;S.qd.push(q.id);const c=5+(q.id.length*7+q.id.charCodeAt(0))%5;S.coins+=c;G.snd.play('books',.7);G.snd.play('drop',.5,null,{rate:1.3,when:.6});G.say(q.ok,7);G.thank(c);const o=M.on[q.id];if(o){for(const n of o.it)n.visible=false;if(q.flee){const s=G.SQ[q.sq];for(const r of o.who)G.leave(r,{x:s.x0-2,z:s.z0-2});o.who=[]}}if(!S.rm)G.check();void w};
+  const lack=n=>{const S=G.S,[k,v]=(n||'').split(':');return k==='coin'?S.coins>=+v?'':`you need ${v} coin${v==='1'?'':'s'}`:k==='quiet'?!seen()&&G.fear<=0?'':'not while they see you':k==='hid'?S.hid?'':G.touch?'hide the weapon first':'hide the weapon first, H':k==='coat'?S.coat||S.wear!=='w_work'?'':'you need other clothes from a tailor':k==='deed'?(S.deed||[]).includes(v)||S.med.bandage>0?'':'you need a bandage from a pharmacy':''};
+  const live=()=>FAV.filter(q=>q.w&&!M.done(q.id)&&M.on[q.id]);
+  M.near=()=>{let best=null;for(const q of live())for(const w of q.w){if(!w[4]||!/spot|wait/.test(w[3]))continue;const d=dist(at(q,w[4])),o=w[5],why=lack(o.need);if(w[3]==='spot'&&d<1.7){if(!why)return[o.t+(/^coin/.test(o.need||'')?` (${G.S.coins} left)`:''),o.d??.9,()=>{const[k,v]=(o.need||'').split(':');if(k==='coin')G.S.coins-=+v;if(k==='deed'&&!(G.S.deed||[]).includes(v))G.S.med.bandage--;M.doneBy(q,w)}];best||=[o.t+': '+why,999,()=>{}]}
+      else if(w[3]==='wait'&&d<1.9)best=[why?w[1]+': '+why:seen()?w[1]+': not while they see you':`${w[1]}, stay here   ${Math.ceil(o.n-(M.wt[q.id]||0))} s`,999,()=>{}]}return best};
+  // somebody of the quarter who can help with the favour nearest to him
+  M.ask=c=>{let b=null,D=45;for(const q of live()){const s=G.SQ[q.sq],d=Math.hypot(c.p.x-s.x,c.p.z-s.z);if(d>D)continue;for(const w of q.w)if(w[3]==='ask'){D=d;b=[w[5].t.replace('%s',G.nameOf(c)),.7,()=>{G.snd.play('cloth',.4);M.doneBy(q,w)}]}}return b};
+  M.inside=k=>{for(const q of FAV)for(const w of q.w||[])if(w[3]==='in'&&w[5].room===k)M.doneBy(q,w)};
+  M.step=dt=>{const P=G.P,S=G.S;if(S.rm)return;for(const q of FAV){if(!q.sq)continue;const s=G.SQ[q.sq],d=Math.hypot(P.x-s.x,P.z-s.z),o=M.on[q.id];if(!o){if(d<58&&!M.done(q.id))people(q);continue}if(d>80){clear(q.id);continue}
+      for(const r of o.who){r.look=d<9&&!r.deck?P:null;r.root.visible=d<60;G.pose(r,dt,0,0)}if(M.done(q.id))continue;if(d<17&&!(S.qi||=[]).includes(q.id)){S.qi.push(q.id);G.say(q.in,8)}
+      for(const w of q.w){if(w[3]==='kill'&&o.n>0&&d<40&&o.foes.every(f=>f.dead)){M.doneBy(q,w);break}if(w[3]==='wait'&&dist(at(q,w[4]))<1.9&&!seen()&&!lack(w[5].need)&&(M.wt[q.id]=(M.wt[q.id]||0)+dt)>w[5].n){M.doneBy(q,w);break}}}};
+  return M}

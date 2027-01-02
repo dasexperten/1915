@@ -90,8 +90,8 @@ func _ready() -> void:
 	quiet = args.has("quiet"); if quiet: get_window().unfocusable = true
 	get_window().title = "1915"; hud = Hud.new(); hud.g = self; add_child(hud); hud.menu(); snd = Sound.new(); snd.main = self; cam = Camera3D.new(); cam.fov = 60; cam.near = 0.08; cam.far = 2400; add_child(cam); cam.make_current()
 	await get_tree().process_frame; await get_tree().process_frame
-	var plan: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/game.json")); Goods.plan(plan); Town.ready(plan); goods = Goods.new(self); Man.data = Town.d; Man.stage = self; add_child(snd); fx = Fx.new(); add_child(fx); birds = Birds.new()
-	Town.d.gun.sabre = {"n": "Sabre", "cap": 0, "dmg": 26, "rate": 0.6, "rel": 1, "spread": 0, "kick": 0}; fight = Melee.new(self); hero = Man.new("levon", "revolver"); hero.root.position = Town.on(9, -225.6); snd.tr.menu.p.play()
+	var plan: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/game.json")); Goods.plan(plan); plan.card.press[1] = String(plan.card.press[1]).replace("with a revolver and the last proof sheet.", "with empty hands and the last proof sheet. Your knife is still on the stool in front."); Town.ready(plan); goods = Goods.new(self); Man.data = Town.d; Man.stage = self; add_child(snd); fx = Fx.new(); add_child(fx); birds = Birds.new()
+	Town.d.gun.sabre = {"n": "Sabre", "cap": 0, "dmg": 26, "rate": 0.6, "rel": 1, "spread": 0, "kick": 0}; fight = Melee.new(self); hero = Man.new("levon"); hero.root.position = Town.on(9, -225.6); snd.tr.menu.p.play()
 	city = City.new(); city.st = JSON.parse_string(FileAccess.get_file_as_string("res://assets/street.json")); city.fx = fx; add_child(city); city.add_child(birds); city.light(); city.time(0.12); city.visible = false
 	await city.build(func(x): hud.ui.go.text = "Lighting the lamps  %d%%" % roundi(x * 70); await get_tree().process_frame)
 	Town.body(self); Town.space = get_world_3d().direct_space_state; var i := 0
@@ -384,7 +384,7 @@ func step(dt: float) -> void:
 	if mode != "talk" or tk.m != sexton: sexton.pose(dt, 0, 0)
 	if mode == "play" and S.got and hero.root.position.distance_to(sexton.root.position) < 12: sexton.face_to(atan2(hero.root.position.x - sexton.root.position.x, hero.root.position.z - sexton.root.position.z), dt, 2)
 	fx.step(dt); city.step(dt, self); birds.step(dt, self); pack.visible = S.got == 1 and mode != "menu"
-	var gone: bool = mode in ["menu", "sail", "end"]; var rb: bool = S.has == 1 and hero.weapon != "rifle" and not gone; stow.r.visible = rb and not S.hid; stow.w.visible = rb and S.hid; stow.o.visible = not S.hid and not gone; stow.v.visible = hero.weapon != "revolver" and not S.hid and not gone
+	var gone: bool = mode in ["menu", "sail", "end"]; var rb: bool = S.has == 1 and hero.weapon != "rifle" and not gone; stow.r.visible = rb and not S.hid; stow.w.visible = rb and S.hid; var own: bool = S.use.has("revolver"); stow.o.visible = own and not S.hid and not gone; stow.v.visible = own and hero.weapon != "revolver" and not S.hid and not gone
 	_cull(); if say_t > 0: say_t -= dt; if say_t <= 0: hud.say("")
 	hud.step(dt); hero.things(dt); for f in foes: f.m.things(dt)
 	for c in crowd: c.m.things(dt)

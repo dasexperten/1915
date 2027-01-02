@@ -1,6 +1,7 @@
 // Movement on top of the recorded clips. The clips give the rhythm; this file puts the feet on the real ground,
 // matches the stride to the speed, leans, twists, flinches, reloads, vaults and gives every person a way of standing.
 import * as THREE from 'three';
+import {STAND} from './moves.js';
 const Q=THREE.Quaternion,V=THREE.Vector3,cl=(x,a,b)=>Math.min(b,Math.max(a,x)),lerp=(a,b,t)=>a+(b-a)*t,ss=(a,b,x)=>{x=cl((x-a)/(b-a),0,1);return x*x*(3-2*x)};
 export const ground={floor:()=>0,slope:()=>0};          // the game fills these in
 const UP=new V(0,1,0),SIDES=['Left','Right'];
@@ -27,6 +28,15 @@ export function steer(r,look,move,moving,dt,k=10){let d=moving?wrap(move-look):0
 export const flinch=(r,x,z,k=1)=>{const L=Math.hypot(x,z)||1;r.fvx=(r.fvx||0)+x/L*k*5;r.fvz=(r.fvz||0)+z/L*k*5};
 export const kick=(r,k=1)=>{r.kv=(r.kv||0)+k*14};
 
+// hand to hand (melee.js): where a move stands at the share p of its length, K: [share, hand, blade, turn, lean]
+const key=(K,p)=>{for(let i=1;i<K.length;i++)if(p<=K[i][0]){const a=K[i-1],b=K[i];let u=cl((p-a[0])/Math.max(.001,b[0]-a[0]),0,1);u=u*u*(3-2*u);return a.map((x,j)=>j===0?0:Array.isArray(x)?x.map((y,n)=>lerp(y,b[j][n],u)):lerp(x,b[j],u))}return K.at(-1)};
+const mixA=(a,b,t)=>a.map((x,i)=>lerp(x,b[i],t));
+function fightPose(r,at,arm,R,fh){const b=r.b,w=r.fw/(1-.55*(r.dz||0)),s=STAND[r.weapon];if(!s||w<.01)return;const br=Math.sin(r.cl*2.3)*.012;let h=[s[0][0],s[0][1]+br,s[0][2]+br*.6],d=s[1],tn=-.16,ln=.05,l=s[2];
+  if(r.mv)r.mk=key(r.mv.K,cl(r.mp,0,1));if(r.mw>.01&&r.mk){h=mixA(h,r.mk[1],r.mw);d=mixA(d,r.mk[2],r.mw);tn=lerp(tn,r.mk[3],r.mw);ln=lerp(ln,r.mk[4],r.mw)}
+  const z=r.dz||0;if(z>.01){h=mixA(h,[.27,-.06,.12],z);d=mixA(d,[.3,-.7,.6],z);tn+=Math.sin(r.cl*5.2)*.12*z;ln+=.3*z;turn(b.neck,R,-.25*z)}   // dazed: the blade sinks, the head hangs, he sways
+  r.fd=d;turn(b.Spine,UP,tn*.22*w);turn(b.Spine02,UP,tn*.30*w);turn(b.Spine01,UP,tn*.34*w);turn(b.neck,UP,-tn*.55*w);turn(b.Spine02,R,-ln*.5*w);turn(b.Spine01,R,-ln*.5*w);turn(b.neck,R,ln*.45*w);
+  arm('Right',at(g2,...h),.9,-.75,-.35,w);l=[l[0]-.10*Math.max(0,tn),l[1]+.05*Math.abs(tn),l[2]-.16*tn];if(r.mv?.grab)l=mixA(l,[-.04,.36,.48],ss(.05,.24,r.mp)*(1-ss(.66,.84,r.mp)));if(r.mv?.L)l=mixA(l,key(r.mv.L,cl(r.mp,0,1))[1],r.mw);if(!r.lamp)arm('Left',at(g1,...l),-.9,-.8,-.4,w*.92)}
+
 const face01=(r,dt)=>{const f=r.face;if(!f)return;r.bl-=dt;if(r.bl<-.16)r.bl=1.4+Math.random()*4.2;let b=r.bl<0?Math.sin(Math.min(1,-r.bl/.16)*Math.PI):0;if(r.dead&&!r.live)b=1;f.uBlink.value=b;
   const e=(r.say?r.say():0)*.62;f.uTalk.value+=(e-f.uTalk.value)*Math.min(1,dt*(e>f.uTalk.value?26:15));f.uWide.value+=((r.say?Math.sin((r.vt=(r.vt||0)+dt*7.3))*.9*Math.min(1,e*2):0)-f.uWide.value)*Math.min(1,dt*9);f.uBrow.value+=((r.say?.35+e*.6:r.fear?.9:0)-f.uBrow.value)*Math.min(1,dt*5)};
 const ax=new V,hd=new V;
@@ -49,6 +59,7 @@ function lie(r){const b=r.b,H=b.Hips,p=r.root.position,g0=ground.floor(p.x,p.z),
 const idle0=i=>i>.95;
 export function pose(r,dt,sp,aim,pitch=0,crouch=0,rel=1){
   if(sp>.1&&r.lx!==undefined&&!r.busy&&!r.deck&&r.name!=='levon'){const q=Math.hypot(r.vx||0,r.vz||0);if(q<.3)sp=0;else sp=Math.min(sp,q+.25)}   /* legs never outrun the body */
+  r.mw=lerp(r.mw||0,r.mv?1:0,Math.min(1,dt*(r.mv?26:11)));r.fs=lerp(r.fs||0,r.duel&&BL(r)?1:0,Math.min(1,dt*8));r.daze=Math.max(0,(r.daze||0)-dt);r.dz=lerp(r.dz||0,r.daze>0?1:0,Math.min(1,dt*9));r.fw=BL(r)&&!r.dead?Math.max(r.fs,r.mw)*(1-.55*r.dz):0;
   const b=r.b,W=r.w,root=r.root,H=b.Hips;r.cl=(r.cl??Math.random()*9)+dt;r.a+=(aim-r.a)*Math.min(1,dt*11);
   if(!r.hk){const s=r.name;r.hk=cl((H.getWorldPosition(tp).y-root.position.y)/.985,.8,1.1);r.st??=0;void s}
   back(r);let warp=1;
@@ -80,7 +91,7 @@ export function pose(r,dt,sp,aim,pitch=0,crouch=0,rel=1){
     const c0=Math.cos(ry),s0=Math.sin(ry),cf=Math.cos(ry+r.fa),sf=Math.sin(ry+r.fa),V0=r.vault;let d0=1;wp(H,hw);const mf=idle*(((an[0].x+an[1].x)/2-hw.x)*s0+((an[0].z+an[1].z)/2-hw.z)*c0);   /* standing: the feet belong under the hips */
     const am=Math.hypot(r.ax||0,r.az||0),lean=Math.min(.16,am*.011);
     const swayT=r.cl*.42+r.bl0,sw=idle*(Math.tanh(Math.sin(swayT)*2.4)*.042+Math.sin(r.cl*1.1)*.003);           // weight goes from one leg to the other
-    for(let i=0;i<2;i++){const p=an[i],dx=p.x-px,dz=p.z-pz,fw=dx*s0+dz*c0,sd=dx*c0-dz*s0,up0=idle*(r.gun&&!r.calm?.45:.8),w=lerp(fw*warp*(r.gait?.step||1)-mf,(i?-1:1)*(r.gun&&!r.calm?.07:.035)+.01,up0),sd2=lerp(sd+(i?-1:1)*(r.gait?.wide||0)*(1-(r.fear?1:0)),(i?-1:1)*.115*r.hk,up0);p.x=px+sf*w+c0*sd2;p.z=pz+cf*w-s0*sd2;p.lk=0;
+    for(let i=0;i<2;i++){const p=an[i],dx=p.x-px,dz=p.z-pz,fw=dx*s0+dz*c0,sd=dx*c0-dz*s0,up0=idle*(r.gun&&!r.calm?.45:.8),w=lerp(fw*warp*(r.gait?.step||1)-mf,(i?-1:1)*((r.gun&&!r.calm?.07:.035)+.11*r.fs)+.01,up0),sd2=lerp(sd+(i?-1:1)*(r.gait?.wide||0)*(1-(r.fear?1:0)),(i?-1:1)*.115*r.hk,up0);p.x=px+sf*w+c0*sd2;p.z=pz+cf*w-s0*sd2;p.lk=0;
       {const K=r.lk||=[{s:0},{s:0}],q=K[i],lw=V0||r.deck?0:ss(.6,.96,idle);let h=0;       // standing: each foot stays where it was put, and steps over only when the body has turned far enough
        if(lw<.02)q.on=q.s=0;else{const ex=Math.hypot(p.x-(q.x??p.x),p.z-(q.z??p.z));if(!q.on||ex>.7){q.on=1;q.s=0;q.x=p.x;q.z=p.z;q.y=ry}
         const dy=wrap(ry-q.y);if(q.s>0){q.s=Math.min(1,q.s+dt/.25);const e=q.s*q.s*(3-2*q.s);q.x=lerp(q.x0,p.x,e);q.z=lerp(q.z0,p.z,e);q.y=q.y0+wrap(ry-q.y0)*e;h=Math.sin(Math.PI*q.s)*.075;if(q.s>=1){q.s=0;r.onStep?.(i,p,0)}}
@@ -90,7 +101,7 @@ export function pose(r,dt,sp,aim,pitch=0,crouch=0,rel=1){
       const dn=lift<.165*r.hk;if(dn&&!p['d'+0]&&r['up'+i]&&spd>.5)r.onStep?.(i,p,spd);r['up'+i]=!dn&&lift>.18*r.hk||(!dn&&r['up'+i])}
     r.footUp=Math.max(an[0].lift,an[1].lift);
     const drop=Math.min(0,d0)+idle*Math.max(0,Math.min(d0,.2));r.pd=lerp(r.pd||0,drop,Math.min(1,dt*14));
-    H.getWorldPosition(hw);const cr=(r.cw||0);const low=r.deck||V0?0:LOW[r.name]||0;hw.y+=r.pd-low+idle*(1-cr)*(r.gun&&!r.calm?.02:.045)-idle*.014*Math.abs(Math.sin(swayT))-cr*.34;hw.x+=c0*sw;hw.z-=s0*sw;
+    H.getWorldPosition(hw);const cr=(r.cw||0);const low=r.deck||V0?0:LOW[r.name]||0;hw.y+=r.pd-low+idle*(1-cr)*(r.gun&&!r.calm?.02:.045)-idle*.014*Math.abs(Math.sin(swayT))-cr*.34-(BL(r)?.045*r.fs+(r.mv?.05*Math.sin(Math.PI*cl(r.mp,0,1)):0):0);hw.x+=c0*sw;hw.z-=s0*sw;
     if(!V0&&!idle0(idle)&&crouch<.5&&r.act.walk&&W.walk>.3){const sx=an[0].x-an[1].x,sz=an[0].z-an[1].z,s2=Math.min(.95,Math.hypot(sx,sz))/2,L=.9*r.hk;hw.y-=(L-Math.sqrt(Math.max(.01,L*L-s2*s2)))*.62*W.walk/(W.walk+(W.idle||0)+(W.run||0)+.001)}   // the body sinks a little at the full stride and rises over the standing leg
     if(V0){const k=Math.sin(Math.PI*V0.p);hw.y+=k*.06}
     r.lm=lerp(r.lm||0,cl((an[1].lift-an[0].lift)/.16,-1,1)*(1-idle),Math.min(1,dt*13));   /* hurt: he sinks when the weight comes on the left leg */
@@ -102,6 +113,7 @@ export function pose(r,dt,sp,aim,pitch=0,crouch=0,rel=1){
       pol.copy(B).sub(t1.copy(A).add(C).multiplyScalar(.5)).normalize().multiplyScalar(.5);pol.x+=lerp(s0,sf,.4)*.6;pol.z+=lerp(c0,cf,.4)*.6;pol.x+=c0*sg*cr*.35;pol.z-=s0*sg*cr*.35;
       p.y+=Math.max(p.off,r.pd-.02)-low;
       if(V0){const k=ss(.05,.3,V0.p)*(1-ss(.72,.98,V0.p));t2.set(s0*(.05+.3*(V0.p-.4)),0,c0*(.05+.3*(V0.p-.4)));t2.x+=c0*(.42+sg*.06);t2.z-=s0*(.42+sg*.06);wp(H,t3).add(t2);t3.y-=.31-.05*sg;p.lerp(t3,k)}
+      if(i&&r.mv?.leg){const k=ss(.10,.34,r.mp)*(1-ss(.46,.72,r.mp)),u=ss(.26,.37,r.mp),l=lerp(.28,.86,u)*r.hk;wp(H,t3);t3.y+=lerp(-.30,.02,u);t3.x+=s0*l+c0*.02;t3.z+=c0*l-s0*.02;p.lerp(t3,k)}   // the kick: knee up, then out
       reach(b[s+'UpLeg'],b[s+'Leg'],b[s+'Foot'],p,pol,1);
       // the sole follows the street
       const fl=b[s+'Foot'],near0=1-ss(.17,.32,p.lift/r.hk),sl=ground.slope(p.x,p.z)*near0;q1.setFromAxisAngle(UP,r.fa*.55*(1-near0*.2)+(p.lk||0));q4.copy(q1).multiply(aq[i]);if(Math.abs(sl)>.01){n0.set(0,1,-sl).normalize();q1.setFromUnitVectors(UP,n0);q4.premultiply(q1)}
@@ -179,7 +191,8 @@ export function pose(r,dt,sp,aim,pitch=0,crouch=0,rel=1){
     if(S)g1.copy(wp(b.RightArm,g2)).addScaledVector(f,.6-kk*.07).addScaledVector(R,-.075).addScaledVector(UP,.022);else g1.set(hx,hy,hz).addScaledVector(R,-.05).addScaledVector(UP,-.045).addScaledVector(f,-.03);
     if(rw){const n=S?2:3,c=(r.rl*n)%1,u=ss(.12,.45,c)*(1-ss(.72,.98,c));at(E,-.2,.02,.12);C.set(hx,hy,hz).addScaledVector(R,-.07).addScaledVector(UP,.055).addScaledVector(fh,S?.12:.05);E.lerp(C,u);g1.lerp(E,rw)}
     F.copy(g1);pol.set(0,-1,0).addScaledVector(R,-.7);reach(b.LeftArm,b.LeftForeArm,b.LeftHand,g2.copy(F),pol,r.lamp?rw:w)}
-  if(near&&r.weapon==='knife'&&!r.busy&&!(r.sw>0)){const p=1-(r.stab||0),q=r.stab>0?ss(0,.16,p)*(1-ss(.72,1,p)):0,u=ss(.14,.38,p)*(1-ss(.58,.95,p))*(r.stab>0?1:0),w=Math.max(q,(r.guard||0)*.85);   /* held low in front; the thrust goes from the hip */
+  if(near&&r.fw>.01&&!r.busy){wp(H,hip);fightPose(r,at,arm,R,fh)}
+  if(near&&r.weapon==='knife'&&!r.busy&&!(r.sw>0)&&r.fw<.05){const p=1-(r.stab||0),q=r.stab>0?ss(0,.16,p)*(1-ss(.72,1,p)):0,u=ss(.14,.38,p)*(1-ss(.58,.95,p))*(r.stab>0?1:0),w=Math.max(q,(r.guard||0)*.85);   /* held low in front; the thrust goes from the hip */
     turn(b.Spine01,UP,(u*.55-q*(1-u)*.35));turn(b.Spine02,R,u*.12);wp(b.RightArm,g2).addScaledVector(R,.06-u*.12).addScaledVector(UP,-.30+u*.16-q*(1-u)*.04).addScaledVector(fh,lerp(.20-q*.24,.60,u));arm('Right',g2,.8,-.8,-.5,w);if(r.par>0){const e=Math.sin(Math.PI*cl(1-r.par,0,1));arm('Right',wp(b.RightArm,g2).addScaledVector(R,-.02).addScaledVector(UP,.10+.16*e).addScaledVector(fh,.42),.7,-.3,-.4,e);arm('Left',wp(b.LeftArm,g1).addScaledVector(R,.05).addScaledVector(UP,-.12).addScaledVector(fh,.3),-.8,-.7,-.3,e*.8);turn(b.Spine01,UP,-.35*e);turn(b.Spine02,R,.10*e)}   /* the blade goes up across the sabre */
     if(r.grab&&q>.02){arm('Left',wp(b.LeftArm,g1).addScaledVector(R,.10).addScaledVector(UP,.04).addScaledVector(fh,.50),-.6,-.7,-.2,q);turn(b.Spine02,R,-.16*u)}else if(q>.02)arm('Left',wp(b.LeftArm,g1).addScaledVector(R,-.10).addScaledVector(UP,-.22).addScaledVector(fh,.26),-.8,-.8,-.3,q*.8)}
   if(near&&r.lamp&&!r.busy&&rw<.95){const q=(1-rw)*(1-(r.pt||0));arm('Left',at(g1,-.36,.10+a*.16,.27+a*.05),-.7,-1,-.4,q)}   /* a lantern held out to the side */
@@ -193,7 +206,9 @@ export function pose(r,dt,sp,aim,pitch=0,crouch=0,rel=1){
     else if(S){E.copy(fh).multiplyScalar(.45).addScaledVector(R,-.75).addScaledVector(UP,.55).normalize();d.copy(E).lerp(f,Math.max(a,rw*.6)).addScaledVector(UP,kk*.12).normalize();if(r.bolt>0)roll=-.35*Math.sin(Math.PI*cl((1-r.bolt)*1.1,0,1));roll-=rw*.5}
     else{E.copy(hdr).addScaledVector(UP,-.25).normalize();d.copy(E).lerp(f,a).normalize();if(rw){E.copy(fh).multiplyScalar(.55).addScaledVector(UP,.6).addScaledVector(R,-.35).normalize();d.lerp(E,rw)}d.addScaledVector(UP,kk*.55).normalize();roll=-rw*.7}
     r.wl=lerp(r.wl||0,r.wall?1:0,Math.min(1,dt*18));if(r.wl>.01&&!BL(r)){E.copy(UP).addScaledVector(fh,-.06).addScaledVector(R,-.10).normalize();d.lerp(E,r.wl).normalize()}   /* a wall right before him: the barrel goes up */
+    if(r.fw>.01&&r.fd&&BL(r)&&!r.busy){E.copy(R).multiplyScalar(r.fd[0]).addScaledVector(UP,r.fd[1]).addScaledVector(fh,r.fd[2]).normalize();d.lerp(E,r.fw).normalize()}
     g.position.copy(grip);basis(g,d,roll);g.visible=root.visible;(r.muzzle||=new V).copy(grip).addScaledVector(d,S?.82:.2).addScaledVector(UP,.05)}
+  if(r.off){const o=r.off;o.visible=!!r.two&&root.visible;if(o.visible){wp(b.LeftHand,A);wp(b.LeftHand_End||b.LeftHand,B).sub(A).normalize();E.copy(B).multiplyScalar(.7).addScaledVector(fh,.8).addScaledVector(R,.35).normalize();o.position.copy(A).addScaledVector(B,.075);basis(o,E)}}   /* the knife in the other hand */
   if(r.prop){const o=r.prop,c=r.carry;if(c==='rod'){wp(b.RightHand,A).lerp(wp(b.LeftHand,B),.35);o.position.set(A.x-px,A.y-py-.01,A.z-pz)}else if(c==='tray'){wp(b.Head,A);o.position.set(A.x-px,A.y-py+.27*k,A.z-pz)}else if(c==='basket'){wp(b.LeftForeArm,A).lerp(wp(b.LeftHand,B),.55);o.position.set(A.x-px,A.y-py-.05,A.z-pz)}else{wp(b.Spine,A).addScaledVector(fh,c==='load'?-.33:0);o.position.set(A.x-px,A.y-py+(c==='load'?.12:.2),A.z-pz)}
     o.position.applyAxisAngle(UP,-ry);o.rotation.set(c==='load'?.5*(r.hunch||0):c==='rod'?Math.sin(r.cl*.8)*.012-(r.jig||0)*.12-(r.pull||0)*.26:0,r.tw||0,0)}
 }

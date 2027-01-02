@@ -110,9 +110,10 @@ In the Windows and Mac version every task can be solved in at least five ways (`
 - `build/say/` holds the recorded lines of the long conversations; the browser fetches them when a conversation begins (`snd.need`), the Windows and Mac version carries them all.
 - `build/pro_music.mp3` plays under the narrator (Esin Engin, Çalıkuşu, 1986; the owner of the project states that they have the rights). Without the file the prologue runs without music.
 
-## Hand to hand, money, shops, clothes, the map (Windows and Mac)
+## Hand to hand, money, shops, clothes, the map
 
 - `godot/melee.gd`: knife and sabre after Odyssey and Mirage: light and heavy blows, gold flash = turn it aside, red flash = step away, kick, second wind, finishing blows.
 - `godot/goods.gd`: he begins with empty hands, his knife lies on a stool before the printing house. `E` searches a fallen policeman (coins, cartridges, weapon, tunic), favours («Լավություն») are paid with coins, the gunsmith, the pharmacy and the tailor sell; every thing is put into his hands or on him before he buys. `I` the bag, `T` a bandage. `Man.outfit()` puts the whole costume of another figure on his own bones.
 - `godot/citymap.gd`: the map on `Tab`. Its picture is the game itself from above: `play.sh shots=tiles.json`, then `citymap.py`.
 - Scans from Poly Haven (CC0): `python godot/fetch.py`, `python godot/hires.py <originals>`, `blender -b --python blender/ph_weapons.py`, `python godot/prune.py`, in this order.
+- The browser game has the same: `build/melee.js`, `goods.js`, `favours.js`, `citymap.js`; `python godot/gd2js.py` carries moves, goods, favours and signs over into `build/moves.js`, `blender -b --python blender/arms.py` makes the gunsmith's room and the blades. Checks: `POOR=1 node test/hands.mjs` (every key, every favour), `POOR=1 node test/story.mjs` (the whole night from empty hands), `POOR=1 node test/duel.mjs` (who wins a fight). Without `POOR=1` the test player is armed and has no favours, as before.

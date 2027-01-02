@@ -83,3 +83,22 @@ export function makeRig(scene,name,weapon,makeGun){const c=cast[name],body=clone
   r.once=(n,fade=.12,hold=1)=>{const a=mx.clipAction(c.clips[n]);a.reset();a.setLoop(THREE.LoopOnce);a.clampWhenFinished=!!hold;for(const k in r.act)r.act[k].fadeOut(fade);a.fadeIn(fade).play();r.busy=n;return a};
   r.loop=n=>{if(r.busy===n)return;const a=mx.clipAction(c.clips[n]);for(const k in r.act)r.act[k].stop();a.reset().play();r.busy=n};
   r.setGun=w=>{r.gun?.removeFromParent();r.gun=null;r.weapon=w;if(w){r.gun=makeGun(w);scene.add(r.gun);const g=r.gun,rm=root.removeFromParent;root.removeFromParent=function(){g.removeFromParent();return rm.call(this)}}};if(weapon)r.setGun(weapon);return r}
+// Another person's whole costume on his own bones: of himself the head and the hands stay (the same as Man.outfit in godot/man.gd).
+const SUIT={};
+function pick512(tx){const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(tx.image,0,0,512,512);return x.getImageData(0,0,512,512).data}
+function partOf(m,mine){const g=m.geometry,P0=g.attributes.position,si=g.attributes.skinIndex,sw=g.attributes.skinWeight,U=g.attributes.uv,N=P0.count,px=pick512(m.material.map),I=g.index?g.index.array:Uint32Array.from({length:N},(_,i)=>i);
+  const kind=m.skeleton.bones.map(b=>/^(Head|head_end|headfront)$/.test(b.name)?1:b.name==='neck'?2:/Hand/.test(b.name)?3:0),keep=new Uint8Array(N),neck=new Float32Array(N),pos=mine?new Float32Array(P0.count*3):null,nr=g.attributes.normal,sum=[0,0,0];let cnt=0;
+  for(let v=0;v<N;v++){let h=0,n=0,p=0;for(const k of['getX','getY','getZ','getW']){const w=sw[k](v),q=kind[si[k](v)];if(q===1)h+=w;else if(q===2)n+=w;else if(q===3)p+=w}
+    const wr=t=>t-Math.floor(t),i=(Math.min(511,Math.floor(wr(U.getY(v))*512))*512+Math.min(511,Math.floor(wr(U.getX(v))*512)))*4,r=px[i]/255,gg=px[i+1]/255,b=px[i+2]/255,flesh=r>.30&&r-b>.12&&r>gg*1.2;
+    if(flesh&&n>.4){sum[0]+=r;sum[1]+=gg;sum[2]+=b;cnt++}neck[v]=sst(.1,.3,h+n);keep[v]=mine?h>.36||h>.16&&flesh||p>.45||p>.15&&flesh:h<.62&&p<.85&&!(flesh&&p>.4);
+    if(mine){const d=h+n>p?.006*(1-sst(.45,.85,h)):.009*(1-sst(.5,.9,p));pos[v*3]=P0.getX(v)-nr.getX(v)*d;pos[v*3+1]=P0.getY(v)-nr.getY(v)*d;pos[v*3+2]=P0.getZ(v)-nr.getZ(v)*d}}
+  const J=[];for(let t=0;t<I.length;t+=3)if(keep[I[t]]+keep[I[t+1]]+keep[I[t+2]]>=(mine?3:1))J.push(I[t],I[t+1],I[t+2]);
+  const o=new THREE.BufferGeometry();for(const k in g.attributes)o.setAttribute(k,g.attributes[k]);if(mine)o.setAttribute('position',new THREE.BufferAttribute(pos,3));o.setAttribute('aNeck',new THREE.BufferAttribute(neck,1));o.setIndex(J);return{geo:o,tone:cnt>25?sum.map(x=>x/cnt):null}}
+export function outfit(r,n){n||='';if((r.suit||'')===n)return true;const me=r.me||=bones(r.root);if(n&&!cast[n])return false;r.coat?.removeFromParent();r.coat?.material.dispose();r.coat=null;r.suit=n;r.ownG||=me.geometry;if(!n){me.geometry=r.ownG;return true}
+  const M=SUIT.me||=partOf(me,true),X=bones(cast[n].g),S=SUIT[n]||=partOf(X,false);me.geometry=M.geo;
+  const mat=living(X.material,n),old=mat.onBeforeCompile,tone=new V(0,0,0);if(S.tone&&M.tone)tone.set(...[0,1,2].map(i=>Math.pow(M.tone[i]/S.tone[i],2.2)));
+  mat.onBeforeCompile=s=>{old(s);s.uniforms.uTone={value:tone};s.vertexShader='attribute float aNeck;varying float vNk;\n'+s.vertexShader.replace('void main() {','void main() {\nvNk=aNeck;');
+    s.fragmentShader='varying float vNk;uniform vec3 uTone;\n'+s.fragmentShader.replace('diffuseColor*=texture2D(map,vMapUv,-1.2);','diffuseColor*=texture2D(map,vMapUv,-1.2);if(vNk>0.&&uTone.x>0.){vec3 q=diffuseColor.rgb;diffuseColor.rgb*=mix(vec3(1.),uTone,vNk*smoothstep(1.25,1.55,q.r/max(q.g,.01))*smoothstep(.03,.08,q.r));}')};const key=mat.customProgramCacheKey;mat.customProgramCacheKey=()=>key()+'suit';
+  const c=new THREE.SkinnedMesh(S.geo,mat);c.name='coat';c.frustumCulled=false;c.castShadow=c.receiveShadow=true;c.position.copy(X.position);c.quaternion.copy(X.quaternion);c.scale.copy(X.scale);me.parent.add(c);c.bind(new THREE.Skeleton(X.skeleton.bones.map(b=>r.b[b.name]),X.skeleton.boneInverses),X.bindMatrix);r.coat=c;return true}
+// his own clothes in full sharpness
+export function sharp(r,n){const m=bones(r.root)?.material;if(!m)return;const L=new THREE.TextureLoader();for(const[k,f]of[['map','d'],['normalMap','n']])L.load(`tex/ch/${n}_${f}.webp`,t=>{const o=m[k];if(!o)return;t.flipY=false;t.colorSpace=o.colorSpace;t.wrapS=o.wrapS;t.wrapT=o.wrapT;t.anisotropy=8;m[k]=t})}
