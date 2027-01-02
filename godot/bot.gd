@@ -175,6 +175,13 @@ func _play(dt: float) -> void:
 		to = hop
 	else: hop = Vector2.INF
 	if g.room != "": mine = "Go"; to = Vector2(Town.d.rx[g.room], Town.d.rz - 0.9)   # he got into a house: out again
+	var poor: bool = g.args.has("poor"); var sh: bool = g.goods.has("revolver") and g.S.am.revolver + g.S.res.revolver > 0
+	if poor:   # he plays from the beginning like a player: the knife first, then whatever the fallen carried
+		if not g.goods.has("knife"): to = Goods.KNIFE; mine = "Take your knife"; hop = Vector2.INF
+		elif (e == null or D > 14) and P.x < 34 and P.x > -23: for f: Foe in g.foes: if f.dead and not f.robbed and f.dt0 > 0.8 and f.dt0 < 30 and f.pos().distance_to(P) < 7: to = Vector2(f.pos().x, f.pos().z); mine = "Search"; hop = Vector2.INF; break
+		if g.S.hp < 50 and g.S.med.bandage + g.S.med.tonic > 0: g.goods.heal()
+		if g.goods.has("knife") and e and (D < 4.5 or not sh) and D < 45: _hand(e, D, dt); g.step(dt); return
+		if sh and g.S.w != "revolver" and e: g.swap("revolver")
 	if n % 45 == 0: side = (-side if side != 0 else 1.0) if Vector2(P.x, P.z).distance_to(l) < 0.4 else 0.0; l = Vector2(P.x, P.z)
 	if e and D < 45:
 		var v: Vector3 = e.pos() + Vector3.UP * 1.2 - g.cam.global_position; g.yaw = atan2(-v.x, -v.z) + randf_range(-0.012, 0.012); g.pit = asin(clampf(v.normalized().y, -1, 1)); g.keys.ads = true; if n % 4 == 0: g.shoot()
@@ -298,3 +305,15 @@ func _goods_keys() -> void:
 		S.coins = 0; G.at = 1; G._show(); await tap(KEY_E); await wait(0.1); ok("no coins, no goods in " + k, not S.own.has(G.list()[1]) and S.coins == 0 and (k != "farm" or S.med.tonic == 0))
 		S.coins = 60; await tap(KEY_E); await wait(0.1); ok("bought in " + k, S.coins < 60 and (S.own.has(G.list()[1]) or S.med.tonic == 1)); await tap(KEY_ESCAPE); await wait(0.5); ok("Esc leaves the shop " + k, g.mode == "play" and G.shop == ""); g._go_out(); await wait(1.2)
 	ok("dagger in his hand", S.use.knife == "dagger" and g.hero.skin.knife == "ph_dagger" and G.stat("dmg", 1.0) > 0.9); S.merge(Goods.armed(), true); G.begin(); g.hero.root.position = Town.on(2.5, -16); g.hero.last = Vector3.INF; S.w = "revolver"; S.hid = false; g.hero.set_gun("revolver"); S.am.revolver = 7; S.res.revolver = 28; await wait(0.3)
+# with the blade: gold is turned aside, red is stepped away from
+var nx := 0.0
+func _hand(e: Foe, D: float, dt: float) -> void:
+	var M: Melee = g.fight; var v: Vector3 = e.pos() - g.hero.root.position; g.yaw = atan2(-v.x, -v.z); nx -= dt; var th: Foe = null
+	for f: Foe in g.foes: if not f.dead and f.at.size() > 0 and not f.at.get("done", false) and f.at.hit - f.at.t < 0.24 and f.pos().distance_to(g.hero.root.position) < 3: th = f
+	if not M.on(): if nx < 0: nx = 0.6; g.stab()
+	if th and M.par_cd <= 0 and M.safe <= 0:
+		if th.at.red: g.leap()
+		else: M.parry()
+		nx = 0.12
+	elif D > 2.4: g.keys[KEY_W] = true; g.keys[KEY_SHIFT] = D > 5
+	elif nx < 0: M.ask("heavy" if randf() < 0.22 else "light"); nx = 0.3
