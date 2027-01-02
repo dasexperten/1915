@@ -60,6 +60,8 @@ var rw := 0.0
 var bolt := 0.0
 var cq := 0.0
 var wl := 0.0
+var stepping := false   # he starts to walk a little later than he stops, so the legs never flicker between the two
+var settle := 0.0      # a crouched man who stops puts his foot down first
 # how far the soles of some models hang above the ground in the calm pose, in metres, measured on the shoes
 const LOW := {"polis2": 0.04, "m_printer": 0.04, "w_sephardic": 0.03, "w_matron": 0.03, "m_waiter": 0.03, "m_priest": 0.03, "hafiye": 0.03, "w_widow": 0.02, "w_student": 0.02, "w_seamstress": 0.02, "w_nurse": 0.02, "w_grandmother": 0.02, "m_dervish": 0.02, "anahit": 0.02}
 var wall := false
@@ -195,7 +197,7 @@ func pose(dt: float, speed: float, aim: float, p := 0.0, crouch := 0.0, rel := 1
 		if v.length() > 12: v = Vector3.ZERO
 		var o := vel; vel = vel.lerp(v, minf(1, dt * 12)); acc = acc.lerp((vel - o) / dt, minf(1, dt * 7))
 	last = g
-	if speed > 0.1 and busy == "" and not deck: var real := Vector2(vel.x, vel.z).length(); speed = 0.0 if real < 0.36 else minf(speed, real + 0.25)   # legs never outrun the body
+	if speed > 0.1 and busy == "" and not deck: var real := Vector2(vel.x, vel.z).length(); stepping = real > (0.42 if stepping else 0.55); speed = minf(speed, real + 0.25) if stepping else 0.0   # legs never outrun the body
 	sp = speed
 	for i in 2: var h := dt / 2; fv = (fv - fl * 150 * h) * (1 - 13 * h); fl += fv * h; kv = (kv - kick * 210 * h) * (1 - 17 * h); kick += kv * h
 	stab = maxf(0, stab - dt / 0.46); par = maxf(0, par - dt / 0.42); cut = maxf(0, cut - dt / 0.8); gs = lerpf(gs, 1.0 if env.size() > 0 or chat else 0.0, minf(1, dt * 4))
@@ -205,8 +207,11 @@ func pose(dt: float, speed: float, aim: float, p := 0.0, crouch := 0.0, rel := 1
 		var t := "crouch" if crouch > 0.5 else ("idle" if speed < 0.15 else ("walk" if speed < 2.7 else "run"))
 		if t == "walk" and woman and an.has_animation("walkw"): t = "walkw"
 		play(t, 0.22); idle = lerpf(idle, 1.0 if t == "idle" else 0.0, minf(1, dt * 9))
+		if t != "crouch" or speed >= 0.15: settle = 0.0
 		if t == "idle": an.speed_scale = 1
-		elif t == "crouch" and speed < 0.15: an.speed_scale = 0.02
+		elif t == "crouch" and speed < 0.15:
+			var up := maxf(body.where("LeftFoot").y, body.where("RightFoot").y) - g.y if body else 0.0
+			settle += dt; an.speed_scale = 0.7 if up > 0.24 and settle < 1.2 else 0.02
 		else:
 			var ts := 1.0; var w := maxf(speed, 0.12)
 			if t == "run": ts = clampf(pow(w / (NAT.run * hk), 0.58), 0.62, 1.3)

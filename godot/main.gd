@@ -32,6 +32,7 @@ var pit := 0.0
 var ads := 0.0
 var aim_t := 0.0
 var near_wall := false
+var corner_t := 0.0
 var cd := 0.0
 var rel := 0.0
 var recoil := 0.0
@@ -350,6 +351,9 @@ func _player(dt: float) -> void:
 		var p0 := 1 - hero.sw; hero.sw = maxf(0, hero.sw - dt / 0.5); var p1 := 1 - hero.sw; if p0 <= 0.45 and p1 > 0.45: hero.set_gun("")
 		if p0 <= 0.62 and p1 > 0.62: hero.set_gun("" if S.hid else S.w); if not S.hid and S.w != "knife": snd.play("bolt" if S.w == "rifle" else "reload", 0.6)
 	var ch := P + Vector3.UP * 1.42; var gl := 1.25 if S.w == "rifle" else 0.95; var by := hero.root.rotation.y + hero.tw; near_wall = room == "" and S.w != "knife" and (_tight(ch, look_dir(), gl) or _tight(ch, Vector3(sin(by), 0, cos(by)), gl))   # where he looks, and where his body still points
+	# while he still turns the barrel itself may point at a corner he does not look at
+	corner_t -= dt; if room == "" and S.w != "knife" and hero.gun and hero.a > 0.3 and not Town.ray(ch, hero.muzzle).is_empty(): corner_t = 0.5
+	if corner_t > 0: near_wall = true
 	hero.wall = near_wall
 	if near_wall: hero.a = move_toward(hero.a, 0.0, dt * 16)
 	if aim and near_wall: aim = false; hero.cq = 1.0   # too close to a wall: the weapon stays at his chest

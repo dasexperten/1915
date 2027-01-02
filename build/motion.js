@@ -54,7 +54,7 @@ export function pose(r,dt,sp,aim,pitch=0,crouch=0,rel=1){
   back(r);let warp=1;
   if(!r.busy){let sd='idle';if(!r.gun&&!r.carry&&!r.hold&&!r.jug&&!r.close&&!r.lod&&!(r.cw>.1)){if(r.tn&&(r.say||r.chat))sd='talk';else if(r.ls&&r.tn)sd='listen';if(sd!=='idle'&&!r.act[sd])r.extra(sd,sd==='talk'?r.tn:'listen')}
     const t=crouch>.5?'crouch':sp<.15?sd:sp<2.7?'walk':'run';let s=0;for(const n in r.act){W[n]=(W[n]||0)+((n===t?1:0)-(W[n]||0))*Math.min(1,dt*9);s+=W[n]}warp=0;r.leg=0;
-    for(const n in r.act){const w=W[n]/s;r.act[n].setEffectiveWeight(w);if(n==='idle'||n==='talk'||n==='listen'){warp+=w;continue}const want=Math.max(sp,.12)/((n==='walk'&&NAT[r.wn]||NAT[n])*r.hk),CY=n==='walk'?r.wn==='walkw'?.967:1.39:0,ts=CY?cl(CY/cl(1.18-.10*sp,.8,1.15),.7,1.75)*Math.min(1,.45+sp*.9):cl(want**.58,n==='run'?.62:.35,n==='run'?1.3:2.1);r.act[n].timeScale=n==='crouch'&&sp<.15?0:ts*(rel<0?-1:1);const wp1=cl(want/ts,.35,CY?1.95:1.85);warp+=w*wp1;r.leg+=w*ts*wp1*(n==='walk'&&NAT[r.wn]||NAT[n])*r.hk/* metres per second the feet cover */}
+    for(const n in r.act){const w=W[n]/s;r.act[n].setEffectiveWeight(w);if(n==='idle'||n==='talk'||n==='listen'){warp+=w;continue}const want=Math.max(sp,.12)/((n==='walk'&&NAT[r.wn]||NAT[n])*r.hk),CY=n==='walk'?r.wn==='walkw'?.967:1.39:0,ts=CY?cl(CY/cl(1.18-.10*sp,.8,1.15),.7,1.75)*Math.min(1,.45+sp*.9):cl(want**.58,n==='run'?.62:.35,n==='run'?1.3:2.1);if(n==='crouch')r.settle=sp<.15?(r.settle||0)+dt:0;/* a crouched man who stops puts his foot down first */r.act[n].timeScale=n==='crouch'&&sp<.15?((r.footUp||0)>.24&&r.settle<1.2?.7:0):ts*(rel<0?-1:1);const wp1=cl(want/ts,.35,CY?1.95:1.85);warp+=w*wp1;r.leg+=w*ts*wp1*(n==='walk'&&NAT[r.wn]||NAT[n])*r.hk/* metres per second the feet cover */}
     r.act_idle=W.idle/s;r.act.idle.timeScale=0;r.act.idle.time=3.83+.1*Math.sin(r.cl*.8)}
   else r.act_idle=0;
   r.mx.update(dt);keep(r);
@@ -88,6 +88,7 @@ export function pose(r,dt,sp,aim,pitch=0,crouch=0,rel=1){
         p.x=lerp(p.x,q.x,lw);p.z=lerp(p.z,q.z,lw);p.y+=h*lw;p.lk=wrap(q.y-ry)*lw}}
       const lift=p.y-py,gy=V0||r.deck?0:ground.floor(p.x,p.z)-py;p.off=gy;p.lift=lift;d0=Math.min(d0,gy);
       const dn=lift<.165*r.hk;if(dn&&!p['d'+0]&&r['up'+i]&&spd>.5)r.onStep?.(i,p,spd);r['up'+i]=!dn&&lift>.18*r.hk||(!dn&&r['up'+i])}
+    r.footUp=Math.max(an[0].lift,an[1].lift);
     const drop=Math.min(0,d0)+idle*Math.max(0,Math.min(d0,.2));r.pd=lerp(r.pd||0,drop,Math.min(1,dt*14));
     H.getWorldPosition(hw);const cr=(r.cw||0);const low=r.deck||V0?0:LOW[r.name]||0;hw.y+=r.pd-low+idle*(1-cr)*(r.gun&&!r.calm?.02:.045)-idle*.014*Math.abs(Math.sin(swayT))-cr*.34;hw.x+=c0*sw;hw.z-=s0*sw;
     if(!V0&&!idle0(idle)&&crouch<.5&&r.act.walk&&W.walk>.3){const sx=an[0].x-an[1].x,sz=an[0].z-an[1].z,s2=Math.min(.95,Math.hypot(sx,sz))/2,L=.9*r.hk;hw.y-=(L-Math.sqrt(Math.max(.01,L*L-s2*s2)))*.62*W.walk/(W.walk+(W.idle||0)+(W.run||0)+.001)}   // the body sinks a little at the full stride and rises over the standing leg
